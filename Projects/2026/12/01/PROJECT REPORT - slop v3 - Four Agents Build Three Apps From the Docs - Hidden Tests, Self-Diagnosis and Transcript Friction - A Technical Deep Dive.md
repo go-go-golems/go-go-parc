@@ -351,6 +351,9 @@ instead of the helper meant for that case, `h.fail(token, verb, args, code)`. Th
 
 ### 9.2 Signing in on a local server
 
+> [!warning] Correction (2026-12-01, SLOP3-037)
+> The mechanism below is wrong for D's case. Under the default `signup: open`, a new email signs in as a **member**, not `pending` (`pkg/identity/people.go:85`). D's second login hung because its copied approval script asked for the `admin` scope, which only an admin may approve; the refusal reached only the browser's `?problem=` redirect, so the CLI polled until its timeout. `pending`, as described and drawn below, happens only on a server with `signup: approval`. SLOP3-036's agent J, first counted as the same case, had cut the user code at its first digit. All three failures come from hand-scripted approvals, which `slop auth login --local <email>` (SLOP3-037) now replaces.
+
 Every agent needed the CLI logged in to a local server to deploy its app and make an invite, and every agent found that the login is interactive. `slop auth login` starts a device-code flow: the CLI prints a code and polls the server, and a person approves the code in a browser with a choice of scopes. A previous ticket had scripted the browser half over HTTP (sign in through the local form, read the CSRF value, post the approval), and the playbook mentioned the script without saying where it was. The agents found it, or signed in through Playwright instead (A), or curl'd the approval and got a bare `403` (B).
 
 D found the harder case. It wanted a second, non-admin person in the CLI to test refusals, ran a second login, and waited until its 420-second timeout. The cause is in the approval handler. A new email signs up with the role `pending`, and a pending person may approve no scopes:
