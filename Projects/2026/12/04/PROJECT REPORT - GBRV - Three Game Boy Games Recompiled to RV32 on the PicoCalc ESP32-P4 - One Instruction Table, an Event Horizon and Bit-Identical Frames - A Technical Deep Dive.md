@@ -590,3 +590,44 @@ Two departures are deliberate. The book's own RV32 backend (Chapters 9-11) is no
   - `reference/02-book-codebase-map-for-the-gb-to-rv32-recompiler.md` — what the book's code provides and what was reused.
   - `log/01-diary.md` (main), `log/03-diary-book-survey.md` (book discovery numbers), `log/04-diary-cpu-oracle-test.md` (the oracle and the 19 seeded bugs).
 - Per-game statistics: `build/games/GAME/gen/stats.json` (generated, not committed).
+
+## Correction and follow-up (2026-12-04, later the same day)
+
+Two statements above were wrong, and both errors were found by measurement after this report was written. The
+sections above are kept as written; this section supersedes them where they disagree.
+
+**The games ran at half speed.** "Metroid II runs in real time at 59.73 frames/s using about 4% of one core" counted
+calls of `gb_run_frame`, not Game Boy frames. The games halt until VBlank, so a frame ends exactly at VBlank time `V`
+and the next frame's 70,224-cycle limit falls exactly on the next VBlank. The loop tested the limit before servicing
+the events due at that time, returned with VBlank unserviced, and the next call serviced it and returned at once: two
+calls per Game Boy frame. Paced at one call per 16.74 ms, the board ran the games at 29.8 frames/s (900 frames in
+30.20 s of host time). The fix services due events before the limit test (`runtime/gb_run.c`, commit 8fbf1b0); the
+board now executes 4.1935 M Game Boy cycles per host second (hardware: 4.1943 M). Every per-frame cost quoted above is
+per call, about half the true per-frame cost. The hash equalities stand: the host and the board shared the same loop,
+which is also why no verification layer caught the bug.
+
+**Compiled SML was slower because of the profiler, not because of a fixed per-call cost.** The open question of
+section 9 ("which SML code produces so many single-instruction calls") has an answer. Counting calls per block
+(`gbrv-host --block-stats`) showed SML's wait loop at `0:3ef9`-`0:3efb` compiled as three one-instruction blocks,
+about 443,000 calls each per 20,000 frames. The profiler marked as a leader every address reached other than by falling
+through, including the address an interrupt handler's `RETI` returns to; over 120,000 profiled frames the interrupts
+returned into every instruction of the loop. The runtime now reports each interrupt dispatch with its return address
+(`gb_t.on_irq`), and the profiler does not mark those addresses (commit 269b431). SML went from 2,806 blocks of mean
+length 2.44 to 1,599 blocks of mean length 4.27.
+
+**Corrected board measurements** (unpaced, 3,000 frames, µs per Game Boy frame of 16,742 µs):
+
+| Game | CPU only: compiled / interpreted | with `words` drawing: compiled / interpreted |
+|---|---|---|
+| Metroid II | 588.1 / 945.2 (−38%) | 1,795.1 / 1,996.7 |
+| Super Mario Land | 419.6 / 698.0 (−40%) | 1,409.4 / 1,650.4 |
+| Super Mario Land 2 | 1,183.2 / 1,333.3 (−11%) | 2,298.0 / 2,288.0 |
+
+Compiled code is now faster than the interpreter for all three games. Drawing with the book's scalar `words` renderer
+costs 1.0-1.2 ms per frame, more than the whole CPU emulation of SML or Metroid II, so a PIE renderer is the next CPU
+optimisation. Board and host frame hashes remain identical for all three games after both fixes.
+
+**Display.** The firmware now sends only changed lines, hands the LCD the newest finished frame through a triple
+buffer, and starts the SPI clock at 60 MHz. A fully changing screen is redrawn 26.9 / 39.7 / 52.9 times per second at
+40 / 60 / 80 MHz (it was 19.8 / 29.8 / 29.8). Status bars above and below the picture show the game, the mode, the
+renderer, the emulation core's load, the game's frame rate and the LCD's picture rate.
