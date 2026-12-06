@@ -682,3 +682,18 @@ Phase 3 did not change the toolkit; its commits touch only `apps/wasm` and the t
 - Tests: `apps/wasm/test/checks.test.ts`, `fold.test.ts`, `unroll.test.ts`, `slots.test.ts`, `layout.test.ts`, `differential.ts`.
 - Results: `apps/wasm/bench/results/2026-12-05-f-4.md` (end of phase 2), `2026-12-05-f-5.md` (first phase 3 table), `2026-12-06-f.md` (final).
 - CTK-006 ticket: `log/04-diary-phase-3-optimizer.md` (Steps 1–12), `log/01-diary.md` Step 7 (verification and spot check), scripts `07-hot-loops.ts`, `08-check-counts.ts`, `09-ab.ts`, `10-ranges.ts`, `11-unroll-candidates.ts`.
+
+## Addendum (2026-12-06, 01:45): a second run of the final table
+
+The final table (`2026-12-06-f`) was timed while another agent briefly ran a spec suite and a build on the same machine. To check it, the coordinator reran the whole table at the same compiler under the timing marker (`2026-12-06-f-2`; load 0.35 at the start). Each run has rows disturbed by other load: in f, native crc32 took 636 ms against 496–578 ms in other runs; in f-2, fannkuch ran about 1.65 times slower on three engines at once.
+
+Taking the smallest median of each cell over both runs (CTK-006 `scripts/12-combine-runs.ts`; a disturbed median can only be slower) gives the best estimate:
+
+| | f | f-2 | combined |
+|---|---:|---:|---:|
+| native without vectorization | 1.09 | 1.16 | 1.11 |
+| ours | 1.11 | 1.18 | **1.13** |
+| ours, every access checked | 1.17 | 1.19 | **1.18** |
+| wazero's compiler | 2.12 | 2.28 | 2.18 |
+
+The ratios that matter for the comparison do not change: ours takes 1.02 times the time of native without vectorization and 0.52–0.53 times wazero's in each run and combined. The checked build's cost over the default build is 4 % combined, against 5 % in f. Where this report says 1.11 times native, the better figure is 1.13. The method is in the CTK-006 coordinator diary, Step 9.
