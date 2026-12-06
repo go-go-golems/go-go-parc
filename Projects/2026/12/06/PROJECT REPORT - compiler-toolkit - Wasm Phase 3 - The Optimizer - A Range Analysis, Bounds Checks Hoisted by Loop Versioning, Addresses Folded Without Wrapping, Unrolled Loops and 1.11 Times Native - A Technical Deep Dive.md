@@ -697,3 +697,5 @@ Taking the smallest median of each cell over both runs (CTK-006 `scripts/12-comb
 | wazero's compiler | 2.12 | 2.28 | 2.18 |
 
 The ratios that matter for the comparison do not change: ours takes 1.02 times the time of native without vectorization and 0.52–0.53 times wazero's in each run and combined. The checked build's cost over the default build is 4 % combined, against 5 % in f. Where this report says 1.11 times native, the better figure is 1.13. The method is in the CTK-006 coordinator diary, Step 9.
+
+A third run (`2026-12-06-f-3`, 02:11–02:21) changed none of the combined numbers above. The f-2 run had also overlapped a `find /` by another agent, which is the likely cause of its slow fannkuch row.
