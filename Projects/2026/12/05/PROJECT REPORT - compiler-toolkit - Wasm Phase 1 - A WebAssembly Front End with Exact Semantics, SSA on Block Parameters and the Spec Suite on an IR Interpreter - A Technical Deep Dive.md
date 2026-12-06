@@ -432,7 +432,7 @@ A backend that does less than this still has the interpreter to be checked again
 
 ## Near-term next steps
 
-- Phase 0's results (native, scalar native, wazero's compiler and interpreter on fourteen benchmarks) and its reading of wazero's amd64 code, in their own report.
+- Phase 0's results (native, scalar native, wazero's compiler and interpreter on thirteen benchmarks) and its reading of wazero's amd64 code, in their own report.
 - Phase 2: the x86-64 machine IR, selection with `tk.lower`, a register allocator that handles x86-64's two-address instructions and fixed registers, the C runtime with the guard region and trap handling, and the spec suite run natively.
 
 ## Key points
