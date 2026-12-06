@@ -353,7 +353,8 @@ export function run() {
   if (!alertedPropagators("is-empty?")) {
     const token = {};
     try {
-      lastValueOfRun = parameterize(abortProcessParameter, (value) => { throw new AbortProcess(token, value); }, runAlerted);
+      const abort = (value) => { throw new AbortProcess(token, value); };
+      lastValueOfRun = parameterize([[abortProcessParameter, abort]], runAlerted);
     } catch (e) {
       if (!(e instanceof AbortProcess) || e.token !== token) throw e;
       lastValueOfRun = e.value;
