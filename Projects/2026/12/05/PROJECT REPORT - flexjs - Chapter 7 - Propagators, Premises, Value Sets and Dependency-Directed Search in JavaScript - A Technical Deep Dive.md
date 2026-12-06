@@ -217,7 +217,7 @@ The layer's handler for every layered procedure is the same: it records the proc
 "get-procedure": (name, arity) => (baseValue, ...args) => propagationReason(args),
 ```
 
-`propagationReason` needs the propagator that is running. SDF passes it in a parameter, `current-reason-source`, which `activate-propagator!` binds. The port implements MIT parameters in `runtime/parameter.js`; `parameterize` restores the old value in a `finally` block, so a run aborted by an exception (§8) leaves the binding correct.
+`propagationReason` needs the propagator that is running. SDF passes it in a parameter, `current-reason-source`, which `activate-propagator!` binds. The port uses the runtime's R7RS parameters (`runtime/parameters.js`, ported for Appendix B); `parameterize` restores the old value in a `finally` block, so a run aborted by an exception (§7.4) leaves the binding correct.
 
 ## 4. Value sets: retracting without recomputation
 
@@ -527,7 +527,7 @@ The one remaining difference, the multiple-dwelling count, comes from a property
 ## 15. Important project files
 
 - `flexjs/runtime/propagation/`: `cells.js`, `propagators.js`, `scheduler.js`, `data-model.js`, `support-extra.js`, `premises.js`, `reasons.js`, `value-sets.js`, `primitive-propagators.js`, `constraint-propagators.js`, `sugar.js`, `search.js`, `ui.js`, `intervals.js`, `puzzle-utilities.js`, `angles.js`, `tables.js`, `hierarchy.js`, `index.js` (2,270 lines).
-- New runtime support: `flexjs/runtime/parameter.js`, `flexjs/runtime/srfi-1.js`; the printer cutoff in `flexjs/runtime/print.js`.
+- New runtime support: `flexjs/runtime/srfi-1.js`; the printer cutoff in `flexjs/runtime/print.js`. (The chapter first added a second parameters module, `runtime/parameter.js`; dd4bf31 replaced it with the existing `runtime/parameters.js`.)
 - Examples: `flexjs/examples/ch7/7.1-distances-to-stars.js`, `7.1-exercises.js`, `7.2-the-propagation-mechanism.js`, `7.3-multiple-alternative-world-views.js`, `7.4-merging-values.js`, `7.5-searching-possible-worlds.js`.
 - Tests: `flexjs/test/unit/ch7.test.js`.
 - Ticket: `ttmp/2026/12/05/SDF-QJS-001--…/log/01-diary.md`, step 18.
