@@ -553,7 +553,7 @@ While building this report, two more problems appeared, neither in the PR's code
 - `apps/c/src/index.ts`: stages, module passes, `optimizerBisection`; `apps/c/src/cli.ts`: `--time-passes`, `--verify-each`.
 - `packages/backend/src/compile.ts`, `src/rv32/compile.ts`, `src/wasm/pipeline.ts`.
 - `apps/workbench/src/ctk.ts`: the `Tracer` as instruments.
-- The ticket: `ttmp/2026/12/07/CTK-027--pass-instrumentation-in-the-toolkit-…/` with `design-doc/01-pass-instrumentation-design.md`, `log/01-diary-pass-instrumentation.md` (Steps 1–4), `tasks.md`, and `scripts/01`–`06`. This report's scripts are `scripts/07` (the Lineage screenshots), `08` (the step events of Figure 1), `09` (Figures 1 and 2) and `10` (the `fuel` probe), with `log/02-diary-vault-report-pr25.md`.
+- The ticket: `ttmp/2026/12/07/CTK-027--pass-instrumentation-in-the-toolkit-…/` with `design-doc/01-pass-instrumentation-design.md`, `log/01-diary-pass-instrumentation.md` (Steps 1–4), `tasks.md`, and `scripts/01`–`06`. This report's scripts are `scripts/07` (the Lineage screenshots), `08` (the step events of Figure 1), `09` (Figures 1 and 2) and `10` (the `fuel` probe), with `log/02-diary-vault-report-for-pr-25.md` (branch commit 34ef0f9).
 
 ## Related reports
 
