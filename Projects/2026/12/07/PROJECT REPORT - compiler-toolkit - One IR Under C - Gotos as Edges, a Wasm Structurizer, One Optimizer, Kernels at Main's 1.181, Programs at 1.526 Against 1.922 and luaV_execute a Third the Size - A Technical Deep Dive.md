@@ -588,7 +588,7 @@ The automated review of PR #16 found three more problems after the gate had pass
 - **simplify shifted a constant the wrong way for a negative count.** `(x + a) << k` moved the constant outward as `a << (k % bits)`, and BigInt's remainder of a negative `k` is negative. The count is now `k & (bits − 1)`, as Wasm masks it.
 - **The compiler read `process.env`**, so the node-free API threw "process is not defined" in a browser. The bisection settings became compile options (section 9.1).
 
-packages/mid's test minimum rose from 41 to 43 and apps/c's from 173 to 174. The commit postdates the gate run quoted in section 1.4.
+packages/mid's test minimum rose from 41 to 43 and apps/c's from 173 to 174. The commit postdates the full gate run quoted in section 1.4. It was gated on its own with the affected tier, which here reaches every workspace but apps/typed, apps/query and apps/tensor: `gate affected --base f82cfaf: PASS: 30 jobs on uu, bling, 78 records, 433654 passed, 9314 skipped; 5 min 12 s; tree cc6e3bcd1a52 (HEAD 3a300aa)`.
 
 ## 10. The gate: native only by default
 
