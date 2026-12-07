@@ -12,6 +12,7 @@ machine: Framework Laptop 13 (11th Gen Intel Core i7-1165G7)
 os: Ubuntu 24.04, kernel 6.8.0-151-generic
 firmware: "INSYDE 03.07 (2021-12-14), EC/CSME via fwupd device 0.0.3.7"
 storage: WD_BLACK SN7100 2TB (NVMe 2.0, firmware 7615M0WD)
+tool: https://github.com/go-go-golems/bert
 ---
 
 # A laptop that stopped at 22:04:31
@@ -25,6 +26,10 @@ This report is a worked example of reading a hard hang on a Linux system. Sectio
 > - **The BERT table is 48 bytes of header pointing at a 3,300-byte error region at physical address `0x45165018`.** The kernel skips printing records above a fixed size limit (1,024 bytes), so the record was counted and discarded: `BERT: [Hardware Error]: Skipped 1 error records`. The section type GUID inside that region is what would name the failing component, and it was never read.
 > - **The drive is healthy and the kernel was not obviously at fault.** SMART reports `PASSED`, `Critical Warning: 0x00`, `Media and Data Integrity Errors: 0`, `Error Information Log Entries: 0`, 1% of rated endurance used. But the drive has `Unsafe Shutdowns: 48` against 1,379 power-on hours, and on a different date the same controller was reset by PCIe AER during an S3 resume (`nvme nvme0: resetting controller due to AER`, `Identify namespace failed (-4)`).
 > - **This machine has crashed repeatedly, and nothing was configured to capture it.** Eleven of the eighteen boots that ended before this one show no completed shutdown sequence, including one (2026-11-06) whose final entries are a kernel soft lockup in the RCU expedited grace-period path. `kernel.panic`, `kernel.hardlockup_panic`, `kernel.hung_task_panic` and `kernel.panic_on_oops` are all `0`, `kdump-tools` is not installed, and `/sys/fs/pstore` was empty — so a panic, a hard lockup and a firmware-level stop all produce the same observable signature: a machine that sits there until someone holds the power button.
+> - **Resolved after publication (section 15).** The region was still readable at 22:47 and decodes
+>   as two `fatal` entries of type *Firmware Error Record Reference*, each an Intel **SoC**
+>   **Firmware Error Record Type 2** (`8f87f311-c998-4d9e-a0c4-6065518c4f6d`). The platform blamed
+>   firmware, not the drive, the link, the CPU or the kernel.
 
 ## 1. What a stopped machine leaves behind
 
@@ -197,6 +202,10 @@ The fsck output deserves a slower reading than it usually gets, because every li
 One caution about timestamps. The journal file that contains the crash was renamed to `system@00066202864a6f7e-….journal~` with an mtime of 22:05, while the last entry inside it is at `22:04:31.515`. The mtime is the last time `journald` mapped the file through `msync`, and with an unmodified `journald.conf` the default `SyncIntervalSec` is five minutes. The gap is consistent with either a periodic sync shortly after the last entry or a few seconds of lost writes. The defensible statement is therefore: the last durable system activity is `22:04:31.5`, and the stop occurred some time before the next POST at `22:07:22`, most likely within that minute.
 
 ## 5. Reading the BERT table byte by byte
+
+> **Corrected in section 15.** The region on this machine is an ACPI/HEST generic error
+> status block, not a UEFI CPER, and it was decoded after publication. The CPER layout
+> below applies to CPER-form regions only; section 15 gives the actual structure.
 
 The BERT table is 48 bytes, and its dump repays a careful reading because it converts "the firmware saw an error" into a physical address that a decoder can follow.
 
@@ -592,3 +601,47 @@ The one thing this procedure deliberately does not do first is read the last fif
 - Would BIOS 3.23 → 3.24 change the S3 resume path enough to stop resetting the NVMe controller? The December 5 AER reset is reproducible in principle: suspend, resume, read `dmesg`.
 - Is the `fortress-server` restart loop — one container start and exit per minute, continuously — worth removing for reasons of log quality alone? At 109,653 lines per 2.7 days it is a large share of the journal, and it keeps the machine out of deep idle states.
 - Did the November 6 RCU stall and the December 6 stop share a trigger? The November event followed an NTP clock step; the December event produced no output at all, so the two can only be compared by timing and platform state.
+
+## 15. Correction and resolution: the record was read after all
+
+This section supersedes one claim in the report above. Section 5 concluded that the firmware's error record was unreadable and would be lost at the next POST. Both halves of that were wrong. The record survived, it was read at 22:47 on the same evening, and it identifies the failure class.
+
+**Why the first attempt failed.** The decoder was written against the UEFI CPER layout — a 128-byte header beginning with the ASCII signature `CPER` — and the region does not begin with that signature. The region on this platform is an **ACPI/HEST generic error status block**: a 20-byte header followed by entries whose headers are 72 bytes. The kernel reads it in exactly that form, which is why `drivers/acpi/apei/bert.c` could count the record while my CPER parser could not. Section 5's CPER field and GUID tables remain correct for CPER-form regions; they simply do not describe this one.
+
+**The region, exactly.** The status block declares `data_length` 3280, and the entries fill it with no padding and no slack:
+
+| Offset | Size | Part |
+|---|---|---|
+| `0x000` | 20 | status block: `block_status` 0, `data_length` 3280, `error_severity` **1 (fatal)** |
+| `0x014` | 72 | entry 1 header: `81212a96-09ed-4996-9471-8d729c8e69ed`, fatal, revision `0x0300`, payload 2592 |
+| `0x05c` | 2592 | entry 1 payload |
+| `0xa7c` | 72 | entry 2 header: same section type, fatal, payload 544 |
+| `0xac4` | 544 | entry 2 payload |
+| | **3300** | the whole region: 20 + 2664 + 616 |
+
+That the four parts sum to the region length to the byte is the check that fixes the entry header at 72 bytes. A 64-byte header — the size implied by the base ACPI field list alone — leaves 8 unexplained bytes before the second entry and makes entry 1's declared payload overrun its own boundary. The first version of the tool assumed 64 and manufactured a spurious third section out of zero padding.
+
+**What the two entries say.** Both carry section type `Firmware Error Record Reference`, both are `fatal`, and both payloads begin with the same 32-byte preamble:
+
+| Payload offset | Field | Value |
+|---|---|---|
+| `+0x00` | firmware record type | `2` |
+| `+0x01` | firmware record revision | `2` |
+| `+0x02` | reserved | 14 zero bytes |
+| `+0x10` | firmware record identifier | `8f87f311-c998-4d9e-a0c4-6065518c4f6d` |
+
+That GUID is Intel's **SoC Firmware Error Record Type 2**. It is the identifier Windows reports through WHEA as `FirmwareRecordExt` with an error source of `SocFirmwareType2`, and it appears in `0x124` bugcheck buckets named `LKD_0x124_7_GenuineIntel_FIRMWARE_{8f87f311-…}`. The same record shape that stops this laptop is the one that produces WHEA-driven bugchecks on Windows; it is a firmware-originated fatal error, not a processor machine check, a PCIe error or a memory error.
+
+**The record belongs to this incident.** Boots `-4` through `-1` print no `BERT` line at all, so the region was empty when boot `-1` started on 2026-12-04. The only event between that read and the 22:07:22 POST is the stop at 22:04:31. The record therefore describes the December 6 event and nothing earlier.
+
+**What this settles.** Section 10 ranked five hypotheses. The decoded record resolves three of them:
+
+- **H1, a platform-level fatal error recorded in the BERT region: confirmed.** Severity is `fatal`, the record exists, and it was written by the platform rather than by the kernel.
+- **H3, an embedded-controller or firmware fault: promoted.** The record is an SoC firmware error record, which is the firmware's own namespace rather than a CPU or bus namespace. The EC framing errors, the `-EPROTO` charger probe and the broken ACPI thermal model are now consistent with a firmware layer that both misbehaves and reports its own failures.
+- **H2, the NVMe controller, and H4, a kernel stall: excluded as causes.** There is no PCIe section and no processor section. The platform did not blame the drive, the link or the CPU, and the drive independently reports zero media and zero error-log entries. The AER reset during the December 5 S3 resume remains a real defect worth its own investigation, but it is not this stop.
+
+The practical consequence is narrow and concrete: the only lever that acts on a fatal SoC firmware error is firmware. The machine runs BIOS 03.07 dated 2021-12-14 while 3.23 and 3.24 exist for this platform, and 3.24 is a multi-part update that requires 3.23 first.
+
+**What is still unknown.** The bodies of the two payloads are vendor data. Entry 1 holds about 880 bytes of dense fields; entry 2 holds a repeating 80-byte block, each block carrying three 8-byte tagged fields (`0x2407`, `0x2403`, `0x2402`). Naming the specific SoC subsystem inside those bytes needs INSYDE or Intel documentation that is not public. The record class, not the payload, is what changed the diagnosis.
+
+**Tooling.** The decoder, the boot-time capture unit and the record layout are at [go-go-golems/bert](https://github.com/go-go-golems/bert). `bert-dump` reads the BERT table, dumps the region through `/dev/mem`, decodes either encoding, archives the raw bytes before decoding, and prints the payload plus any ASCII runs inside it. `bert-capture.service` runs it as a oneshot unit before `multi-user.target` on every boot, so the next event is archived at the POST that follows it, whether or not the machine can be brought back up manually in time.
