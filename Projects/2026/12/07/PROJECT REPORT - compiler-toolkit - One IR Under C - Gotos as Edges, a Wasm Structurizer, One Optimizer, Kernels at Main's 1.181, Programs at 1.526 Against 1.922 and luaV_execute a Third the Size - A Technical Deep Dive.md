@@ -10,10 +10,10 @@ type: project
 status: active
 created: 2026-12-07
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit
-branch: ctk-015/p4a-passes (f82cfaf), against main 6ebc821
+branch: ctk-015/p4a-passes (f82cfaf gated; 3a300aa after the review), against main 6ebc821
 pull_requests: ["#16 (CTK-015 phases 2, 3 and 4a; open)"]
 tickets: [CTK-015, CTK-016, CTK-017]
-code_revisions: [fb54f9c, b15374b, fd0cd2a, b4378dd, db903c9, c8e22b1, 53ba274, 7c559fe, 22064ef, db09b12, 843edd1, 24ae925, 4268c9f, b8fa23f, ccfc3e7, 360f008, 512c33e, 4fc1303, 1f2ac98, daa8e7d, b78acc7, 7fae091, 8f9239e, e3ab251, 3e6de43, f82cfaf]
+code_revisions: [fb54f9c, b15374b, fd0cd2a, b4378dd, db903c9, c8e22b1, 53ba274, 7c559fe, 22064ef, db09b12, 843edd1, 24ae925, 4268c9f, b8fa23f, ccfc3e7, 360f008, 512c33e, 4fc1303, 1f2ac98, daa8e7d, b78acc7, 7fae091, 8f9239e, e3ab251, 3e6de43, f82cfaf, 3a300aa]
 related:
   - "[[PROJECT REPORT - compiler-toolkit - Where the Time Goes - Three Gaps With LLVM at 1.52, 1.13 and 0.918, 73 Live Values Against Clang's 4, and One Shared SSA IR to Win Them Back - A Technical Deep Dive]]"
   - "[[PROJECT REPORT - compiler-toolkit - A C Compiler on the Toolkit, Part 3 - Seven Projects on Three Engines, setjmp by Returning, No Wrong Code in 1,003 Csmith Programs and 1.22 to 2.96 Times gcc - A Technical Deep Dive]]"
@@ -549,7 +549,7 @@ const writesGlobal = (v: V): boolean =>
   v.kind === 'global.set' || v.spec.effect === 'call' || v.kind === 'stack.slot' || v.kind === 'frame.enter' || v.kind === 'frame.leave';
 ```
 
-The reduced test reads the stack pointer before the frame, after a slot, and after `frame.leave`, and requires three `global.get`s to survive; before the fix it failed with `actual: [ 0 ], expected: [ 16 ]`. Csmith had not caught the bug because Csmith programs never call `alloca`. The diary's lesson is about the IR, not the pass: in mid, the frame's operations change a global without saying so in their effect, so any pass that reasons about global reads must treat them as writes. The bisection switches became permanent options (`OptOptions.skip`, `OptOptions.functions`; ctk-c reads them from `CTK_OPT_SKIP` and `CTK_OPT_FUNCS`).
+The reduced test reads the stack pointer before the frame, after a slot, and after `frame.leave`, and requires three `global.get`s to survive; before the fix it failed with `actual: [ 0 ], expected: [ 16 ]`. Csmith had not caught the bug because Csmith programs never call `alloca`. The diary's lesson is about the IR, not the pass: in mid, the frame's operations change a global without saying so in their effect, so any pass that reasons about global reads must treat them as writes. The bisection switches became permanent options (`OptOptions.skip`, `OptOptions.functions`). ctk-c first read them from the environment variables `CTK_OPT_SKIP` and `CTK_OPT_FUNCS` inside the compiler; since the review commit of section 9.6 they are compile options, and only the node entry points (the CLI, the real-world harness, the corpus runner) turn the variables into them.
 
 ### 9.2 The inliner laid out blocks in an order a later copy could not follow
 
@@ -579,6 +579,16 @@ Each of packages/mid's optimizer tests (41 tests in the package at the end) chec
 - **A gate count that had to go down.** The baseline gate failed `test/apps/c/checks-off on uu: 173 passed, expected at least 248`: phase 3 deleted `rules.test.ts` (75 tests of the tree passes' rewrite rules) with the code it tested. The minimum is now 173.
 - **A crash of the coordinator's session** stopped both phase agents mid-run on 6 December. The uu jobs survived, but the ones that streamed output through ssh lost their logs, and a Csmith job died with its connection after 225 verdicts. Every long job since runs detached (`setsid nohup`, output to files), which AGENTS.md now requires.
 - **A process that killed itself.** `pkill -u $USER -f "mid-p3.*--test-concurrency=4"`, run inside a command whose own command line matched the pattern, killed that command (`failed with exit code 144`).
+
+### 9.6 After the gated head: the review's findings (3a300aa)
+
+The automated review of PR #16 found three more problems after the gate had passed on f82cfaf. The fix commit, 3a300aa, adds a test for each that failed before it.
+
+- **GVN merged a signed and an unsigned SIMD load of one address.** The key of a load was its kind, address and offset; two `v128.load_extend` loads (i16x8) that differ only in signedness were one value, so lane 0 of a 0xff byte read −1 for both instead of −1 and 255. A load's key now includes every attribute that changes what it reads.
+- **simplify shifted a constant the wrong way for a negative count.** `(x + a) << k` moved the constant outward as `a << (k % bits)`, and BigInt's remainder of a negative `k` is negative. The count is now `k & (bits − 1)`, as Wasm masks it.
+- **The compiler read `process.env`**, so the node-free API threw "process is not defined" in a browser. The bisection settings became compile options (section 9.1).
+
+packages/mid's test minimum rose from 41 to 43 and apps/c's from 173 to 174. The commit postdates the gate run quoted in section 1.4.
 
 ## 10. The gate: native only by default
 
