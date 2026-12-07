@@ -522,7 +522,7 @@ While building this report, two more problems appeared, neither in the PR's code
 - Run `scripts/05-uu-compile-time.sh 0f36cec 3` when uu's timing queue is short, to replace the laptop's rough numbers.
 - Make sema's `symIds` and `tre`'s `peeled` counters per module, so output hashes do not depend on what a process compiled before.
 - Decide the `fuel` semantics for nested steps and document them in the guide's section 14.
-- Merge main (PR #24's profiling) into the branch. The merge was in progress while this report was written, with conflicts in `apps/c/src/cli.ts` and `apps/c/src/index.ts`, the two files that both PRs change.
+- Check the branch after main (PR #24's profiling) was merged into it. The merge was in progress while this report was written, with conflicts in `apps/c/src/cli.ts` and `apps/c/src/index.ts`, the two files both PRs change; it was committed as ae1a30e, followed by a workbench fix (58d9950). The figures and numbers in this report are from 02b1e7d, before that merge.
 
 ## Key points
 
