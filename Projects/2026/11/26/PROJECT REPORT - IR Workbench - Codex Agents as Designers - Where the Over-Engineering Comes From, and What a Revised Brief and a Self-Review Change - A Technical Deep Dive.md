@@ -526,6 +526,43 @@ The rules of Section 7 hold. The two follow-up rounds add four:
 
 The five-fold harness duplication is also a framework finding, in the sense of Section 6. A single framework call that runs a program on the evaluator, the RV32 image and the reference compiler, with calling signatures handled, would replace five private helper sets. It would also have prevented the signature omission in P2.6.
 
+## 10. Installable policy and verbatim prompts (2026-12-07 update)
+
+The experiments above describe their original conditions. The policy subsequently evolved in IRWB-019 through v3r and v4: it explicitly permits useful exploration and necessary new infrastructure, then adds rules for reusing framework concepts instead of duplicating them inside a domain. For general use, the installed version now adapts those compiler-specific rules to libraries and shared infrastructure. It removes the experiment's worktree-isolation restriction, preserves real trust-boundary checks and asks for a concrete second use before introducing a general abstraction.
+
+**This adaptation is not a new measured result.** The scores in Sections 5 and 9 apply to their historical prompts, not to this later policy or to every Sol/Astra version. The original article and its experimental claims remain intact.
+
+### Install the current general-purpose adaptation
+
+The vault now contains the actual files, not just a summary of their rules:
+
+- **[Exact installed Codex config setting](./_assets/irwb018-design-policy/codex-v4-general.toml)** — a single `developer_instructions` assignment; no unrelated machine settings.
+- **[Exact instruction text](./_assets/irwb018-design-policy/developer-instructions-v4-general.md)** — the same parsed string in Markdown, suitable for a harness's developer-instruction field.
+- **[Installation, provenance and verification guide](./_assets/irwb018-design-policy/README.md)** — includes source paths and SHA-256 verification.
+
+For permanent installation, back up `~/.codex/config.toml`, then replace its root-level `developer_instructions` assignment with the downloaded snippet. If the assignment is absent, insert it **before the first TOML table header**. Do not overwrite the rest of your config or append a duplicate assignment. Start a new Codex session afterward. This config does not automatically apply to Pi or to an already-running session.
+
+For one task, from a local vault checkout:
+
+```sh
+policy="$HOME/code/wesen/go-go-golems/go-go-parc/Projects/2026/11/26/_assets/irwb018-design-policy/codex-v4-general.toml"
+codex -c "$(cat "$policy")" exec 'Your actual task brief here'
+```
+
+The general policy does not replace the brief. Still state the concrete goal, supported inputs, required API, permission boundaries and what counts as completion. In particular, valid-input assumptions for a controlled compiler experiment do not justify trusting lengths or offsets in an arbitrary firmware file.
+
+### Original prompts, copied verbatim
+
+These are downloadable, self-contained assets, so readers do not need the author's compiler-workbench checkout:
+
+- [Original general developer policy](./_assets/irwb018-design-policy/original-general-policy.md).
+- [Round 2 common design brief](./_assets/irwb018-design-policy/original-round2-design-brief.md), including the experiment's scope rules. A separate per-program specification is still needed to reproduce a full task.
+- [Round 3 self-review prompt](./_assets/irwb018-design-policy/original-round3-self-review.md), including its original commit and worktree instructions.
+- [Later v3r developer instructions](./_assets/irwb018-design-policy/original-developer-instructions-v3r.md).
+- [Later v4 compiler/framework developer instructions](./_assets/irwb018-design-policy/original-developer-instructions-v4.md).
+
+Use the adapted config for a general installation; use the historical files to inspect or reproduce the relevant conditions. Do not combine every version into one prompt. The bundle's [SHA256SUMS](./_assets/irwb018-design-policy/SHA256SUMS) covers the installed-policy assets and the five verbatim source prompts. Local checks verified that the historical copies match their source bytes, the TOML parses, and its instruction string equals the installed configuration. This update does not claim that the published website serves these new assets until its deployment has been verified.
+
 ## Where the material is
 
 - **Ticket:** `/home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/11/26/IRWB-018--codex-subagents-as-designers-where-the-over-engineering-comes-from-and-whether-a-brief-can-reduce-it/`
