@@ -120,7 +120,7 @@ const TEST_TAKES: Take[] = [
 ];
 ```
 
-Every take carries a `why`. The planner prints it beside each demand, so an agent reading `npm run gate -- plan checkpoint` sees not only what runs but the reason.
+Every take carries a `why`, so the table documents its own reasons. (Correction, 2026-12-08: an earlier version of this report said the planner prints the `why` beside each demand. It does not: `plan.ts` collects it with each choice, but neither `plan`'s table nor its `--json` output includes it. `plan` prints each event's `runs` sentence instead.)
 
 ### 3.2 The rules
 
