@@ -8,7 +8,7 @@ pr:
   - https://github.com/go-go-golems/compiler-toolkit/pull/30
 tickets: [CTK-030, CTK-029]
 tags: [compiler-toolkit, testing, scheduling, ci, tooling, dashboard, project-report]
-status: pr-open
+status: merged
 ---
 
 # gated's dashboard, and the follow-up to PR #28
