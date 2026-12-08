@@ -8,7 +8,7 @@ pr:
   - https://github.com/go-go-golems/compiler-toolkit/pull/34
 tickets: [CTK-035, CTK-031]
 tags: [compiler-toolkit, testing, scheduling, tooling, agents, ci, project-report]
-status: pr-open
+status: merged
 ---
 
 # gated's usability fixes from round 2
@@ -679,13 +679,38 @@ Every item ran, and none came from evidence. The reason is the fingerprint. The 
 
 Locally, `npm test` in `tools/gate` went from 189 of 189 to 212 of 212; the type-check is clean and the doc tests pass (5 of 5). When this report was written, GitHub's checks (`test`, `gb-firmware`) were pending and an automated review was running; the PR had no review comments.
 
+### 13.1 After review: three more fixes, and a second PR gate
+
+The PR's first CI run and its automated review found three more problems. All three were fixed in the PR before it merged (as 9f3b7f5), each designed in the design doc first and each with a test that fails without its fix. `npm test` in `tools/gate` went to 216 of 216.
+
+- **`status --head` compares the configuration** (fcf11a2). This closes the first edge case of §14 below. A request counts only when the configuration hash it was planned with equals the checkout's. That covers an edited `.local` script under `ttmp/`, and also a `.local` link added, removed or re-pointed, which changes the configuration without changing the tree hash at all, since links are git-ignored.
+- **The tree hash keeps git's racy-clean check** (ecd5fbd), a fingerprint correctness fix to a bug that predates the PR.
+  - **The bug:** `treeInfo` (`cache.ts:33`) copied the real index with `copyFileSync`, so the copy had a new mtime. Git re-hashes an index entry whose mtime is not older than the index file's own mtime; with the copy's new mtime that check never fired. A same-size edit within one filesystem timestamp tick of the last index write was therefore taken as clean.
+  - **The fix:** the copy now gets the real index's mtime, rounded down to the second.
+  - **How it was found:** the new `status --head` toy test failed in CI with `2 !== 3` distinct tree hashes.
+  - **The test** is deterministic: it sets the file's and the index's mtimes directly. Whether that mechanism caused the CI failure is not established, because CI ran a newer git (2.56.1) than the development machine (2.43.0).
+- **A `pr` counts only with its whole submission** (d67b99a), from review comment 4845376918.
+  - **The gap:** at `pr`, `plan()` also sends one `campaign` request per campaign the change reaches, and the command passes only if all of them pass.
+  - **The fix:** each request now records its submission (`RequestSpec.submission`), and `status --head` proves an event only when every request of its newest submission passed.
+
+The second edge case of §14 (an old `job.ts` ending a stop delivered during start-up as `infra`) was confirmed by reading `job.ts` at 0f28126 and recorded as a known limit in design §7c.3a; nothing needs fixing.
+
+The server on uu was restarted from the final head, and the PR's gate ran again:
+
+```
+submitted r1367: pr ctk-035/gate-usability: 5957 items, expected about 4 min (measured times)
+PASS  pr ctk-035/gate-usability (r1367) on tree dedccac0526994b7 after 3:45: 5957 items, 2745 run, 0 shared, 3212 already proven
+```
+
+The review fixes changed `cache.ts`, `src/types.ts`, `src/cli.ts` and `src/scheduler.ts`. None of them is in `HARNESS_FILES` (`types` there is the job's `types.ts`, not the server's `src/types.ts`), so suites whose inputs did not change kept their evidence from r1312. That makes the forecast's second calibration point: `about 4 min` against 3:45.
+
 ## 14. What is left
 
 **Two of the judge's suggestions were not built.** For finding 1, a note at submission when a checkpoint is sent while the task's latest `test` failed (`your last test r1138 failed: …; checkpoint is for a working state`). For finding 2, a hint after a passing `test`: `a milestone? npm run gate -- checkpoint --base …`. `status --head` answers the question after the fact; neither note exists before it.
 
 **The first error line is a heuristic.** `FIRST_ERROR` matches `error:` anywhere in a line, case-insensitive, so a runner that prints a harmless `error:` line before it dies would have that line chosen (the diary's "second pair of eyes"). And a failed type-check suite, which reports through its exit code and is a `fail`, has a `firstError` in its `end.json` that no ledger line shows yet.
 
-**The forecast has one calibration point.** r1312's `about 25 min` against 21:08 is one large request. Whether the forecast runs long in general, and whether the history's 0.3 weight or the capacity assumption causes it, would take the server's submissions and verdicts over many requests. The design also suggests showing each active request's forecast on the dashboard, which a 98 ms forecast makes affordable.
+**The forecast has two calibration points.** r1312's `about 25 min` against 21:08, and r1367's `about 4 min` against 3:45 (§13.1). Whether the forecast runs long in general, and whether the history's 0.3 weight or the capacity assumption causes it, would take the server's submissions and verdicts over many requests. The design also suggests showing each active request's forecast on the dashboard, which a 98 ms forecast makes affordable.
 
 **Two edge cases from reading the code, not covered by a test.** Both are this report's reading, not findings of the PR's authors.
 
@@ -698,7 +723,7 @@ Locally, `npm test` in `tools/gate` went from 189 of 189 to 212 of 212; the type
 
 ## Sources
 
-- PR #34: https://github.com/go-go-golems/compiler-toolkit/pull/34 (open, head c34a397; its body is the source for r1312's submission line and verdict, and for the test counts)
+- PR #34: https://github.com/go-go-golems/compiler-toolkit/pull/34 (merged as 9f3b7f5 on 2026-12-08, final head 98a7bea; first head c34a397; its body is the source for r1312's submission line and verdict, and for the test counts)
 - CTK-035 on `ctk-035/gate-usability`, in `/home/manuel/code/wesen/go-go-golems/compiler-toolkit-wt/gate-usability`, `ttmp/2026/12/08/CTK-035--gated-usability-fixes-from-round-2-one-line-per-job-that-died-suites-warning-log-by-job-id-superseded-status-etas-status-head/`:
   - `design-doc/01-six-usability-fixes-design.md` (§2-§7 per item, "As built" §6.5a and §7.3a, §7b the flaky test, §7c the late stop)
   - `log/01-diary-implementation.md` (Steps 1-13: evidence, the reverted-fix checks and their outputs, the reproductions, the merge, the captures)
