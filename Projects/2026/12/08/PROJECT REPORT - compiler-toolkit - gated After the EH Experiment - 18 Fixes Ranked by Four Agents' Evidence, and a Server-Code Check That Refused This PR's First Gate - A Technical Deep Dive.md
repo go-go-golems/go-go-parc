@@ -13,7 +13,7 @@ status: pr-open
 
 # gated after the EH experiment
 
-PR #31 (CTK-033, branch `ctk-033/gate-improve`, open) changes the gate: the client `tools/gate`, its server gated on uu and bling, and this repository's configuration in `.gate.d/`. It has 41 commits and changes 60 files (+4,714 −241). Every change in it traces back to one body of evidence, CTK-031. In that experiment four coding agents implemented WebAssembly exception handling (EH) at the same time against the one gate server, and a blind judge then scored how each of them had used the gate. The object of study was the gate, not the agents' code. The user put it this way: "we judge if `gate` has been used effectively, the actual work done doesn't really matter all that much, it's more to check if gate needs to be improved (or its documentation, its behavior, or the gate scripts, etc...)".
+PR #31 (CTK-033, branch `ctk-033/gate-improve`, open) changes the gate: the client `tools/gate`, its server gated on uu and bling, and this repository's configuration in `.gate.d/`. At 6a4c475 it has 44 commits and changes 60 files (+4,835 −246). Every change in it traces back to one body of evidence, CTK-031. In that experiment four coding agents implemented WebAssembly exception handling (EH) at the same time against the one gate server, and a blind judge then scored how each of them had used the gate. The object of study was the gate, not the agents' code. The user put it this way: "we judge if `gate` has been used effectively, the actual work done doesn't really matter all that much, it's more to check if gate needs to be improved (or its documentation, its behavior, or the gate scripts, etc...)".
 
 This report follows the path from that evidence to code. Section 2 describes the experiment and what the gate cost the agents. Section 3 explains how the findings became a ranked list. Sections 4 and 5 go through the changes to the gate's behaviour and to its command line; the most depth goes to the four items that cost the most or risked the most, B1, C1, C2 and B4. Section 6 covers a redesign the user asked for in the middle of the work (D0), section 7 a guard the user decided on (the `cancel` guard), section 8 the PR's own gates, section 9 what is left, and section 10 the second round of the experiment, which will measure whether the changes worked.
 
@@ -25,7 +25,7 @@ This report follows the path from that evidence to code. Section 2 describes the
 | the costliest finding | a branch's new data fetch could never run: 4 requests unrunnable, 3 different workarounds, one agent writing to both shared hosts by hand |
 | ssh calls into gated's directories on uu | **36** (A 4, B 1, C 15, D 16); a failing job's log is now `npm run gate -- log ID` |
 | changes built | 18 ranked improvements, 1 redesign of how a configuration is composed (D0), 1 guard the user decided on (the design doc's §8.3); each change's test was checked to fail without it |
-| the gate's own tests | 153 at the start, 186 after the eighteen items, **187** with the `cancel` guard |
+| the gate's own tests | 153 at the start, 186 after the eighteen items, 187 with the `cancel` guard, **189** after two review fixes |
 | the new server-code check (B4) | refused this PR's own first `pr` with exit 2: the server was still running older gate code |
 | PR gate r1011 | PASS after 20:41, all 5,957 items run (the job harness and the root package files had changed) |
 | PR gate r1066 | PASS after 6:09: 2,906 items run, **3,051 already proven** from r1011's evidence |
@@ -375,9 +375,11 @@ On the host, the new `tail` operation checks the job id against `[\w.-]+`, reads
 npm run gate -- log ID [SUITE[@ARCH]] [--tail N] [--item ITEM] [--job J]
 ```
 
-prints, for each failing demand, the job id, the host, the failing items' `error` fields from their records, and the log's last N lines (40 by default). Naming a demand shows its jobs even when they passed, so an agent can read what a passing run printed. Without a name, a demand whose failures its suite allows is one line, `N known failures (the suite allows them; …)`, which keeps `log` consistent with C3. The ledger now lists `fail`/`flaky`/`timeout` first, then `error`/`not-run`, then `pending`/`deferred`; each line carries `[jN]`, and a ledger with failures ends `why they failed: npm run gate -- log ID (a job's log: --job J)`. A failing `wait` prints `log: npm run gate -- log ID SUITE@ARCH` for each failing demand.
+prints, for each failing demand, the job id, the host, the failing items' `error` fields from their records, and the log's last N lines (40 by default). Naming a demand shows every one of its jobs, those with failures first, so an agent can also read what a passing run printed; `--job J` shows one job whether or not it passed. Without a name, a demand whose failures its suite allows is one line, `N known failures (the suite allows them; …)`, which keeps `log` consistent with C3. The ledger now lists `fail`/`flaky`/`timeout` first, then `error`/`not-run`, then `pending`/`deferred`; each line carries `[jN]`, and a ledger with failures ends `why they failed: npm run gate -- log ID (a job's log: --job J)`. A failing `wait` prints `log: npm run gate -- log ID SUITE@ARCH` for each failing demand.
 
 **The test.** `test/remote.test.ts` runs the fixture's `known` suite, which fails two items, and checks the items' errors and the `#gate known: …` line of its log, `--tail 1`, a named passing demand, an unknown demand and another request's job. `test/cli.test.ts`, a new file, covers the ledger order and `log`'s arguments and text. With the C1 sources at HEAD: `TypeError: remote.logOf is not a function` and `SyntaxError: … does not provide an export named 'logLines'`.
+
+That rule for named demands is the second version. As first built, a named demand listed its passing jobs only when none of its jobs had failed, and `--job J` showed nothing for a passing job. The automated reviewer of PR #31 (chatgpt-codex-connector) found it after the PR gate. The diary's explanation: "The C1 test had only checked a demand whose jobs all passed, which is the one case the old fallback handled." The fix (d6fada2) enumerates a demand's jobs whenever a demand or a job is named, after the jobs with failures. Its test uses a `known` demand of 20 items split into jobs of at most 10, so that one job has the two failures and one passes; before the fix `logOf(id, { suite: 'known' })` returned only the failing job (`actual: [ [ 'j2', true ] ]`).
 
 One naming collision was found by the type-check, not by the tests: `Remote` already had a private `log` (its logger), so `npx tsc` reported `Duplicate identifier 'log'`. The driver's method became `logOf`; the socket operation and the client's method stay `log`. The diary also flags a limit: `logOf` awaits each job's tail one after another, with a 30 s timeout each, which suits the handful of failing jobs seen but not hundreds.
 
@@ -432,7 +434,7 @@ The remaining CLI items are each a few lines of code, but each one removes a cos
 | C9 | `explain r845` said `free in about 0 s` while jobs stayed held | the estimate floors overrun jobs' ends at now and leaves out the headroom cores (`src/scheduler.ts:976-990`) | the message names both | `waiting for 4 cores on uu (and 2 kept for test work); the jobs holding them have run past their estimates` |
 | C10 | `link DIR` refused the whole directory when one file was linked | `load.ts:150` refused any name already in `.gate.d/` | linking the same file again is reported and skipped; a name taken by another file is still refused and says what it is linked to | `(linked already)` |
 
-Two of these needed a decision the plan did not make. For C4, `--also` takes exact names only, because a pattern would make it a filter again and invite the 5,252-item surprise. For C3, the plan's wording for `explain` (`items: P passed, F failed`) could not satisfy the plan's own test, which forbids the word `fail` in that output; the build says `F did not pass (known failures included: status judges them by their suites)`.
+Two of these needed a decision the plan did not make. For C4, `--also` takes exact names only, because a pattern would make it a filter again and invite the 5,252-item surprise. The same reviewer found a hole in C4 after the PR gate. The planner refuses a `test` or `checkpoint` plan that would select every suite, which only `pr` and above may, but the check ran on the table's choice before `--also` added its suites, so `test --also <every remaining default suite>` selected every suite. The check now also runs on the final selection when `--also` added anything (9ca0840): `policy: test with --also selects every suite, which only pr and above may: ask for fewer, or send pr`. For C3, the plan's wording for `explain` (`items: P passed, F failed`) could not satisfy the plan's own test, which forbids the word `fail` in that output; the build says `F did not pass (known failures included: status judges them by their suites)`.
 
 ## 6. D0: composing a configuration by name
 
@@ -602,6 +604,10 @@ PASS  test ctk-033/gate-improve (r1) on tree a01842dcbbe742a7 after 2:30: 404 it
 
 It selected 16 demands on x64: `test/tools/gate`, 13 type-checks (the change to `.gate.d/` and the root `package.json` reaches every workspace), `spec/native` and `bench`; the two arm64 demands were left out because `--here` runs x64 only. The gate's own test suite went from 153 tests at the start to 186 after the eighteen items and 187 with the `cancel` guard, all passing.
 
+### 8.4 After r1066: two review fixes
+
+r1066 passed on ed66345. The automated reviewer then left two P2 comments on the PR, both described above: `--also` could make `test` select every suite (§5.3), and a named demand in `gate log` hid its passing jobs when another of its jobs had failed (§5.1). Each was reproduced by a new test that failed before its fix, fixed at its cause, and committed on its own (9ca0840, d6fada2). `npm test` in `tools/gate` then passed 189 of 189. The fixes were made without using the server, and the sources record no PR gate on the new head.
+
 ## 9. What is left
 
 **Two design questions, not decided.** §8.1 and §8.2 are marked "not decided; the round runs without", with the implementer's recommendations for the user to take up later:
@@ -617,7 +623,7 @@ It selected 16 demands on x64: `test/tools/gate`, 13 type-checks (the change to 
 - **`setup` ends are not counted in `Scheduler.stats`;** the log notes them.
 - **More round trips.** `status` now fetches records for every listed request, active ones included; `records` returns each demand's whole suite; `logOf` reads tails one job at a time.
 - **D0's open question:** whether a joined row should make its suites "reached" when the joining file changes. The design keeps today's rule, under which a changed file reaches the families it declares, not those it joins.
-- **`--also` bypasses the "selects every suite" policy check by construction.** An agent could name every suite; that would be an explicit request, not the table's doing.
+- **`--job`'s new rendering in the CLI has no test of its own;** the server side, which decides what is returned, is tested.
 
 ## 10. Round 2: the before/after measurement
 
@@ -641,10 +647,10 @@ The comparison has known confounds: the session length; judge variance; load on 
 
 ## Sources
 
-- PR #31: https://github.com/go-go-golems/compiler-toolkit/pull/31 (open; 41 commits, head ed66345; its body is the source for r1011, r1066 and the live B4 refusal)
+- PR #31: https://github.com/go-go-golems/compiler-toolkit/pull/31 (open; 44 commits at 6a4c475; r1066 ran on ed66345; the PR body is the source for r1011, r1066 and the live B4 refusal)
 - CTK-033 on `ctk-033/gate-improve` (`ttmp/2026/12/08/CTK-033--gate-improvements-from-the-ctk-031-experiment-…/`):
   - `design-doc/01-gate-improvements-ranked-by-the-ctk-031-evidence.md` (§3 the ranking, §4-§7 the items with their As-built notes, §6.0 D0, §8 the isolation questions, §9 not the gate)
-  - `log/01-diary-improvement-plan.md` (Steps 1-4) and `log/02-diary-implementation.md` (Steps 1-19)
+  - `log/01-diary-improvement-plan.md` (Steps 1-4) and `log/02-diary-implementation.md` (Steps 1-20)
   - `tasks.md`
 - CTK-031 on `ctk-031/experiment` (`ttmp/2026/12/07/CTK-031--eh-experiment-four-agents-…/`):
   - `design-doc/01-the-eh-experiment-four-agents-one-gate-under-study.md`, `design-doc/02-results-what-four-agents-showed-about-the-gate.md`, `design-doc/03-round-2-the-same-experiment-on-the-improved-gate.md` (at 20bcee7)
