@@ -8,7 +8,7 @@ pr:
   - https://github.com/go-go-golems/compiler-toolkit/pull/33
 tickets: [CTK-034, CTK-031]
 tags: [compiler-toolkit, testing, documentation, tooling, agents, ci, project-report]
-status: pr-open
+status: merged
 ---
 
 # gated's user guide as a textbook
