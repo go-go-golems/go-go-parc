@@ -155,6 +155,103 @@ That architecture makes several distinctions explicit: instance identity versus 
 
 The work also shows the cost of an API consolidation. Correctness requires migration of saved code, examples, and agent-facing descriptions, plus fixtures that exercise the exact path by which a result reaches a user. JIG-032's acceptance evidence is strongest where it connects an expected physical configuration to the reported result: separated/touching/overlapping cubes, the ring's separate material intervals, the hole-rim closest point, and a displayed pose that differs from the solved mechanical row.
 
+## 10. Packaging and deploying JigCAD as a slop app
+
+The geometry work runs within a broader deployment change: JIG-031 moved the workbench's agent integration to slop-computer. This was an architectural change, not merely a different static-file server. JigCAD is now packaged as a **page-only slop app**: the browser runs the workbench and executes its tools; slop hosts the page, authenticates the user, enforces capability policy, manages agent sessions, and communicates with the model provider. No app-specific server-side actor is required for this integration.
+
+The distinction between *page* and *server* is important. The OpenCascade worker, Rust/WASM numeric support, workbench UI, and drafting renderer are browser assets. The model provider's credentials and the agent session belong to slop's server environment. The existing JigCAD Go server remains in the repository, but it is no longer the agent backend for the slop page. The optional `candela-rt` sidecar is not supplied by this slop app; this does not prevent use of the browser drafting renderer.
+
+### The application artifact and the live host
+
+`make slop-app` first builds the browser workbench and then copies `import/jigcad/dist/` into `build/slop-app/`. It also copies `import/jigcad/slop-app.json` to `build/slop-app/app.json`. The manifest declares the entry page and capabilities:
+
+```json
+{
+  "title": "Jigcad",
+  "type": "jigcad",
+  "page": "index.html",
+  "capabilities": { "agent": {}, "downloads": true }
+}
+```
+
+The result is an app tree containing the HTML entry point, bundled JavaScript, worker assets, and the WASM and other files produced by the workbench build. A slop **store** holds the tree as snapshots. A **mount** makes an app available at a host and path. The user opens the mounted live-host view, not the sandbox asset URL directly. A successful upload alone does not establish that the activated app is healthy: `slop app status jigcad` reports the active snapshot and a `broken` field, which must be checked.
+
+```text
+make slop-app -> app tree + app.json -> slop store snapshot
+                                             |
+                                  activation + mount + policy
+                                             |
+user -> live-host page -> browser workbench --+--> slop agent capability
+                              |                          |
+                       local CAD / eval           session + model provider
+```
+
+A store, a mount, and policy do different jobs. The store names the app's content; the mount selects where users reach it; policy determines who may exercise a capability. In the local setup below, the `sample` policy cell controls agent access despite the app using the `agent` capability directly. Configuring a mount does not itself grant LLM access, and an available model also requires server-side credentials and an appropriate viewer budget.
+
+### The agent request and tool loop
+
+The page obtains slop's agent capability through `claude.use('agent')`. JigCAD opens an agent session with its instructions and tool definition, then sends a user message through `session.send`. Slop owns conversation state and model/tool rounds. When the model requests `eval`, the browser executes the JavaScript tool against the workbench and returns the result to slop, which continues the model interaction. The inspection API described earlier is available through that page-side execution environment; moving the model call to slop does not move live CAD shapes to the model server.
+
+```text
+user message -> session.send -> slop model round
+                                  |
+                              eval request
+                                  v
+                       JigCAD page / sandbox
+                                  |
+                      tool value and optional image
+                                  v
+                          slop continues session
+```
+
+This is a hard cut from the old sample-shaped page integration, not a compatibility wrapper that runs separate sample calls inside an agent session. That matters because slop's session owns history and tool rounds; mixing a separate stateless call into that sequence could leave the server's conversation inconsistent. The legacy sample-based agent evaluation runner was retired rather than adapted through a shim, so its old benchmark coverage should not be claimed for the new agent-native path.
+
+Images cross the same session boundary explicitly. User attachments are supplied to `session.send(text, { images })`. When `look()` produces a workbench image, the `eval` result is returned with `agent.imageResult(value, images)`. This requires a slop server with the merged agent-image support and a vision-capable model. Slop prepares the images as JPEG, persists image bytes in conversation turns and tool-result events, and meters their use. The fake backend can exercise the transport but cannot interpret the image; a successful transport test is not proof of reliable visual reasoning.
+
+The Model and Thinking controls reflect another session constraint: model and effort are fixed when the slop session opens. JigCAD keys its sessions by thread, model, and effort. Switching either setting opens a distinct server session and may provide earlier conversation as context; separate threads are recommended when comparing models independently. A saved selection that is no longer available must be changed before sending.
+
+### A local deployment, step by step
+
+The following is the isolated **fake-model** setup documented in the repository. It is suitable for exercising hosting and tool routing without real provider calls. Commands are from the Jig repository root; substitute the actual server address and host if the server is configured differently.
+
+```bash
+make slop-app
+
+# In a separate terminal:
+slop serve --local --llm fake --data /tmp/jigcad-slop \
+  --admin-email jig@example.test
+
+# In another terminal:
+export XDG_CONFIG_HOME=/tmp/jigcad-slop-config
+slop auth login --local jig@example.test --server http://slop.localhost:18300
+slop store new jigcad
+slop push build/slop-app --store jigcad
+slop app status jigcad
+slop mount set apps.localhost:18300 /jigcad jigcad
+slop policy set jigcad sample @admin on
+```
+
+Open `http://apps.localhost:18300/jigcad`, sign in as `jig@example.test`, and use the Agent panel. The fake backend accepts `/tool eval {"code":"return 42;"}` to exercise the tool route. `XDG_CONFIG_HOME` isolates CLI credentials from the operator's default slop configuration; the server data directory is separately isolated. For actual model calls, configure the slop Pi backend and viewer LLM budget as described by `slop help llm-backend-pi` and `slop help llm-access`.
+
+The later real-model local test used a different isolated server at port 18342. At the recorded checkpoint, the `jigcad` store had snapshot 3 active with `broken: ""`; image attachments and `look()` were exercised in a browser, and separate low-effort sessions returned greetings from `openai-codex/gpt-6-astra` and `lunaroute/deepseek-4.1-flash`. This was evidence for that local configuration, not an assertion that those models or credentials are available on every deployment. A DeepSeek stream error and timeout also occurred intermittently before a fresh session succeeded; the cause was not established.
+
+### Publishing an update and separating server deployment
+
+For a later app-only update, rebuild, verify the target server and store, then push the new tree. On the recorded isolated server, the form was:
+
+```bash
+make slop-app
+XDG_CONFIG_HOME=/tmp/slop041/config slop push build/slop-app \
+  --store jigcad --server http://slop.localhost:18342 -m "Update jigcad"
+XDG_CONFIG_HOME=/tmp/slop041/config slop app status jigcad
+```
+
+**`slop push` replaces the target store's entire file tree.** It must not be pointed at an unrelated store. Inspect activation status after the push. For a preview-first workflow, `slop dev build/slop-app --app jigcad --once` can create a draft for inspection; after checking the draft and the current main snapshot, `slop ref move jigcad main <draft-snapshot> --ifAt <current-main-snapshot>` promotes it conditionally. Use the intended server and credentials for every command. The conditional old-snapshot check protects against silently promoting over a main reference that changed during review.
+
+Publishing these assets does **not** upgrade a running slop server. Agent image handling, provider configuration, credentials, policy, and server-side fixes must already exist on the server receiving the app. A local Codex Responses failure illustrated this boundary: the provider returned `Store must be set to false`; an agent-engine fix setting `store: false` was committed in the separate slop worktree as `7022ba2f`. The local port-18342 server and installed CLI were built from that patched worktree for the test. At the recorded checkpoint the fix was not merged upstream, and installing a CLI did not update a remote server.
+
+Accordingly, **the work described here was locally deployed, not deployed to yolo**. A yolo rollout requires separately installing or deploying a compatible slop server, configuring its models, credentials, grants, live host and policy, and only then publishing and verifying the JigCAD app. The separate decision to remove the now-unused JigCAD Go server also remained open. This distinction prevents a successful static app push from being mistaken for a working end-to-end remote agent deployment.
+
 ## Source and review map
 
 All paths below are relative to `/home/manuel/code/wesen/go-go-golems/jig` at the revision described above.
@@ -168,4 +265,4 @@ All paths below are relative to `/home/manuel/code/wesen/go-go-golems/jig` at th
 - `import/jigcad/src/agent/prompt.js` and `test/agent/inspection.test.mjs` — agent-facing contract and exercised behavior.
 - `import/jigcad/test/ui/preset-migration.test.mjs` and `ttmp/2026/12/08/JIG-032--pose-aware-inspection-in-jigcad/scripts/03-compile-shelf.mjs` — saved-source and published-shelf evidence.
 
-The earlier slop-hosted agent transition is documented separately in `ttmp/2026/12/07/JIG-031--jigcad-as-a-slop-computer-app/`. It supplies the agent execution context described here but is not the subject of the JIG-032 validation results.
+For the slop transition and deployment, see `ttmp/2026/12/07/JIG-031--jigcad-as-a-slop-computer-app/diary.md`, the root `README.md`, `Makefile`, `import/jigcad/slop-app.json`, and `import/jigcad/src/agent/turn.js`. The JIG-031 design document retains superseded sample-era proposals; its correction notes and the implementation diary identify the final agent-only and image-support decisions. JIG-031's local deployment evidence is separate from the JIG-032 inspection validation results.
