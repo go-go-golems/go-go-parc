@@ -8,7 +8,7 @@ pr:
   - https://github.com/go-go-golems/compiler-toolkit/pull/31
 tickets: [CTK-033, CTK-031]
 tags: [compiler-toolkit, testing, scheduling, ci, tooling, agents, evaluation, project-report]
-status: pr-open
+status: merged
 ---
 
 # gated after the EH experiment
@@ -606,7 +606,13 @@ It selected 16 demands on x64: `test/tools/gate`, 13 type-checks (the change to 
 
 ### 8.4 After r1066: two review fixes
 
-r1066 passed on ed66345. The automated reviewer then left two P2 comments on the PR, both described above: `--also` could make `test` select every suite (§5.3), and a named demand in `gate log` hid its passing jobs when another of its jobs had failed (§5.1). Each was reproduced by a new test that failed before its fix, fixed at its cause, and committed on its own (9ca0840, d6fada2). `npm test` in `tools/gate` then passed 189 of 189. The fixes were made without using the server, and the sources record no PR gate on the new head.
+r1066 passed on ed66345. The automated reviewer then left two P2 comments on the PR, both described above: `--also` could make `test` select every suite (§5.3), and a named demand in `gate log` hid its passing jobs when another of its jobs had failed (§5.1). Each was reproduced by a new test that failed before its fix, fixed at its cause, and committed on its own (9ca0840, d6fada2). `npm test` in `tools/gate` then passed 189 of 189. The fixes were made without using the server. The coordinator then restarted the server from the new head (6a4c475) and sent the PR's gate again:
+
+```
+PASS  pr ctk-033/gate-improve (r1103) on tree 490f14b8b81739b2 after 6:54: 5957 items, 2906 run, 0 shared, 3051 already proven
+```
+
+The counts are r1066's: the review fixes changed `src/plan.ts`, `src/remote.ts`, the CLI, tests and docs, none of which the job fingerprints cover. PR #31 merged as 0f28126 after CI passed and both review threads were answered.
 
 ## 9. What is left
 
@@ -643,11 +649,11 @@ The continuation is dropped because round 1 showed it steered the behaviour unde
 
 The comparison has to account for the different lengths. Round 1's agents worked up to four hours, and the continuation nearly doubled some sessions, so round 2 is compared with round 1's first hour as well as its whole turn. In round 1's first hour, A made 6 requests, B 4, C 5 and D none; D's first came at 3 h 4 min. A new script, `20-compare-rounds.mjs`, runs a detector for each of the round-1 judge's 18 findings over the records (gate records, scheduler notes, tool calls, isolation hits, friction logs) and compares the numbers per cell: requests by event, unrunnable requests, ssh calls into gated's files, polling runs, supersessions, minutes to the first request, and uses of `log` and `wait`. Run on round 1 against itself, the detectors agree exactly with the judge on 11 of the 18 findings, find more agents than the judge named on six, and miss two agents on one (finding 8), so they are a screen and their evidence lines are what to read. Round 2's judge is blind to round 1 and uses the same rubric; findings that both judges name are the strong evidence.
 
-The comparison has known confounds: the session length; judge variance; load on uu; and the fact that this PR fixed the brief's `45-` example by making it work, so round 2's agents can follow it where round 1's could not. A further confound is still open. A round-2 base built from main will cite round 1: the gate's own user guide and `cli.md` now quote CTK-031's agents as examples, and CTK-033's ticket is "gate improvements ranked by the CTK-031 evidence". The gate docs are part of the treatment and stay. Whether the base omits CTK-033's ticket directory is left to the coordinator or the user (design-doc/03 §3, options A and B). The round waits for this PR to merge.
+The comparison has known confounds: the session length; judge variance; load on uu; and the fact that this PR fixed the brief's `45-` example by making it work, so round 2's agents can follow it where round 1's could not. A further confound is still open. A round-2 base built from main will cite round 1: the gate's own user guide and `cli.md` now quote CTK-031's agents as examples, and CTK-033's ticket is "gate improvements ranked by the CTK-031 evidence". The gate docs are part of the treatment and stay. The coordinator chose option B of design-doc/03 §3: the base is main plus the brief, minus CTK-033's ticket directory, because the ticket is a write-up of round 1's findings and their ranking, not part of the gate. The base is d02bca2 (`ctk-032/base-r2`). The four round-2 agents were launched at 2026-12-08T15:03:33Z, after the server was restarted from that base.
 
 ## Sources
 
-- PR #31: https://github.com/go-go-golems/compiler-toolkit/pull/31 (open; 44 commits at 6a4c475; r1066 ran on ed66345; the PR body is the source for r1011, r1066 and the live B4 refusal)
+- PR #31: https://github.com/go-go-golems/compiler-toolkit/pull/31 (merged as 0f28126; r1066 ran on ed66345 and r1103 on 6a4c475; the PR body is the source for r1011, r1066, r1103 and the live B4 refusal)
 - CTK-033 on `ctk-033/gate-improve` (`ttmp/2026/12/08/CTK-033--gate-improvements-from-the-ctk-031-experiment-…/`):
   - `design-doc/01-gate-improvements-ranked-by-the-ctk-031-evidence.md` (§3 the ranking, §4-§7 the items with their As-built notes, §6.0 D0, §8 the isolation questions, §9 not the gate)
   - `log/01-diary-improvement-plan.md` (Steps 1-4) and `log/02-diary-implementation.md` (Steps 1-20)
