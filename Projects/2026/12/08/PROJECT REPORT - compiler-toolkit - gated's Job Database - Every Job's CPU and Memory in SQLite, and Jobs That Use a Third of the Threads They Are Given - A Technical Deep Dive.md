@@ -8,7 +8,8 @@ pr:
   - https://github.com/go-go-golems/compiler-toolkit/pull/36
 tickets: [CTK-037, CTK-036]
 tags: [compiler-toolkit, testing, scheduling, tooling, sqlite, capacity, measurement, project-report]
-status: open
+status: merged
+merged: 2026-12-09 (94188c8, with the review fix 1e62d68)
 ---
 
 # gated's job database
