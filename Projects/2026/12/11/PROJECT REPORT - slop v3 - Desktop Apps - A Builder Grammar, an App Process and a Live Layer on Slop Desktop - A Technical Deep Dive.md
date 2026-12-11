@@ -26,7 +26,7 @@ Slop Desktop is the Electron application that runs a slop server on a person's o
 
 The answer has three parts. The first is a JavaScript API: an app ships a **desktop file** (`desktop.js`) whose default export receives a builder `d` and parameters `p`, and describes tray icons, menus, windows, shortcuts, drop targets and file types as a small closed grammar of components. The second is a runtime in Slop Desktop: each installed app gets its own process that evaluates that file into a plan, keeps the plan's values current as the store changes, and runs the file's event handlers; the main process turns the plan into native objects. The third is a live layer: the app's pages, and agents acting through them, can change those objects at run time, with every change owned by someone and undone when its owner goes away.
 
-This report explains the design and the implementation as built on branch `task/SLOP-014-desktop-app` (seven phases, six commits, about 8,600 added lines outside the ticket folder and generated bundles). Chapter 1 summarizes the platform the work builds on. Chapter 2 states the constraints, chapter 3 the grammar, chapter 4 the three evaluators of the same library, chapter 5 signals and store state, chapter 6 installations and the app process, chapter 7 the scene and the native adapters, chapter 8 pages and the live layer, chapter 9 files, chapter 10 agent tools, chapter 11 testing, chapter 12 the bugs and deviations, and chapter 13 the rules that generalize.
+This report explains the design and the implementation as built on branch `task/SLOP-014-desktop-app` (seven phases, six commits, about 8,600 added lines outside the ticket folder and generated bundles, and a seventh commit with a second example app and fixes). Two example apps run through it: Desktop Notes and Focus, a timer in the menu bar. The figures show both in the real Slop Desktop. Chapter 1 summarizes the platform the work builds on. Chapter 2 states the constraints, chapter 3 the grammar, chapter 4 the three evaluators of the same library, chapter 5 signals and store state, chapter 6 installations and the app process, chapter 7 the scene and the native adapters, chapter 8 pages and the live layer, chapter 9 files, chapter 10 agent tools, chapter 11 testing, chapter 12 the bugs and deviations, and chapter 13 the rules that generalize.
 
 > [!summary]
 > - An app declares `capabilities.desktop {entry, include, features, level}` and ships a desktop file. Its default export builds a **plan**: a graph of nodes from a closed set of kinds (tray, item, menu, menubar, window, shortcut, drop, files, dock, timer) whose properties are literals, **signals** or lambdas, serialized as an IR with a signals table and dependency edges.
@@ -107,6 +107,14 @@ export default (d, p) => {
   d.shortcut(key).global().on('press', (ev, rt) => rt.window('quick').toggle());
 };
 ```
+
+This file is the core of the example app `apps/examples/desktop-notes`. Its page (shown below in the Slop window) and its desktop objects act on the same store: the page writes notes through the actor, the actor writes the unread count into store state, and the tray's badge, tooltip and the enabled state of "Mark all read" follow it. The pill at the top right of the page appears only when the page gets `claude.use('desktop')` (chapter 8).
+
+![Desktop Notes in the Slop window: the page of an installed store, on the desktop](_assets/slop-desktop-apps-notes.png)
+
+The global shortcut opens the quick-note window: the same page at the route `#/quick`, in a 420×180 window that stays on top, hides when it loses focus, and whose opacity is the `quickOpacity` slider.
+
+![The quick-note window opened by the global shortcut](_assets/slop-desktop-apps-quick.png)
 
 The vocabulary is a closed set of **kinds**. Each kind has a fixed set of properties with types, a fixed set of events, and belongs to a **feature** that the manifest must declare:
 
@@ -191,6 +199,42 @@ export const confirm = (d) =>
 ```
 
 Wraps compose with `reduceRight`, so the first wrap is the outermost. Two active fragments that define the same method on the same kind are an error, and a fragment cannot redefine a core method.
+
+### 3.5 A second example: a timer in the menu bar
+
+Desktop Notes is mostly event handlers bound to store state. The second example, `apps/examples/desktop-focus`, exercises the parts of the grammar that notes does not: a timer node, a local signal set at run time, a radio menu bound to a parameter, a runtime signal that queries documents, and the dock. Its tray shows the time left of a focus session (`14:59`), counting down every second.
+
+```js
+export default (d, p) => {
+  const endsAt = d.state('endsAt', 0);                 // the actor's start/stop set it
+  const now = d.local('now', Date.now());              // set by the timer below
+  const minutes = p.choice('minutes', { options: [/* 15, 25, 50 */], default: '25' });
+  const seconds = p.toggle('seconds', { label: 'Show seconds in the menu bar', default: true });
+
+  const left = d.derive([endsAt, now], (e, n) => Math.max(0, e - n));
+  const doneToday = d.runtime(async (rt) => {          // reruns when endsAt changes, and every 5 min
+    endsAt.get();
+    return (await rt.docs.query('sessions', { where: [['day', '==', today()]] })).length;
+  }, { every: '5m' });
+
+  d.every('1s').on('tick', async (ev, rt) => {
+    now.set(Date.now());
+    if (endsAt.get() > 0 && Date.now() >= endsAt.get()) { /* actor complete, then notify */ }
+  });
+
+  d.tray('focus')
+    .label(d.derive([left, seconds], (ms, s) => (ms > 0 ? clock(ms, s) : null)))
+    .menu((m) => m
+      .item(left.map((ms) => (ms > 0 ? 'Stop' : 'Start focus'))).on('click', toggle)
+      .radio(minutes, { 15: '15 minutes', 25: '25 minutes', 50: '50 minutes' })
+      .item(doneToday.map((n) => `${n ?? 0} done today`)).enabled(false));
+  d.dock().badge(doneToday.map((n) => (n > 0 ? n : null)));
+};
+```
+
+The timer and the countdown live entirely in the app process: the tick sets the local signal `now`, `left` and the label are derived from it, and the engine sends one patch per second to the main process. Only starting, stopping and completing a session go to the server, as actor calls that change `desktop/state` and add a document under `sessions/`. The radio is sugar. It becomes three items whose `checked` is `minutes.map(v => v === key)` and whose click sets the parameter, so the menu and the owner's settings window show the same choice. The page reads the same state with `db.doc('desktop/state')`.
+
+![Focus in the Slop window: a running session and today's sessions](_assets/slop-desktop-apps-focus.png)
 
 ---
 
@@ -277,6 +321,14 @@ sequenceDiagram
 ```
 
 The verb `app.desktop` returns the files of the snapshot the store runs that match `capabilities.desktop.include`, with non-text files (icons) in base64. The installation's delegate is the only credential its app process ever holds. It may act on that one store, at the declared level, for 30 days; Slop Desktop renews it after 20 days by minting a new one, swapping the secret file, and revoking the old one. A new snapshot of the app is applied automatically within two minutes if it asks for no more features and the same level; otherwise it waits in the settings window for **Review update…**.
+
+The settings window's Desktop apps section shows each installation. In the figure, three stores are installed. Focus is running, with its three parameters as controls. "Notes (draft)" is a copy of the notes app with `.tooltip` misspelled. Its app process failed while planning, and the card shows the builder's diagnostic, located in the app's own file. Desktop Notes is running version 1 while version 2, which adds the `dock` feature, waits for review. The card also lists `agent:helper` as an owner of live changes, with Undo (chapters 8 and 10).
+
+![The Desktop apps section: parameters, a diagnostic, a pending update and an agent's live change](_assets/slop-desktop-apps-settings.png)
+
+The back office shows the other side of an installation: the store mounted at `apps.localhost:18470/desktop/notes`, and commits made through the owner's CLI login and through the installation's own delegate (`http:dlg_…`).
+
+![The back office: the installed store, its mount and its commits](_assets/slop-desktop-backoffice-stores.png)
 
 ### 6.2 The app process
 
@@ -391,7 +443,9 @@ sequenceDiagram
 
 Two independent paths end a view. The shell sends `closed` on `pagehide`, and the main process watches every `webContents` that has called the bridge for `destroyed`, `render-process-gone` and main-frame navigation. Either path alone would leave a gap: a crashed renderer sends no `pagehide`, and a page that is replaced inside the same window keeps its `webContents`. The smoke test checks the property directly. The page in the quick window takes a lease, sets the tray to busy, and the test closes the window and waits for the tray title and the bridge's lease list to return to the plan.
 
-A page can also create windows that exist only as long as their owner: `desk.live.create.window('preview').page('/note/42').size(400, 300).open()` adds a window node with the id `live:view:<id>/preview` to the scene, and releasing the owner destroys it.
+A page can also create windows that exist only as long as their owner: `desk.live.create.window('preview').page('/note/42').size(400, 300).open()` adds a window node with the id `live:view:<id>/preview` to the scene, and releasing the owner destroys it. Desktop Notes uses this for its "Pop out" button on each note card:
+
+![A window created by the page for one note (live.create.window), at the route #/note/<id>](_assets/slop-desktop-apps-note-window.png)
 
 The design document showed live node methods returning the node for chaining (`tray('notes').status('busy').flash()`). The implementation returns a promise from each, because each call is a round trip that can fail with a specific code (`not_found`, `invalid_argument`, `permission_denied`), and a chain would hide where it failed. `live.batch(t => …)` is the way to make several changes at once, validated together.
 
@@ -439,7 +493,7 @@ An agent's changes deliberately outlive the page that made its tools, since the 
 
 | Layer | Where | What it shows |
 |---|---|---|
-| Builder and engine | `web/desktop-api/test` (27 tests) | every kind and diagnostic; propagation order; async runtime signals; wraps; the built kit on the example app |
+| Builder and engine | `web/desktop-api/test` (29 tests) | every kind and diagnostic; propagation order; async runtime signals; wraps; the built kit on the example app |
 | goja parity | `pkg/desktopapi/plan_test.go` | goja's IR equals Node's golden IR; error shape; a loop interrupted |
 | Server | `pkg/host/desktop_test.go` | `app.desktop` (icons in base64, `have`), the actor's `desktop/state`, the grant across four cases, manifest errors |
 | Runtime | `web/runtime/test/desktop.test.ts` | `use('desktop')` against a scripted shell: ops, leases, batches, errors, messages, `asTools` |
@@ -501,6 +555,14 @@ The implementation also departs from the design document in the places listed in
 | (silent on delegate expiry) | renewal after 20 of 30 days | an installation must keep working |
 | testing kit as a package | `slop desktop kit` writes a file | nothing is published to npm |
 
+**What the screenshots found.** Staging the scenes for the figures in this report was an end-to-end review of its own, and it turned up five more bugs, each fixed with a test. Four of them were visible only as wrong text on screen, with every test passing.
+
+- The settings form kept the default port after the first run chose another (SLOP-014).
+- A pending update never appeared: `statuses()` returned a cached `pending` that only process state changes refreshed.
+- Every event of a page-created window was dispatched to the desktop file, which has no node for it. The result was a log full of `no node live:view:…` errors, and outside test mode a "focus failed" notification each time.
+- Diagnostics named `/private/var/folders/…/desktop.js`. On macOS `/var` links to `/private/var`, stack traces carry the real path, and the source root was the unresolved one.
+- Log times were in UTC.
+
 Open items: the runtime package's `make runtime` fails at its type check because `tsconfig.json` includes `test/` and the package has no `@types/node` (this predates SLOP-015; the source alone type-checks clean). A packaged app has not yet been smoke-tested (`SMOKE_APP`), so forking the app process from inside `app.asar` and the bundle's `Info.plist` file types are unverified. Windows still show the shell's top bar above the app's page. After a port change, the Slop window keeps the old live origin in its preload argument until it is recreated, which disables the bridge there (it fails closed).
 
 ---
@@ -519,11 +581,12 @@ Open items: the runtime package's `make runtime` fails at its type check because
 
 ## Project paths
 
-- Repository: `/Users/manuel.odendahl/code/go-go-golems/slop-computer`, branch `task/SLOP-014-desktop-app`, commits `43b69a6a` (phase 1) through `09751834` (phase 7).
+- Repository: `/Users/manuel.odendahl/code/go-go-golems/slop-computer`, branch `task/SLOP-014-desktop-app`, commits `43b69a6a` (phase 1) through `09751834` (phase 7), and `de100a3f` (the focus example, the figures, five fixes).
 - Ticket, design guide and diary: `ttmp/2026/12/11/SLOP-015--desktop-js-api-a-fluent-composable-grammar-for-os-level-features-in-slop-apps/`.
 - Library: `web/desktop-api/src/` (`builder.ts`, `engine.ts`, `kinds.ts`, `testing.ts`, `errors.ts`).
 - Server and CLI: `pkg/rt/manifest.go` (`parseDesktop`), `pkg/doors/pages/views.go` (`grantedCaps`), `pkg/commands/appdesktop.go` (`app.desktop`), `pkg/desktopapi/desktopapi.go` (goja), `cmd/slop/cmds/desktop.go` (`slop desktop plan`, `kit`), `pkg/actor/modules.go` (`use('desktop')`).
 - Slop Desktop: `desktop/src/main/desktop/` (`host.ts`, `scene.ts`, `bridge.ts`, `installations.ts`, `files.ts`, `adapters/electron.ts`, `electron.ts`), `desktop/src/appproc/main.ts`, `desktop/src/preload/shell.ts`.
 - Pages: `web/runtime/src/desktop.ts`, `pkg/doors/pages/assets/shell.js` (`case "desktop"`).
-- Example: `apps/examples/desktop-notes/`.
+- Examples: `apps/examples/desktop-notes/`, `apps/examples/desktop-focus/`.
+- Figures: staged and captured by `ttmp/…/SLOP-015…/scripts/01-report-screenshots.mjs` (the real app; each window's page rendered at 2x with an emulated viewport, app frames at zoom 2), framed by `02-frame-screenshots.py`; native title bars, tray icons and menus are not captured.
 - Help: `slop help capability-desktop`, `slop help desktop-app`.
