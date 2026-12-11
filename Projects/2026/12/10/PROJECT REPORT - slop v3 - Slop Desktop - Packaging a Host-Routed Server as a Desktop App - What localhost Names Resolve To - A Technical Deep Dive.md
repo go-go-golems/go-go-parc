@@ -26,7 +26,7 @@ Slop Desktop is a proposed application that installs slop on a person's computer
 
 That property moved the design from a matter of taste to a matter of measurement. Which programs on a Mac actually resolve `apps.localhost` or `s3f9c...sbx.localhost` to the loopback address? A small set of probes answered it: Chromium and curl do; WebKit, Go, Node and Python do not. That one result chose the desktop toolkit (Electron, not Tauri or Wails), exposed a bug in the existing CLI (it cannot reach a local server on macOS at all), and shaped how the desktop app's own main process has to talk to the server. The rest of the design (a launch-secret sign-in, a port that never changes, backups before upgrades) follows from other properties of slop described below.
 
-This report explains how slop routes requests and why its host names carry the port (chapters 1 and 2), the resolution experiment and its consequences (chapters 3 and 4), the sign-in design (chapter 5), supervision and the port policy (chapter 6), data safety across upgrades (chapter 7), packaging (chapter 8), the plan (chapter 9) and the rules that generalize beyond slop (chapter 10). Nothing is implemented yet; the output of SLOP-014 is a design guide, two probes and this analysis.
+This report explains how slop routes requests and why its host names carry the port (chapters 1 and 2), the resolution experiment and its consequences (chapters 3 and 4), the sign-in design (chapter 5), supervision and the port policy (chapter 6), data safety across upgrades (chapter 7), packaging (chapter 8), the plan (chapter 9), what was built and what the tests showed (chapter 10), and the rules that generalize beyond slop (chapter 11). The design was implemented on branch `task/SLOP-014-desktop-app` after this report was first written; chapter 10 describes the result and where the build departed from the plan.
 
 > [!summary]
 > - slop routes by `Host`, and its default hosts are `slop.localhost:<port>`, `apps.localhost:<port>`, `site.localhost:<port>` and the wildcard `*.sbx.localhost:<port>`. A desktop shell has to render all of them, including wildcard names inside iframes.
@@ -220,7 +220,7 @@ Every HTTP client the CLI builds has to use it, including the separate cookie-ja
 The first draft of the design had the Electron main process (Node.js) call the server at `http://slop.localhost:<port>` to obtain the sign-in handoff. The second reading of the draft caught the error: Node's resolver is in the failing half of the table. The design now separates two kinds of call:
 
 - Probes (`/healthz`, `/readyz`) go to `http://127.0.0.1:<port>`, which works because those two paths answer on any host.
-- Calls that need a named host go through Electron's `net.fetch`, which uses Chromium's network stack and is expected to apply Chromium's `.localhost` rule. That expectation is not yet measured; the phase 3 spike has to confirm it. The fallback is Node's `http.request` to `127.0.0.1` with an explicit `Host: slop.localhost:<port>` header. Node's global `fetch` cannot be the fallback, because the Fetch standard does not allow a caller to set `Host`.
+- Calls that need a named host also go to `127.0.0.1`, through Node's `http.request` with an explicit `Host: slop.localhost:<port>` header (`desktop/src/main/net.ts`). Node's global `fetch` cannot do this, because the Fetch standard does not allow a caller to set `Host`. The first version of the design proposed Electron's `net.fetch` here, on the expectation that Chromium's network stack would resolve the names; the implementation never needed that expectation, and the plain-Node path can be tested without Electron.
 
 ## 5. Signing in without a password, safely
 
@@ -343,13 +343,85 @@ The design guide splits the work into five phases, each mergeable and testable o
 
 1. **CLI loopback dialer** in `pkg/client` and in `approveLocally`, with an integration test that runs `slop auth login --local` against `http://slop.localhost:<port>` (this test fails on macOS today).
 2. **Desktop sign-in**: the `desktop` configuration block and its start-time checks, `pkg/doors/auth/desktop.go` with the three endpoints, the `slop auth desktop` command, and a help page. Tests in `pkg/host`: a wrong secret gets 401, a callback code works once and only on the main host, desktop plus local refuses to start, the stored login is a login delegate.
-3. **Electron spike, then the supervisor**: `desktop/` with esbuild like the rest of `web/`, the state machine, the window with the handoff, navigation rules, the tray. The spike must confirm `net.fetch` resolves `*.localhost`.
+3. **Electron spike, then the supervisor**: `desktop/` with esbuild like the rest of `web/`, the state machine, the window with the handoff, navigation rules, the tray.
 4. **First run, settings, CLI install, backups**, including the owner's LLM access (`slop llm set me@desktop.local on`).
-5. **Packaging and updates**: universal binary, signing, notarization, `electron-updater` with the pre-update backup.
+5. **Packaging and updates**: one package per architecture, signing, notarization, `electron-updater` with the pre-update backup.
 
 Open questions that do not block phases 1 to 4: the Windows stop path, whether the owner email should be a real address (it is only used inside slop, and the default `me@desktop.local` sends nothing anywhere), and whether network sharing should ever be offered (it would turn the desktop server into a small production server with OIDC and real host names, which is out of scope).
 
-## 10. What generalizes
+## 10. What was built and what the tests showed
+
+All five phases were implemented, in five code commits (`b574c57d`, `d1999d2f`, `be610c1c`, `cb786b09`, `9ec2d5e5`) plus diary and guide updates. This chapter reports the result in the order of the plan, then the failures that taught something, then the state of the package.
+
+### 10.1 The CLI fix, and a test that had been failing
+
+The loopback dialer (`pkg/client/dial.go`) is twenty lines: `IsLocalhost` recognizes `localhost` and every name under it, and `DialContext` rewrites only the dial address. Its value became visible before it was written. The repository already contained `TestAuthLoginLocal`, which logs in against `http://slop.localhost:<port>`, and on macOS it failed:
+
+```text
+--- FAIL: TestAuthLoginLocal (0.06s)
+    auth_test.go:91: admin login: Post "http://slop.localhost:53339/auth/device":
+    dial tcp: lookup slop.localhost: no such host
+```
+
+With the dialer it passed. The test had been passing on Linux, where the resolver maps `*.localhost`, which is consistent with the platform split measured in chapter 3.
+
+### 10.2 The server side
+
+Desktop mode is a `desktop:` block in `slop.yaml` (`owner_email`, `owner_name`) plus a launch secret of at least 32 bytes in `$SLOP_DESKTOP_SECRET`. `slop serve` refuses to start without the secret, or with both desktop mode and the local sign-in. Three routes exist only in desktop mode (`pkg/doors/auth/desktop.go`): the handoff that trades the secret for a one-time code, the callback that redeems the code in the window, and an approval that completes a device login as the owner for `slop auth desktop`.
+
+Two details were not in the design. First, the server removes the secret from its own environment right after reading it. Eval workers are the `slop` binary re-executed by the server (`pkg/jseval/pool.go`), and a child process inherits its parent's environment, so without the removal every eval worker would hold the launch secret. Second, approving a device login requires an `access.Principal` for the owner, because `Mint` refuses anything but a signed-in person. The approval creates a real session for the owner, authenticates it through the same `People.Authenticate` every request uses, approves, and deletes the session. Constructing a principal by hand would have bypassed the invariants `Mint` depends on.
+
+### 10.3 Two layers in the app, tested differently
+
+The Electron app (`desktop/`) is split by what can be tested without Electron:
+
+```mermaid
+flowchart TD
+    subgraph Node["Plain Node.js (node --test)"]
+        S["settings.ts: desktop.json, slop.yaml"]
+        N["net.ts: 127.0.0.1 + Host header"]
+        V["supervisor.ts: state machine"]
+        A["auth.ts: handoff, slop auth desktop"]
+        B["logs.ts, backup.ts, cli.ts"]
+    end
+    subgraph E["Electron (Playwright smoke test)"]
+        I["index.ts: window, tray, IPC, quit"]
+        R["renderer: settings, first run, log"]
+    end
+    I --> V
+    I --> A
+    V --> X["real slop binary"]
+    style X fill:#dfd
+```
+
+Eleven unit tests cover the bottom layer; three of them start the real `slop` binary and check the supervisor's states (`starting`, `running`, `stopping`, `stopped`), that a server left behind by a crashed run is replaced, that an occupied port fails with a message naming it, and that a server the app did not start is shown as external and survives `stop()`. The top layer is covered by one end-to-end script that drives the real app through a first run, checks that the main and live hosts are signed in as the owner (an admin), that the CLI login and the `desktop` remote exist, that `slop --server desktop eval -e 'return 6 * 7'` answers 42, that quitting stops the server, that a second launch opens signed in without renewing the CLI login, and that an ended session is signed in again from `/auth/login`.
+
+### 10.4 Refinements made while building
+
+Four decisions changed during implementation, each for a reason found in the code:
+
+| Planned | Built | Reason |
+|---|---|---|
+| `net.fetch` for named hosts | `http.request` to 127.0.0.1 with `Host` | no resolver needed; testable in plain Node |
+| skip only non-slop programs on the first-run port | skip every occupied port | a first run must not attach to a developer's own server |
+| any server on the port is external | a server in the app's own pidfile is replaced | its launch secret died with the crashed app, so its window could never sign in |
+| "Open apps" in the default browser | in the app's window | Safari's engine cannot resolve the names |
+
+### 10.5 Failures that taught something
+
+Three failures took longer than they should have, and each has a general lesson.
+
+**A test server that never closed.** The occupied-port test used `net.createServer()` with no connection handler as a blocker, and its cleanup hung for 120 seconds. The first hypothesis was a socket leak in the probe. A reproduction counted the blocker's open connections after a probe timed out: one with Node's default agent, one with `agent: false`, and zero once the blocker's handler called `socket.resume()`. A `net.Server` without a connection handler never reads its sockets, so it never observes the client closing, and `close()` waits for connections that will not end. The probe was correct; the test's blocker was not.
+
+**A fetch that failed every time.** The re-sign-in check evaluated `fetch('/auth/session')` in the window after returning to `/agents`, and failed with `TypeError: Failed to fetch` on every retry. The page `/agents` sends `Content-Security-Policy: default-src 'none'`, which forbids `fetch` from that document. The check now returns to the back office instead. The general point is that a page's CSP constrains test code injected into it exactly as it constrains the page's own scripts.
+
+**A screenshot that looked broken.** The welcome window appeared clipped and offset in a screenshot. Measuring inside the page gave `innerWidth` 1152 and window bounds of one third of a 3456-pixel display: a tiling window manager had resized the window. The page itself was correct.
+
+### 10.6 The package
+
+`make desktop` builds `slop` for arm64 and x86_64 (cgo; clang with `-arch x86_64` for the second) and one package per architecture. The arm64 package is a 340 MB app bundle, a 144 MB disk image and a 140 MB zip, with `slop` at `Contents/Resources/bin/slop`. The smoke test was run against the package with `SLOP_BINARY=/nonexistent`, so that the development fallback could not hide a wrong resource path, and the eval step confirmed that the server can re-execute the bundled binary. The package is unsigned: signing and notarization need a Developer ID, and on macOS automatic updates install only into signed apps. The x86_64 package, Windows (where Node cannot deliver a catchable SIGTERM to a Go process) and Linux packaging remain open.
+
+## 11. What generalizes
 
 Several rules from this work apply to any server that routes by host name and is packaged for local use.
 
@@ -358,6 +430,8 @@ Several rules from this work apply to any server that routes by host name and is
 - **Treat every component of an origin as persistent state.** Scheme, host name and port all partition browser storage. A launcher that chooses ports dynamically silently deletes its pages' data on every launch.
 - **Keep one issuer of sessions.** A desktop shell that needs a password-less sign-in should exchange a launch secret for a one-time code that the server redeems, rather than minting cookies itself.
 - **Put the rollback point inside the update flow.** When a server's migrations are forward-only, an auto-updater that does not back up first removes the only documented way back.
+- **Make the fallback fail when testing a package.** A development build that falls back to a local binary will pass even when the package's own copy is missing. Pointing the fallback at a nonexistent path proves which binary the package runs.
+- **Clear secrets from the environment of a process that spawns children.** A secret handed to a server in an environment variable reaches every process the server starts unless the server removes it after reading.
 - **Probe before choosing a toolkit.** The decision between Electron and a system web view looked like a size-versus-convenience trade-off until a forty-line probe showed that one option cannot render the application at all.
 
 ## Related
@@ -365,4 +439,5 @@ Several rules from this work apply to any server that routes by host name and is
 - Design guide: `ttmp/2026/12/10/SLOP-014--slop-desktop-a-self-contained-app-to-start-and-manage-a-local-slop-server/design-doc/01-slop-desktop-analysis-design-and-implementation-guide.md` in the slop-computer repo (also on the reMarkable under `/ai/2026/12/10/SLOP-014/`).
 - Diary with the exact probe commands and failures: `reference/01-diary.md` in the same ticket.
 - Probes: `scripts/01-electron-localhost-probe.js`, `scripts/02-wkwebview-localhost-probe.swift`.
+- The implementation: `desktop/` (developer notes in `desktop/README.md`), `pkg/client/dial.go`, `pkg/doors/auth/desktop.go`, `cmd/slop/cmds/auth_desktop.go`; for users, `slop help desktop-app`.
 - Earlier slop reports: [[PROJECT REPORT - slop v3 - Ten Agents Design the Same Feature - Design Policies, Blind Judges and Over-Engineering - A Technical Deep Dive]], [[PROJECT REPORT - slop v3 - Four Agents Build Three Apps From the Docs - Hidden Tests, Self-Diagnosis and Transcript Friction - A Technical Deep Dive]].
