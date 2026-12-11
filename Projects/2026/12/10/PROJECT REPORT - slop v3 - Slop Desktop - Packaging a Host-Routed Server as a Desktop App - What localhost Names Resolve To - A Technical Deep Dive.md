@@ -421,6 +421,26 @@ Three failures took longer than they should have, and each has a general lesson.
 
 `make desktop` builds `slop` for arm64 and x86_64 (cgo; clang with `-arch x86_64` for the second) and one package per architecture. The arm64 package is a 340 MB app bundle, a 144 MB disk image and a 140 MB zip, with `slop` at `Contents/Resources/bin/slop`. The smoke test was run against the package with `SLOP_BINARY=/nonexistent`, so that the development fallback could not hide a wrong resource path, and the eval step confirmed that the server can re-execute the bundled binary. The package is unsigned: signing and notarization need a Developer ID, and on macOS automatic updates install only into signed apps. The x86_64 package, Windows (where Node cannot deliver a catchable SIGTERM to a Go process) and Linux packaging remain open.
 
+### 10.7 What it looks like
+
+The figures below are the real application (the development build of Slop Desktop and the real `slop` binary) in a throwaway profile. The data is staged: an owner named "Sam Example", three stores, a backup. Each figure is a window's own page rendered by Chromium at twice the resolution, through the DevTools protocol with an emulated viewport. That makes the size exact whatever a window manager does to the window, and needs no screen-recording permission. It also means native parts (title bars, the tray icon and its menu) are not in the pictures. The script that stages and captures them is in the SLOP-015 ticket (`scripts/01-report-screenshots.mjs`, framed by `02-frame-screenshots.py`).
+
+The first run asks for three things (a name, an email and a model backend) and offers the port and data folder as advanced settings. Nothing is sent anywhere; the email is only an identity inside slop.
+
+![The first-run form of Slop Desktop](_assets/slop-desktop-welcome.png)
+
+After the first save, the same window becomes the settings window, with the server's state and its controls at the top. The run that produced this figure caught a bug. The form had been filled once, before the first save picked the port, so it showed the default 18300 under a status line saying 18470, and pressing Save would have moved the server back. The form now refills when the first run completes, and the smoke test asserts the field shows the chosen port.
+
+![The settings window with the server running](_assets/slop-desktop-settings.png)
+
+The Slop window opens signed in as the owner, an admin, on the back office. Its Stores tab shows a store mounted at `apps.localhost:18470/desktop/notes` by Slop Desktop itself (SLOP-015), with commits made both through the CLI login and through that store's own delegate.
+
+![The back office's Stores tab, signed in as the owner](_assets/slop-desktop-backoffice-stores.png)
+
+Backups, the `slop` command and the folders sit below the settings form. A backup stops the server, copies the data folder and starts it again; the five newest are kept, and updates make one first.
+
+![Backups, the command line and the folders](_assets/slop-desktop-backups.png)
+
 ## 11. What generalizes
 
 Several rules from this work apply to any server that routes by host name and is packaged for local use.
