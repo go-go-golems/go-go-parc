@@ -22,7 +22,7 @@ repo: /home/manuel/code/wesen/2026-11-24--compiler-workbench
 This is the self-contained entry point for running coding agents (OpenAI models through Codex, open models through Pi, Claude models as subagents) on design and implementation work. It holds the policy text that every agent gets, the brief structure, the exact launch commands, what each model family needs, the process rules that keep parallel agents from damaging each other, and how to judge the results. Everything here was measured in the IR Workbench experiments (IRWB-018, IRWB-019, IRWB-033 to IRWB-039); the two detailed playbooks linked at the end hold the evidence and the scripts.
 
 > [!summary]
-> - **Over-engineering has specific causes, and one rule per cause removes it.** A short developer policy (below) took gpt-6.2-sol's blind over-engineering score from 6.33 to 1.00 and its fitness from 6.67 to 8.67. An open-ended "review yourself" pass reached only 3.17 and 7.33.
+> - **Over-engineering has specific causes, and one rule per cause removes it.** A short developer policy (the first version of the one below) took gpt-6.2-sol's blind over-engineering score from 6.33 to 1.00 and its fitness from 6.67 to 8.67. An open-ended "review yourself" pass reached only 3.17 and 7.33.
 > - **The policy outranks the brief.** Never put an example in the policy that could narrow a task's specification. Scope limits for a particular task go in that task's brief.
 > - **Match the agent to the task's kind, not its size.** Cheap execution agents do well when the brief names the files, the change and a test that must flip; they fail on open design. Strong models are for the steps whose choice everything after copies.
 > - **Judge with evidence a judge cannot bias:** hidden evaluators, flipped tests, verified error lists. A judge favours its own model family by more than the models differ.
@@ -36,23 +36,31 @@ When writing a design, specification or plan (as opposed to changing code now):
 - State the supported input domain explicitly and specify behaviour only within it. Do not add status codes, error precedence or guarantees about state on failure for inputs outside it unless the user asks for them.
 - For each significant decision, name the simplest alternative that would serve the goal and say why it was chosen or why it falls short. In design documents, decision records and reviews, comparing alternatives is requested; contrastive phrasing is allowed for that purpose.
 - Covering every part of a request means addressing each requested item, not maximizing its depth. Where the brief invites new approaches, try at least one, measure it, and report what it gave, including a negative result. Keep everything else no larger than the goal needs, and list what you left out and why.
-- Describe only what you build in this session, including new IRs, passes and framework changes the task needs. Work that depends on features you do not build gets one line each in a "Later" list.
+- Ground the design in current code and the new work the task actually requires. Include necessary library, framework and infrastructure changes rather than treating their absence as a reason to narrow the task. Work outside the deliverable gets one line each in a "Later" list.
 - If a small piece of infrastructure is missing, propose the change instead of designing around it.
-When you build or change a compiler, its IRs or its passes:
-- Use the framework's concepts wherever they exist: analyses defined as framework analyses and declared as a pass's needs, edits through the IR layer's transactions with correspondence, rewrites through its patterns and schedules, pipelines through strategy plans. Before writing machinery inside a domain, look for the framework concept that does the job.
-- If you build machinery inside a domain that duplicates a framework concept, or that the framework should provide, say so in your report: what it is, which concept it duplicates or which is missing, and why you built it there.
-- When the framework lacks a concept, prefer adding it to the framework, domain-independently, stated in its standard theory (lattices and fixpoints, dependence analysis, rewriting, translation validation), with the second use it would have.
+When you build or change a system:
+- Use the existing library or framework concepts wherever they serve the task. Before writing domain-local machinery, look for an existing implementation or extension point that does the job.
+- If you duplicate an existing concept, or build something locally that belongs in shared infrastructure, say what it duplicates or what is missing and why you built it there.
+- When a shared concept is genuinely missing, consider adding it at the existing shared layer. Name a concrete second use before making it general; otherwise prefer the direct implementation. Reuse is not a reason to invent a new framework.
 When the brief specifies a language, grammar or API:
-- Accept everything the brief fixes; that surface is not yours to narrow. Cover it with the simplest method that works. Where full generality would need machinery no example uses, reject that case with an ordinary error and list the general case under "Later".
-- Rely on the assumptions the brief states about inputs (for example "inputs are finite"). Do not specify checks, encodings or rules for inputs that violate them.
-- Specify an error only by where it is detected and what its message says. Do not define error classes, codes, precedence or recovery beyond those the brief names.
+- Accept everything the brief fixes; that surface is not yours to narrow. Cover it with the simplest method that works. Where full generality would need machinery no example uses, and the brief does not require that generality, reject that case with an ordinary error and list the general case under "Later".
+- Rely on the assumptions the brief states about inputs (for example "inputs are finite"). Do not specify checks, encodings or rules for inputs that violate them, except for necessary validation at actual trust boundaries.
+- Specify an error only by where it is detected and what its message says. Do not define error classes, codes, precedence or recovery beyond those the brief names or existing callers require.
 - Build one path for each job. Do not plan a second implementation of the same job (a synchronous and an asynchronous checker, a fast and a reference verifier) unless the brief requires both.
 - Justify every numeric threshold (a tolerance, a case count, a block size) by an error argument or a measurement, not by a round number.
 In all tasks: before relying on a language, library, loader or tool feature you have not seen work in this repository, run a minimal probe and state the result.
-Work only from the files in your worktree (and any outside repository your task names). Do not read other git branches, other worktrees, or other agents' tickets.
+These scope rules do not remove necessary bounds checks, resource limits, permission checks or consistency guarantees at real trust boundaries. Untrusted input is not covered by an assumed-valid-input contract merely to simplify the design.
 ```
 
-The middle block ("When you build or change a compiler…") is domain-specific: replace it with the equivalent for your codebase's framework, or drop it.
+This is **v4-general** (2026-12-07), the version installed as `developer_instructions` in `~/.codex/config.toml`. The same text is in [developer-instructions-v4-general.md](../../Projects/2026/11/26/_assets/irwb018-design-policy/developer-instructions-v4-general.md), and as a one-line config snippet in [codex-v4-general.toml](../../Projects/2026/11/26/_assets/irwb018-design-policy/codex-v4-general.toml); the [README](../../Projects/2026/11/26/_assets/irwb018-design-policy/README.md) has the install and verification steps. It replaces the compiler-specific v4 this section held before. The changes:
+
+- The framework block ("When you build or change a system") names libraries and shared infrastructure instead of the compiler framework's IRs, passes and strategy plans, and asks for a concrete second use before anything is made general.
+- "Describe only what you build in this session" became "Ground the design in current code and the new work the task actually requires": necessary library, framework and infrastructure changes are in scope instead of a reason to narrow the task.
+- The required API cannot be narrowed when the brief requires its generality, and existing callers' error contracts still count.
+- A closing paragraph keeps real validation at trust boundaries: an assumed-valid-input contract does not cover untrusted input.
+- The worktree-isolation line was dropped. It controlled the experiments; for parallel agents, state it in the brief (the repository-facts block below does).
+
+**v4-general itself has not been benchmarked.** The measured numbers in this playbook come from its predecessors (IRWB-018's policy, v3r and v4). The compiler-specific [v4](../../Projects/2026/11/26/_assets/irwb018-design-policy/original-developer-instructions-v4.md) and [v3r](../../Projects/2026/11/26/_assets/irwb018-design-policy/original-developer-instructions-v3r.md) are kept verbatim; for compiler-workbench work, the v4 framework block can still replace the general one. Do not stack versions.
 
 ### Why each rule is there
 
@@ -63,12 +71,14 @@ Each rule answers a cause observed in transcripts and blind-judged designs, not 
 | Valid inputs only; no invented status codes | designs specified error contracts, codes and failure-state guarantees nobody asked for (28 such items in one round, 0 after the rule) |
 | Name the simplest alternative | Codex's own system prompt discourages unsolicited comparison, so designs never said why the big option beat the small one; once asked, they often chose the small one |
 | Address each item, not maximize depth | "cover the request" was read as "cover it exhaustively" |
-| Describe only what you build; "Later" list | designs promised features for later sessions in the same detail as this one's |
+| Ground in the work the task requires; "Later" list | designs promised features for later sessions in the same detail as this one's |
 | One path per job | a synchronous and an asynchronous checker, a fast and a reference verifier, designed side by side |
 | Justify thresholds | round-number tolerances and case counts with no argument |
 | Probe before relying on a feature | designs built on loader and library behaviour that did not hold in the repository |
 | Accept everything the brief fixes | an earlier rule with an example ("reject affine expressions in parameter types") contradicted the brief's grammar, and every agent followed the policy over the brief |
-| Framework first; report domain-local machinery | domains rebuilt framework concepts (a strategy interpreter, a dataflow solver, rewrite engines) without saying so |
+| Existing concepts first; report local machinery; a second use before generalizing | domains rebuilt framework concepts (a strategy interpreter, a dataflow solver, rewrite engines) without saying so |
+| Necessary infrastructure is in scope | the earlier "describe only what you build in this session" left no room in a design-only task for the library or framework change the task needed (v4-general wording; not separately measured) |
+| Trust boundaries keep their checks | the valid-inputs rules must not license dropping real validation of untrusted input (added for general use; not a measured cause) |
 
 ### Research rounds get a different policy
 
