@@ -629,18 +629,18 @@ The first line of output gives the verified work count and memory layout. For ea
 
 Read the reports in order for the implementation sequence. For an editing exercise, start with the last two chapters and return to the score and audio chapters to follow the effect of an edit.
 
-- [PATCHOS-002 · Shared workbench infrastructure](PROJECT%20REPORT%20-%20PATCHOS-002%20Shared%20workbench%20infrastructure%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-003 · Kernel and typed IPC](PROJECT%20REPORT%20-%20PATCHOS-003%20Kernel%20and%20typed%20IPC%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-004 · Programmable View and Event service](PROJECT%20REPORT%20-%20PATCHOS-004%20Programmable%20View%20and%20Event%20service%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-005 · Audio service and voice lifecycle](PROJECT%20REPORT%20-%20PATCHOS-005%20Audio%20service%20and%20voice%20lifecycle%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-006 · Synth score compiler and transport](PROJECT%20REPORT%20-%20PATCHOS-006%20Synth%20score%20compiler%20and%20transport%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-007 · Graphics and Frame programs](PROJECT%20REPORT%20-%20PATCHOS-007%20Graphics%20and%20Frame%20programs%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-008 · Telemetry and aggregate programs](PROJECT%20REPORT%20-%20PATCHOS-008%20Telemetry%20and%20aggregate%20programs%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-009 · Desktop and linked studios](PROJECT%20REPORT%20-%20PATCHOS-009%20Desktop%20and%20linked%20studios%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-010 · Project lifecycle and offline distribution](PROJECT%20REPORT%20-%20PATCHOS-010%20Project%20lifecycle%20and%20offline%20distribution%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-011 · Coding agent and Slop integration](PROJECT%20REPORT%20-%20PATCHOS-011%20Coding%20agent%20and%20Slop%20integration%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-012 · Application browser and runnable problems](PROJECT%20REPORT%20-%20PATCHOS-012%20Application%20browser%20and%20runnable%20problems%20-%20A%20Technical%20Deep%20Dive.md)
-- [PATCHOS-013 · JavaScript builders and editable melodies](PROJECT%20REPORT%20-%20PATCHOS-013%20JavaScript%20builders%20and%20editable%20melodies%20-%20A%20Technical%20Deep%20Dive.md)
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-002 Shared workbench infrastructure - A Technical Deep Dive|PATCHOS-002 · Shared workbench infrastructure]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-003 Kernel and typed IPC - A Technical Deep Dive|PATCHOS-003 · Kernel and typed IPC]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-004 Programmable View and Event service - A Technical Deep Dive|PATCHOS-004 · Programmable View and Event service]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-005 Audio service and voice lifecycle - A Technical Deep Dive|PATCHOS-005 · Audio service and voice lifecycle]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-006 Synth score compiler and transport - A Technical Deep Dive|PATCHOS-006 · Synth score compiler and transport]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-007 Graphics and Frame programs - A Technical Deep Dive|PATCHOS-007 · Graphics and Frame programs]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-008 Telemetry and aggregate programs - A Technical Deep Dive|PATCHOS-008 · Telemetry and aggregate programs]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-009 Desktop and linked studios - A Technical Deep Dive|PATCHOS-009 · Desktop and linked studios]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-010 Project lifecycle and offline distribution - A Technical Deep Dive|PATCHOS-010 · Project lifecycle and offline distribution]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-011 Coding agent and Slop integration - A Technical Deep Dive|PATCHOS-011 · Coding agent and Slop integration]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-012 Application browser and runnable problems - A Technical Deep Dive|PATCHOS-012 · Application browser and runnable problems]]
+- [[Projects/2026/12/12/PROJECT REPORT - PATCHOS-013 JavaScript builders and editable melodies - A Technical Deep Dive|PATCHOS-013 · JavaScript builders and editable melodies]]
 
 ## Later
 
