@@ -25,7 +25,7 @@ apps/js compiles JavaScript ahead of time, using the profile of a training run t
 > - **navier-stokes:** storing the integer 0 into an array of doubles had become a bailout into unoptimized code, which boxes every double.
 > - **Result:** collections return to 1 and 0. Against main, navier-stokes' profiled builds take 0.66× (native) and 0.53× (Wasm) of the time, nbody's 0.57× and 0.48×.
 > - **Cost:** crypto's profiled builds become slower, 1.16× native and 1.33× Wasm. This is open.
-> - **Status:** PR #81 is open and not merged. Its gate checkpoint was cancelled unfinished; the final verdict comes from the integration run of all open tickets.
+> - **Status:** PR #81 was merged into main on 2026-12-12 (b1550ba) without a passing gate verdict of its own: its checkpoint was cancelled unfinished, and the final verdict comes from the integration run of all open tickets.
 
 ## Background
 
