@@ -233,9 +233,16 @@ The failures on ign, counted by reason, are almost entirely constructs ign does 
 Two directories, `expressions/class` and `statements/class`, hold most of the class tests. Supporting classes and
 generators in ign is therefore worth about 6,900 tests: the order of the follow-ups is decided by this table.
 
-Natively, of the sampled tests that pass on ign, about 27 fail: `eval` is undefined in the compiled runtime, 7 hit a
-runtime abort ("a feature this build does not support yet"), and 2 do not compile (`bit_constant has no mid value`, a
-lowering bug).
+Natively, 1,163 of the 1,186 sampled tests that pass on ign also pass. The 23 that fail:
+
+- 7 hit a runtime abort ("a feature this build does not support yet");
+- 5 call `eval`, which the compiled runtime does not have;
+- 3 use typed arrays the runtime lacks;
+- 4 fail an assertion;
+- 2 do not compile (`bit_constant has no mid value`, a lowering bug);
+- 2 use regular expressions with the `u` flag.
+
+The ticket's `scripts/04-test262-failures.mjs` gives these counts from the saved records.
 
 ## 8. What test262 found
 
@@ -321,7 +328,7 @@ Every gate failure in this ticket was a configuration slip. None was in the fron
 2. Classes and `super`: about 5,500 tests.
 3. A per-function strict mode in ign.
 4. Eval: direct eval through the front end with the caller's scopes, and indirect eval against ign's globals.
-5. Native: `eval`, the runtime aborts, the `bit_constant` lowering failure.
+5. Native: `eval`, typed arrays, the regexp `u` flag, the runtime aborts, the `bit_constant` lowering failure.
 6. test262 `built-ins/`, which would measure the runtime library rather than the front end.
 
 ## 13. Where to look
