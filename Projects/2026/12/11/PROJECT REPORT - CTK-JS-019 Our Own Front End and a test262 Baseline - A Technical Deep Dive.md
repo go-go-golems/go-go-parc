@@ -36,9 +36,11 @@ adds a **test262 baseline**, so that the front end's coverage is a number that c
 >   Every function is compiled, and every constant is exact.
 > - What ign cannot run (generators, async functions, classes, `with`, direct eval, BigInt, …) is refused **per
 >   function**, with a reason. The rest of the program still runs.
-> - The front end runs node's output on the corpus (56/56 on ign, 55/56 native), the package ladder (7/7 on both,
+> - Programs compiled by the front end print node's output: the corpus (56/56 on ign, 55/56 native), the package ladder (7/7 on both,
 >   React included) and the 11 real programs (11/11 native).
-> - test262 `language/`: **9,688 of 18,229 on ign (53.1%)**, and **1,163 of a 2,279-test sample natively (51.0%)**.
+> - test262 `language/`: of the tests that execute, **5,416 of 13,957 pass on ign (38.8%)** and **632 of 1,748 in the
+>   native sample (36.2%)**. The totals, 9,688 of 18,229 and 1,163 of 2,279, include syntax-error tests that acorn
+>   decides.
 >   Classes and generators account for 6,900 of the failures.
 
 ## 1. Vocabulary
@@ -192,7 +194,12 @@ cheap follow-up (a per-function mode in ign).
 | corpus (`tools/front-check.ts`, gate suite `front/js`) | 56 / 56 | 55 / 56 |
 | package ladder (columns `front`, `front-native`) | 7 / 7 | 7 / 7 |
 | real programs (bench-js build `ours-front`) | | 11 / 11 |
-| **test262 `language/`** | **9,688 / 18,229** | **1,163 / 2,279 (sample)** |
+| test262 `language/`, all | 9,688 / 18,229 (53.1%) | 1,163 / 2,279 (51.0%, sample) |
+| **test262 `language/`, the tests that execute** | **5,416 / 13,957 (38.8%)** | **632 / 1,748 (36.2%, sample)** |
+
+The last two rows differ by the *parse-negative* tests, which ask only that a text be rejected with a `SyntaxError`.
+All 4,272 of them pass on ign, because acorn rejects the text before any of our code runs. The native column records
+its 531 as passed without compiling anything. The row of tests that execute is the one that measures the front end.
 
 The native corpus failure is `conversions.js`, which uses BigInt; the compiled runtime has none, and the listing path
 does not compile it whole either. The ladder runs ms, fast-deep-equal, cookie, semver, picomatch, acorn and React's
@@ -200,7 +207,7 @@ does not compile it whole either. The ladder runs ms, fast-deep-equal, cookie, s
 acorn parsing its own source, React server rendering, three package workloads and a startup program. They compile from
 source in 13–77 s each.
 
-### 6.1 test262 per area (ign)
+### 6.1 test262 per area (ign, totals)
 
 | Area | Pass | Total | |
 |---|---:|---:|---:|
@@ -231,9 +238,9 @@ The failures on ign, counted by reason, are almost entirely constructs ign does 
 | real failures | ~280 | per-function strictness (34), indirect eval's global declarations, `arguments` details, tail calls |
 
 Two directories, `expressions/class` and `statements/class`, hold most of the class tests. Supporting classes and
-generators in ign is therefore worth about 6,900 tests: the order of the follow-ups is decided by this table.
+generators in ign is therefore worth up to 6,900 tests (each is counted under the first thing that stopped it): the order of the follow-ups is decided by this table.
 
-Natively, 1,163 of the 1,186 sampled tests that pass on ign also pass. The 23 that fail:
+Natively, 632 of the 655 sampled tests that execute and pass on ign also pass. The 23 that fail:
 
 - 7 hit a runtime abort ("a feature this build does not support yet");
 - 5 call `eval`, which the compiled runtime does not have;
@@ -242,12 +249,12 @@ Natively, 1,163 of the 1,186 sampled tests that pass on ign also pass. The 23 th
 - 2 do not compile (`bit_constant has no mid value`, a lowering bug);
 - 2 use regular expressions with the `u` flag.
 
-The ticket's `scripts/04-test262-failures.mjs` gives these counts from the saved records.
+The ticket's `scripts/04-test262-failures.mjs` gives these counts from a run's records, and `scripts/08-test262-what-passes.py` the split in §6.
 
 ## 8. What test262 found
 
-The corpus, the ladder and the real programs all passed before test262 ran. test262 still found five real bugs in its
-first ten minutes:
+The corpus and the ladder (on ign) passed before test262 ran. test262 still found five real bugs in its first full run
+(the real programs and the native ladder first ran after the fixes):
 
 1. **Accessor pairs.** `{ get x() {}, set x(v) {} }` defines the setter with `DefineAccessorPropertyUnchecked(o, x,
    null, setter)`. ign passed `get: undefined` and erased the getter. The fix leaves the null half alone, except when
@@ -263,7 +270,7 @@ first ten minutes:
 ## 9. The test262 harness
 
 `tools/test262.ts` fetches test262 at a pinned commit (380d42b73e4b), never vendored. The first plan was GitHub's
-archive of the commit, checked by its SHA-256. The download stalled twice at 5.8 MB of ~100 MB, so the fetch became a
+archive of the commit, checked by its SHA-256. The download stalled at 5.8 MB after two minutes, so the fetch became a
 shallow, sparse git fetch (`--depth 1 --filter=blob:none` of `harness/`, `test/language/` and `LICENSE`, about 55 s).
 An archive's hash cannot pin a checkout, so the pin is a SHA-256 over the sorted lines `<path> <sha256 of the file>`.
 
@@ -296,7 +303,8 @@ records the cost at each step:
 
 Two lessons are recorded in the diary. test262 found the most bugs per minute; the corpus found the bugs that break
 everything. And a long run should be judged by its throughput after its first minutes, not waited on: the abandoned
-native run would have shown its rate (392 tests in 57 CPU-minutes) at minute five.
+native run would have shown its rate at minute five. It had executed 392 tests in 57 worker-minutes, partly because of a
+grouping bug that gave some tests a compile each.
 
 ## 11. The gate
 
@@ -312,15 +320,16 @@ that took a checkpoint past tools/gate's bound on its share of a `pr` (`plan.tes
 instead.
 
 **Verdict.** The change reaches no shared compiler code, so the final verdict is a narrowed checkpoint, x86-64 only and
-native only. The user asked for minimal testing.
+native only, to keep testing minimal. AArch64 was not run.
 
 - **r4321:** 646 of 650 items passed: `test/apps/js`, the ladder with both front columns, `bench-js` and
   `bench-js-programs` with `ours-front`, `stress/js-gc` and `front/js`. The 3 failures were gate-configuration slips:
   the recorded plans, that checkpoint join, and the pin file missing from `test262/js`'s declared inputs.
-- **r4494:** after the fix, `test/tools/gate` and `test262/js` passed. On uu, test262 gave **ign 9,688** and
+- **r4494, the final verdict, passed:** it reran only those two suites after the fix; `test/tools/gate` and `test262/js` passed. On uu, test262 gave **ign 9,688** and
   **native 1,163**, exactly the laptop's counts.
 
-Every gate failure in this ticket was a configuration slip. None was in the front end.
+The gate's failures in this ticket were undeclared inputs, a test's list of builds, recorded plans and one fetch that
+GitHub cut off. None was in the front end.
 
 ## 12. What comes next
 
