@@ -53,6 +53,14 @@ Read `workbench/os/project.ts` first. A portable project contains a version, a f
 
 An installed revision can keep running while an editor contains syntactically incomplete text. Redux retains the JSON drafts by dialect. The JavaScript view can generate a body from a tree, or keep a custom body that contains helper functions. Build JSON executes trusted user code once in a temporary worker. Its reply is a candidate tree. Verify checks this candidate. Apply requests installation. A custom JS draft can become stale after a graphical edit. From JSON explicitly discards the old body and reconstructs it from the tree. Export saves installed trees. Recovering the original comments or function names from those trees is impossible.
 
+## Which parts of the sequencer are programmable?
+
+Two adjacent controls use different update paths. The Tone slider is a widget in ui/1. The trusted React renderer in `workbench/os/view.tsx` turns that declaration into a range input. Moving it sends a named event to the installed handler. The handler sets local tone and emits SetTone. The grant determines whether Synth can receive that request. A user can edit the widget label or handler and install that change independently of the score.
+
+The row of pitch selectors belongs to the host. `workbench/os/studio.tsx` looks for a widget bound to Play and conditionally mounts `Melody.tsx`. That React component reads the plan and calls a host editing function to apply a score revision. The score controls the number of steps and their musical content. The UI program has no instruction for constructing the grid or handling a pitch selection. The tempo buttons, master gain and bypass also belong to the host. The Pair counter example removes the Play binding and therefore hides the grid. This is a convention in the desktop code, not an instruction in the UI language.
+
+A practical way to see the distinction is to change the label of the Play button while keeping its handler name. The button caption changes, the sequencer remains visible, and the same Play request appears in System Inspector. Then change a pitch. The score revision advances while the UI revision stays constant.
+
 ## Following a click across services
 
 ```text
