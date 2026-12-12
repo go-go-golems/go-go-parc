@@ -31,6 +31,10 @@ A grant can change between enqueue and dispatch. Suppose the parent is revoked i
 
 A program that sends just one message per invocation can cause an unbounded sequence if another service responds with another request. The kernel assigns a common causal root to nested sends. Its remaining count decreases across branches. Depth separately bounds a chain. A token bucket per owner accounts for traffic initiated by distinct roots. A round visits at most one queued job per owner before yielding to another browser task. Two reserved pending positions accommodate Stop and Cancel during ordinary saturation. These are demo policy choices from the handoff. They provide no real-time guarantee.
 
+![Revoked Synth grant](_assets/patchos-003.png)
+
+Revoked Synth grant. Compare the denied status above the desktop with UI → Synth in the lower left. Audio has its own grant. Revoking the former prevents a subsequent Play request from reaching Synth.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/kernel.ts` records the implementation at the PATCHOS-003 milestone. The line range starts at 107. Read it alongside `workbench/os/check.ts`.

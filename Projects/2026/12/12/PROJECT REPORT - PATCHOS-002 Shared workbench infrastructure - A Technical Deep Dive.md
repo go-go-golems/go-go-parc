@@ -31,6 +31,10 @@ The toolkit escapes inline script text and generates a hash for the browser poli
 
 Reusing the exact npm resolution context matters here. The toolkit backend change is applied to temporary sources by the existing plugin. A second frontend that accidentally resolves the unpatched backend could still produce valid sound while losing the instruction contributors required for inspection.
 
+![Shared editor and compiler graph](_assets/patchos-002.png)
+
+Shared editor and compiler graph. In the integrated desktop the Pulse JSON occupies the center pane. The graph at right comes from the compiled processor. Both are available before the first Play request. This capture shows the shared modules in their eventual host.
+
 ## Reading the implementation
 
 This excerpt from `workbench/document.mjs` records the implementation at the PATCHOS-002 milestone. The line range starts at 1. Read it alongside `workbench/build.mjs` and `workbench/os/build.mjs` and `workbench/os/main.tsx`.

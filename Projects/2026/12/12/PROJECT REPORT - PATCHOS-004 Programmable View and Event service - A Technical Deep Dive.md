@@ -31,6 +31,10 @@ Count starts at zero. Its first step assigns the sum of count and one. The next 
 
 The numeric compiler returns closures over constants, known field names and arithmetic selected from a closed table. It never compiles source text supplied by an imported document. The recursion depth and node count bound the cost of evaluation because the grammar has no unbounded loops. The same expression form can compute a pitch or a plotted height with a different set of allowed names. Event operations remain specific to UI. The renderer uses ordinary React text nodes and typed inputs.
 
+![A completed Count turn](_assets/patchos-004.png)
+
+A completed Count turn. The rendered counter displays one. Read the inspector from the bottom up to find the outer event and the nested Ping. Several records belong to the same click.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/ui.ts` records the implementation at the PATCHOS-004 milestone. The line range starts at 24. Read it alongside `workbench/os/ui.worker.ts` and `workbench/os/language.ts` and `workbench/os/view.tsx` and `workbench/os/check.ts`.

@@ -31,6 +31,10 @@ The broker publishes a metadata copy to the trusted subscriber. The subscriber r
 
 The interpreter copies its current cells once for a batch. It checks integer indices and additions before assigning the completed array. A rejected index cannot leave partially accumulated state visible. The producer retains a bounded queue and counts evictions separately. The consumer accepts only one outstanding batch. These rules keep slow inspection independent of worklet execution.
 
+![Aggregate source beside unfiltered traffic](_assets/patchos-008.png)
+
+Aggregate source beside unfiltered traffic. Include feeds exposes Snapshot and Reduce requests in the ledger. Visibility in the ledger and eligibility for a second reduction are separate decisions.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/aggregate.ts` records the implementation at the PATCHOS-008 milestone. The line range starts at 1. Read it alongside `workbench/os/aggregate.worker.ts` and `workbench/os/rack.ts` and `workbench/os/kernel.ts`.

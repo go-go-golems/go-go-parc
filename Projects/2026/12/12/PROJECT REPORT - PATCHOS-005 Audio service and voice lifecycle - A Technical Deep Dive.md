@@ -31,6 +31,10 @@ Activation creates a player with a muted master gain. A successful readiness mes
 
 Stopping a computation releases resources. Invalidating its right to publish a result is a different operation. A worker can finish after a cancellation request. A serial comparison handles that late response even if the compiler could not interrupt its current synchronous pass. A control message checks the active token so a delayed change cannot alter a replacement program.
 
+![Profile during playback](_assets/patchos-005.png)
+
+Profile during playback. The right pane reports the offline render and worklet information separately. The offline computation includes buffer copies. It cannot tell us how much processor time the browser reserved for the live audio thread.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/voice.ts` records the implementation at the PATCHOS-005 milestone. The line range starts at 42. Read it alongside `workbench/os/compiler.worker.ts` and `workbench/audio.ts` and `workbench/pulse/processor.worklet.mjs` and `workbench/os/check.ts`.

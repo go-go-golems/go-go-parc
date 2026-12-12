@@ -31,6 +31,10 @@ Suppose a person asks to increase tempo to 120. The agent maps the draft string 
 
 The request captures an editor identity. Changing dialect, source or installed revision invalidates it. A worker returning after a project has closed cannot acquire the replacement project merely because the next editor happens to show the same program name. The host keeps direct parameter changes and navigation disabled in this environment. A single tool can express many computations, so the approval control matters more than the number of tool schemas.
 
+![Simulated Slop session](_assets/patchos-011.png)
+
+Simulated Slop session. The deterministic fixture invoked the real eval tool and produced a tempo edit. Compile preview succeeded, but the proposal still requires a separate editor action. This capture demonstrates the client protocol without contacting a model provider.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/assistant.ts` records the implementation at the PATCHOS-011 milestone. The line range starts at 18. Read it alongside `workbench/agent.ts` and `workbench/AgentPanel.tsx` and `workbench/evaluate.ts` and `workbench/eval.worker.ts` and `workbench/os/studio.tsx`.

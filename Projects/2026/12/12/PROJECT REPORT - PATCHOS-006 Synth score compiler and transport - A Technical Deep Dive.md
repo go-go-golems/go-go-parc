@@ -31,6 +31,10 @@ The score worker returns two distinct products. It emits a plan for the existing
 
 The score revision chooses an immutable text snapshot from trusted project state. The desired generation belongs to the running synth session. Two Play requests for the same text still need separate generations. An older reply cannot safely activate merely because the editor text is unchanged. Audio issues a candidate token for the same reason. The worker that created the score never receives the control grant.
 
+![The default score in Trace layout](_assets/patchos-006.png)
+
+The default score in Trace layout. Follow the hit and pitch expressions at left, the processing instructions in the middle and the selected multiplication at right. The generated filter and the note plan describe different computations.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/score.ts` records the implementation at the PATCHOS-006 milestone. The line range starts at 1. Read it alongside `workbench/os/synth.ts` and `workbench/os/rack.ts` and `workbench/os/compiler.worker.ts`.

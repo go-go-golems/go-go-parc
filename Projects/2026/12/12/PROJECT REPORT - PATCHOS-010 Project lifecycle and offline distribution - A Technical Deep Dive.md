@@ -31,6 +31,10 @@ A file is checked before reading when its size is known, and again as UTF-8 befo
 
 A simple reload is a weak test. Revoking the old Synth grant before importing makes the distinction observable. Play after import must use a newly granted endpoint. It should also require an explicit user action even when the file was exported during playback. A new namespace may allocate the same small integer labels. Authority depends on object identity inside the new kernel.
 
+![Project import awaiting approval](_assets/patchos-010.png)
+
+Project import awaiting approval. The old voice is still active while the header lists the proposed grants. Install silently creates a new owner. A later Play starts its audio.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/project.ts` records the implementation at the PATCHOS-010 milestone. The line range starts at 1. Read it alongside `workbench/os/main.tsx` and `workbench/os/rack.ts` and `workbench/os/README.md`.

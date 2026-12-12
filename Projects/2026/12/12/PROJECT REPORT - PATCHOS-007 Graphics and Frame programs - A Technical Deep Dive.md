@@ -31,6 +31,10 @@ A Frame program has two scalar expressions, a color and a primitive type. At poi
 
 The broker checks the active voice token before dispatch. The request handler owns a private worker connection. During a slow evaluation the host skips further observations. When the result returns, the host checks the current voice again before drawing. Rejecting stale replies at that point prevents a delayed image of the old voice appearing over a replacement. The renderer receives geometry and never gives the program a Canvas context.
 
+![Bars installed as the second Frame revision](_assets/patchos-007.png)
+
+Bars installed as the second Frame revision. Each column samples the waveform at a distinct time. The squared sample determines its height. These columns are time-domain measurements, not frequency bands.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/frame.ts` records the implementation at the PATCHOS-007 milestone. The line range starts at 1. Read it alongside `workbench/os/frame.worker.ts` and `workbench/os/surface.tsx` and `workbench/os/rack.ts`.

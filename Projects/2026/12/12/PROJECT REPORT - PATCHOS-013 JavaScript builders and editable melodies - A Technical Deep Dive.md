@@ -37,6 +37,10 @@ return patch.score().steps(16).wave("saw").bpm(110)
 
 Frame and Aggregate use the same numeric constructors with different input names. UI offers widget and on methods for ordered controls and handler bodies. Pulse already has block, state, repeat and region access constructors. The printer emits calls to those existing constructors. Reading a project only formats data. Build JSON explicitly creates a Blob worker containing the body, receives the tree over a port and terminates the worker. The editor keeps custom JS locally. From JSON regenerates source when a graphical edit makes that JS stale.
 
+![Editing a playing bassline](_assets/patchos-013.png)
+
+Editing a playing bassline. The pitch cells for E2 and G2 correspond to entries zero and one in the notes object. A null entry holds step four silent. The graph still describes the audio filter.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/author.ts` records the implementation at the PATCHOS-013 milestone. The line range starts at 19. Read it alongside `workbench/os/author.worker.ts` and `workbench/os/Source.tsx` and `workbench/os/Melody.tsx` and `workbench/os/score.ts` and `workbench/os/roundtrip.mjs` and `workbench/os/rack.ts`.

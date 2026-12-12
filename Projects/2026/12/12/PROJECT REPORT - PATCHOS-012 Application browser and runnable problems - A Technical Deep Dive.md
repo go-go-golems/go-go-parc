@@ -31,6 +31,10 @@ Consider Pair counter. Each press computes count plus two and emits one Ping. Af
 
 Glass staircase changes both the pitch calculation and the canvas program. Its repeating four-note pattern and bright filter make it possible to study modular arithmetic by listening. The Signal energy project instead fills every step and changes the decay to keep the waveform visible between attacks. In both cases the application is defined entirely by the checked strings and a parameter.
 
+![Glass staircase in the application browser](_assets/patchos-012.png)
+
+Glass staircase in the application browser. This milestone shows the JSON preview during bass playback. PATCHOS-013 adds a JavaScript view and keeps the same trees available under View JSON.
+
 ## Reading the implementation
 
 This excerpt from `workbench/os/applications.ts` records the implementation at the PATCHOS-012 milestone. The line range starts at 1. Read it alongside `workbench/os/ApplicationsBrowser.tsx` and `workbench/os/main.tsx` and `workbench/os/studio.tsx` and `workbench/Editor.tsx` and `workbench/os/check.ts`.
