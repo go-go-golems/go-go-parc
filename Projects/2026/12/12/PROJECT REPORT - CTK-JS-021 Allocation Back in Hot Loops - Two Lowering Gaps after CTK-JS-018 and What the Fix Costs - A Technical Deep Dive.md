@@ -25,6 +25,7 @@ apps/js compiles JavaScript ahead of time, using the profile of a training run t
 > - **navier-stokes:** storing the integer 0 into an array of doubles had become a bailout into unoptimized code, which boxes every double.
 > - **Result:** collections return to 1 and 0. Against main, navier-stokes' profiled builds take 0.66× (native) and 0.53× (Wasm) of the time, nbody's 0.57× and 0.48×.
 > - **Cost:** crypto's profiled builds become slower, 1.16× native and 1.33× Wasm. This is open.
+> - **Update, later on 2026-12-12:** crypto's cause was measured and fixed on a follow-up branch; see the last section. The explanation by code size given below was wrong.
 > - **Status:** PR #81 was merged into main on 2026-12-12 (b1550ba) without a passing gate verdict of its own: its checkpoint was cancelled unfinished, and the final verdict comes from the integration run of all open tickets.
 
 ## Background
@@ -104,3 +105,18 @@ The branch has no passing gate verdict of its own. The last checkpoint, r4505, w
 ## Project documents
 
 In `/home/manuel/code/wesen/go-go-golems/compiler-toolkit`, under `ttmp/2026/12/11/CTK-JS-021--…/` on the PR's branch: the full design report (`design-doc/01-…`), the diary (`log/01-diary.md`), numbered scripts (`scripts/`) and the timing tables (`sources/timing/`).
+
+## Update: crypto, measured and fixed
+
+Counting instructions showed crypto's profiled native build executing 20 % more with PR #81 (7.46 G to 8.97 G), all in loops over arrays of small integers. Code size was not the reason, and neither were the stores. The cost came from each load's new path for doubles: it allocates a box and then **returns into the loop**. A rare path that leaves the loop, as a bailout does, costs nothing. One that calls or allocates and comes back costs the loop even when it never runs, probably because the compiler must assume memory has changed and reads the array's map, elements and length again.
+
+The fix (5c15b73, branch `ctk-js-021/crypto`) applies to loads that bail out on a miss and whose training run saw no double. If the value is read only as an integer, a double that is a whole number is converted in place and any other bails out, which its integer check would have done anyway. If it is read as any value, a cold runtime call fetches it.
+
+| profiled native build, instructions | before PR #81 | PR #81 | fix |
+|---|---:|---:|---:|
+| crypto | 7.46 G | 8.97 G | 7.57 G |
+| navier-stokes | 8.11 G | 5.84 G | 5.82 G |
+| nbody | 25.62 G | 14.39 G | 14.24 G |
+| acorn-parse | 26.14 G | 26.14 G | 26.14 G |
+
+acorn-parse's slower time above was therefore not extra work. The fix has been counted on native builds only. Its time, and the Wasm builds, are for the integration run to show.
