@@ -163,3 +163,21 @@ The earlier architecture investigation supplied the reason to stop at this point
 ## Verification
 
 The implementation is in `e990150`, `68d35d7` and `f249808`. The combined focused gate in `CTK-STD-001/sources/std-ir-all.txt` passed 49 items. The toolkit ran 72 tests in each check mode and Mid ran 90 in each mode. The request also exercised declaration and distribution checks, QuickJS, the JS profile session, the graph measurement and type checking through backend, Wasm, C, JavaScript, Elixir and workbench clients. The separate native integration checkpoint covers a broader set of applications and is tracked in the ticket.
+
+## Correction from the Mid integration tests
+
+A later test exposed a dependency on the order in which the compiler queries the SSA builder. The first implementation recorded every block in the active predecessor search until the entire recursive call returned. That scope included searches from different edges of a join.
+
+Consider the following complete graph. The entry supplies a value `x`. The body contains no assignment to it.
+
+```text
+entry(x) → header → body → latch
+              ↑               |
+              └───────────────┘
+```
+
+Start by reading the variable at the latch. The search passes through the body and reaches the header. The header has two predecessors, so construction stores a provisional parameter `p` before it asks each incoming edge for its operand. The entry supplies `x`. The latch must supply `p`, since traversing the body again now ends at a definition. The operands are therefore `[x, p]`. Removing the self-reference leaves exactly one distinct value. The parameter can be replaced with `x`.
+
+The old search saw the repeated latch in its active set and supplied zero. The resulting operands `[x, 0]` kept a spurious merge and changed the value on subsequent iterations. An SSA verifier can accept that graph. Both operands have legal definitions and compatible types. Checking the value returned by the construction algorithm is necessary.
+
+Commit `328a7b1` limits cycle detection to a single chain of blocks with one distinct predecessor each. The search ends at a definition, an open block, the entry or a join. A repeated block within that chain still identifies a closed cycle. A regression test starting at the latch failed with checks disabled and enabled before the fix. The corrected tree passed 43 focused gate items, including 73 toolkit tests, 91 Mid tests, 33 C cases and 35 JavaScript cases per mode. The native JavaScript case that initially exposed the problem reads UTF-8 across an input boundary with collection on every allocation. It also passed on the merged baseline. The distribution and QuickJS checks passed. The obsolete distributed request was cancelled before any jobs ran.
