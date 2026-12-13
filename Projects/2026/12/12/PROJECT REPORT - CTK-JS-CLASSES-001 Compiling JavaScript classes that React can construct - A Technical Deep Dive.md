@@ -103,6 +103,12 @@ The example in the focused tests creates a derived object and a second object wi
 
 The runtime uses the host for private storage and descriptors. User expressions in initializers, accessors, constructor bodies and methods continue through CTK. This lets a reviewer trace a wrong value either to the compiled expression or to the object selected by the host. The implementation does not claim complete class reflection or decorators. The measured example covers construction and invocation through an actual renderer.
 
+## A correction after comparing strict methods with Node
+
+A follow-up probe exercised a class in a script without a strict directive. CTK already gave the method the correct receiver, but a failed assignment to a frozen property could still be silently ignored. The property operation consulted the script's strictness. A class method executes in strict mode even in that script. The frontend now conveys the function's strictness to the global and property store operations. A regression test checks that writing a frozen property throws a type error and assigning an undeclared global throws a reference error.
+
+The same comparison exposed two other cases. In `const X = class {}`, normalization had removed the class expression before the normal binding-name inference pass saw it. The generated class now retains a reference to its name literal so that pass can supply X. Optional access such as `o?.#n` also has to skip the private lookup on a null receiver. The fixes and their tests are in `383bf5a`.
+
 ## Reproducing the study
 
 The implementation checkpoint is `1f8f908` in `compiler-toolkit` on the local branch `ctk-js-async-001/async-await`. The ticket's design, host observations and diary are under `ttmp/2026/12/12/CTK-JS-CLASSES-001--classes-inheritance-super-and-private-fields`. Paths in this article refer to `apps/js`. Run the focused examples from that directory with installed workspace dependencies.
@@ -113,3 +119,8 @@ TK_CHECKS=1 node --conditions=ctk-source --test test/language.test.ts
 ```
 
 These tests exercise the source compiler and host interpreter exposed through `@go-go-golems/ctk-js/browser`. The measurements describe this worktree. Deploying the compiler in a PatchOS window requires updating the consumer separately.
+
+## Related chapters
+
+- [[PROJECT REPORT - CTK-JS-MODULES-001 How JavaScript modules share state within one window - A Technical Deep Dive|How JavaScript modules share state within one window]]
+- [[PROJECT REPORT - CTK-JS-ASYNC-ITER-001 When an asynchronous loop may leave its producer - A Technical Deep Dive|When an asynchronous loop may leave its producer]]

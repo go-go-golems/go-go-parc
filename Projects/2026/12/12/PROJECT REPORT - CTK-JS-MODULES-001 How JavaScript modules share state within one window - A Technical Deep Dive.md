@@ -121,3 +121,8 @@ TK_CHECKS=1 node --conditions=ctk-source --test test/language.test.ts
 ```
 
 These tests exercise the source compiler and host interpreter exposed through `@go-go-golems/ctk-js/browser`. The measurements describe this worktree. Deploying the compiler in a PatchOS window requires updating the consumer separately.
+
+## Related chapters
+
+- [[PROJECT REPORT - CTK-JS-GENERATORS-001 What happens when a generator returns during yield - A Technical Deep Dive|What happens when a generator returns during yield]]
+- [[PROJECT REPORT - CTK-JS-CLASSES-001 Compiling JavaScript classes that React can construct - A Technical Deep Dive|Compiling JavaScript classes that React can construct]]

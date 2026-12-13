@@ -102,6 +102,35 @@ The host copies the raw strings into an array and freezes it. It constructs the 
 
 The focused cases check same-site reuse, separation between sites, instance isolation, receiver preservation, value identity, a missing cooked value and rejection of a malformed segment count. The ticket's `scripts/02-patchos-wire.mjs` exercises the real consumer codec with this compiler. It runs from `apps/js/src` and accepts an absolute path to `workbench/bytecode.ts`. The experiment covers the serialized script format. A complete application upgrade would also need to move the consumer's compiler revision and expose any new module package records to its worker.
 
+## A browser package that uses all six features
+
+The bundled test in `test/browser.test.ts` joins these features in three files. A base class produces two integers through a synchronous generator. A subclass adds a private offset and exposes an asynchronous sequence. The entry file loads the formatter dynamically, consumes that sequence and invokes the formatter as a tag. The following excerpt shows the body of the test application.
+
+```js
+// source.js
+class Base { *items() { yield 1; yield 2 } }
+export class Source extends Base {
+  #start = 40
+  async *read() {
+    for (const n of super.items()) yield await (this.#start + n)
+  }
+}
+
+// main.js
+import {Source} from "./source.js"
+export async function collect() {
+  const {format} = await import("./view.js")
+  const rows = []
+  for await (const n of new Source().read()) rows.push(format`row ${n}`)
+  return rows.join(", ")
+}
+
+// view.js
+export const format = (parts, n) => parts[0] + n
+```
+
+The test builds the browser entry with esbuild, runs it in a fresh JavaScript context and clones the compiled package before creating a session. Calling `collect()` returned `row 41, row 42` in both toolkit checking modes. The combined test entered the branch at `f382a88`. The host here is a VM running the browser bundle. It does not exercise a mounted desktop window.
+
 ## Reproducing the study
 
 The implementation checkpoint is `beb816e` in `compiler-toolkit` on the local branch `ctk-js-async-001/async-await`. The ticket's design, host observations and diary are under `ttmp/2026/12/12/CTK-JS-TEMPLATES-001--tagged-template-literals`. Paths in this article refer to `apps/js`. Run the focused examples from that directory with installed workspace dependencies.
@@ -112,3 +141,7 @@ TK_CHECKS=1 node --conditions=ctk-source --test test/language.test.ts
 ```
 
 These tests exercise the source compiler and host interpreter exposed through `@go-go-golems/ctk-js/browser`. The measurements describe this worktree. Deploying the compiler in a PatchOS window requires updating the consumer separately.
+
+## Related chapters
+
+- [[PROJECT REPORT - CTK-JS-ASYNC-ITER-001 When an asynchronous loop may leave its producer - A Technical Deep Dive|When an asynchronous loop may leave its producer]]

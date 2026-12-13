@@ -106,3 +106,8 @@ TK_CHECKS=1 node --conditions=ctk-source --test test/language.test.ts
 ```
 
 These tests exercise the source compiler and host interpreter exposed through `@go-go-golems/ctk-js/browser`. The measurements describe this worktree. Deploying the compiler in a PatchOS window requires updating the consumer separately.
+
+## Related chapters
+
+- [[PROJECT REPORT - CTK-JS-ASYNC-001 How an async function resumes in CTK - A Technical Deep Dive|How an async function resumes in CTK]]
+- [[PROJECT REPORT - CTK-JS-MODULES-001 How JavaScript modules share state within one window - A Technical Deep Dive|How JavaScript modules share state within one window]]
