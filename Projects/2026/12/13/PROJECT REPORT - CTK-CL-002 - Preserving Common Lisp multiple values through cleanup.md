@@ -173,3 +173,9 @@ The experiment resolves the first study's cross-function question for integer va
 ## Project record
 
 This report covers the implementation checkpoint `36cd25b` of `compiler-toolkit`. The [ticket](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/ttmp/2026/12/13/CTK-CL-002--cross-function-common-lisp-values-and-exits/index.md) contains the scripts, gate definitions, evidence and implementation diary. Local file links refer to the checkout named in this note. The measurements describe the supported input profile at this revision.
+
+## Relating ABI observations to the ANSI registry
+
+A typed translation of a Common Lisp test can preserve the expected result count and payload while bypassing reading, macro expansion and package resolution. This is precisely the scope of the [24 translated control cases](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/apps/common-lisp/test/ANSI.md). SBCL evaluated the original forms separately. The translated Mid programs agreed with the observed results.
+
+The [inventory](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/ttmp/2026/12/13/CTK-COVERAGE-001--measure-language-coverage-against-pinned-upstream-suites/sources/ansi-registry.json) loaded the pinned suite on SBCL 2.2.9.debian without calling the test runner. It recorded 21,829 registered names, four disabled entries and two loaded-file exclusions. All 24 translations came from a single group of 1,423 data and control flow cases. The other 21,805 registered names remain unattempted by this comparison. This is a measurement of selection breadth. It gives no estimate of the fraction of ANSI semantics implemented by the compiler.

@@ -190,3 +190,9 @@ Change only the last transfer inside `left` to add one after receiving the resul
 ## Project record
 
 This report covers the implementation checkpoint `fc7090b` of `compiler-toolkit`. The [ticket](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/ttmp/2026/12/13/CTK-SCHEME-002--compile-the-scheme-lexical-core-to-mid/index.md) contains the scripts, gate definitions, evidence and implementation diary. Local file links refer to the checkout named in this note. The measurements describe the supported input profile at this revision.
+
+## Measuring coverage of the lexical core
+
+The [Chibi comparison](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/apps/scheme/test/chibi.test.ts) keeps the upstream expression in its lexical context. A small `syntax-rules` definition expands the test to the expression being measured. The harness reads the expected literal separately and compares it with the value returned through Mid. This separation prevents a defect in the compiled equality operator from deciding both the observed value and the success of the test.
+
+There are 27 assertions in the fixture. The input domain admits integer and Boolean expectations. The selection record documents 320 other sites in the reviewed groups and 639 further sites outside those groups. A passing assertion supplies evidence for the operations on its execution path. A conformance claim for R7RS-small would additionally require an inventory of the omitted features and a harness capable of observing them. The [reading guide](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/ttmp/2026/12/13/CTK-SCHEME-002--compile-the-scheme-lexical-core-to-mid/sources/SPECS.md) identifies both the published and corrected editions.

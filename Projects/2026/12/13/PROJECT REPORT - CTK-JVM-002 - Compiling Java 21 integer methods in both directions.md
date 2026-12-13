@@ -99,7 +99,7 @@ This separation between operand stack and local slots makes dataflow visible to 
 
 ### Why the independent program exchanges two arguments
 
-The [JDK comparison](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/ttmp/2026/12/13/CTK-JVM-002--implement-a-java-21-class-file-frontend-and-scalar-jvm-backend/scripts/01-openjdk.mjs) independently builds a Mid function with three loop parameters. A nonzero count jumps back to the same block, exchanging the first two parameters and decrementing the count. The exit returns the difference between the first two parameters.
+The [JDK comparison](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/apps/jvm/conformance/01-openjdk.mjs) independently builds a Mid function with three loop parameters. A nonzero count jumps back to the same block, exchanging the first two parameters and decrementing the count. The exit returns the difference between the first two parameters.
 
 ```text
 entry(x, y, n)      jump loop(x, y, n)
@@ -156,17 +156,14 @@ The next target optimization should remove unconditional jumps to an adjacent su
 
 ## Reproduction
 
-Run these commands from the workspace root in a tmux session after installing the workspace dependencies. The Java comparison requires a Java 21 JDK. The ticket suite uses the local x64 gate. Its link is local to the checkout. The reference base identifies the tree before implementation.
+Run these commands from the workspace root in a tmux session after installing the workspace dependencies. The Java comparison requires a Java 21 JDK. The shared gate now includes both JVM comparisons on x64. The reference base identifies the tree before implementation.
 
 ```sh
-ticket=ttmp/2026/12/13/CTK-JVM-002--implement-a-java-21-class-file-frontend-and-scalar-jvm-backend
-npm run -s gate -- link "$ticket/gate"
 npm run -s gate -- test --here --base bbaa365 \
   --suites test/packages/jvm,typecheck/packages/jvm,test/apps/jvm,typecheck/apps/jvm,jvm/openjdk
-npm run -s gate -- unlink 73-jvm.local.ts
 ```
 
-The [suite](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/ttmp/2026/12/13/CTK-JVM-002--implement-a-java-21-class-file-frontend-and-scalar-jvm-backend/gate/73-jvm.ts) calls [the script](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/ttmp/2026/12/13/CTK-JVM-002--implement-a-java-21-class-file-frontend-and-scalar-jvm-backend/scripts/01-openjdk.mjs) in both toolkit modes. It creates a fresh temporary directory and removes it when finished. The Java tool versions and all class measurements appear in the job log. The Java tools are not included in the gate's standard tool fingerprint list. Keep the recorded version with the result and force a fresh comparison after changing JDKs.
+The [suite](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/.gate.d/73-jvm.ts) calls [the script](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/apps/jvm/conformance/01-openjdk.mjs) in both toolkit modes. It creates a fresh temporary directory and removes it when finished. The Java tool versions and all class measurements appear in the job log. The Java tools are not included in the gate's standard tool fingerprint list. Keep the recorded version with the result and force a fresh comparison after changing JDKs.
 
 ## Later
 
@@ -180,3 +177,9 @@ The [suite](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/ttmp/20
 ## Project record
 
 This report covers the implementation checkpoint `16fc40f` of `compiler-toolkit`. The [ticket](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/ttmp/2026/12/13/CTK-JVM-002--implement-a-java-21-class-file-frontend-and-scalar-jvm-backend/index.md) contains the scripts, gate definitions, evidence and implementation diary. Local file links refer to the checkout named in this note. The measurements describe the supported input profile at this revision.
+
+## A verifier obligation at the function entry
+
+Consider a method which computes `x - x`, branches to entry on a nonzero result and otherwise returns `x`. The branch is never taken. Nevertheless the emitter must resolve its destination, and the verifier checks the target frame. The first emitter assigned a destination only to blocks other than entry. A backedge consequently failed during branch patching.
+
+When entry has predecessors, the emitter now records the destination immediately after local initialization. A backward jump reaches the first operation with every local initialized. The [OpenJDK driver](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/apps/jvm/conformance/01-openjdk.mjs) verifies this class in both toolkit modes. The shared gate also runs a [separate comparison](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/apps/jvm/conformance/03-jtreg.mjs) covering 115 adapted OpenJDK methods over 13 argument vectors, or 1,495 method observations per mode. These establish numerical behavior for the selected methods. They do not reproduce the original HotSpot optimization assertions.

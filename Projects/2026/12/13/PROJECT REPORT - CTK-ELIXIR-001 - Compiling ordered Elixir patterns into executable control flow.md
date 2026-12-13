@@ -162,3 +162,11 @@ The reference fixture records Elixir 1.15.1 and OTP 26. The live comparison reco
 The implementation is commit `14aaef4`. Read `apps/elixir/src/quote.exs` for normalization, `src/compiler.ts` for row construction and tail transfer, `src/ir.ts` for the executable operation definitions and `src/terms.ts` for equality and serialization. The corresponding examples and checks live in `apps/elixir/examples` and `apps/elixir/test`. The original live comparison is recorded in `ttmp/2026/12/13/CTK-ELIXIR-001--executable-elixir-frontend/sources/02.log`.
 
 The implementation establishes an executable meaning for ordered matching before the native representation has been chosen. A native backend can now be judged against the same inputs, failures, sharing constraints and control transfers. A useful next experiment is to force a collection between the two allocations in `keep/1` and then inspect both paths to the surviving tail.
+
+## Observing scope through equality
+
+In `u = {x = 2, x}`, both elements read the binding of `x` at entry to the tuple. The assignment in the first element contributes its result to the tuple and publishes a binding when the sibling group finishes. With `x = 1` on entry the tuple is `{2, 1}`, and the next expression reads 2. [The regression module](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/apps/elixir/examples/siblings.ex) repeats this observation with a list and the arguments of a call.
+
+A second observation distinguishes a lexical dependency from a variable that happens to be in scope. Define `make(x)` to return `fn -> :ok end`. Calling `make(1) === make(2)` yields true. Retaining the unused argument in the environment would make it false. The [free-variable walk](file:///home/manuel/code/wesen/go-go-golems/compiler-toolkit/apps/elixir/src/captures.ts) accounts for shadowing, the time at which a match publishes a new binding, and uses inside nested clauses. In six tests of unused, shadowed, rebound, nested, sibling and guard variables, the results were true, true, true, false, false, false on both BEAM and Ex.
+
+The identity of the defining program matters as well. Lifted function numbers are local to a compilation. A closure passed to another program carries the original call operation, so a coincidentally equal function number in the receiver cannot capture the invocation.
