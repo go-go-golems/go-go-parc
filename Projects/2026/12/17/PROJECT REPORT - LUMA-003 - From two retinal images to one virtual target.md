@@ -600,7 +600,7 @@ python3 scripts/01-fit.py
 python3 scripts/02-figures.py
 ~~~
 
-The numerical output is archived in `sources/fit.txt`. The research index in `sources/index.md` links the published sources to the sections where they are used. The project evidence comes from the renderer revisions, the prior browser checks and the qualitative observations described above. The fitted datasets, the assumed 2 m optical plane and the example per-eye marker readings are synthetic. No optical bench measurement or clinical examination was performed for this report.
+The numerical output is archived in `sources/fit.txt`. The research index in `sources/evidence.md` links the published sources to the sections where they are used. The project evidence comes from the renderer revisions, the prior browser checks and the qualitative observations described above. The fitted datasets, the assumed 2 m optical plane and the example per-eye marker readings are synthetic. No optical bench measurement or clinical examination was performed for this report.
 
 ## Related project notes
 
