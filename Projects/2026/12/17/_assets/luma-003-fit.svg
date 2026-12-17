@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 521" width="960" height="521"><title>07    The intercept distinguishes two center-ray models</title><rect width="960" height="521" fill="#f6fafb"/><g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="42" font-size="26" text-anchor="start" fill="#132f47" font-weight="700">07    The intercept distinguishes two center-ray models</text>
+<text x="32" y="76" font-size="18" text-anchor="start" fill="#132f47" font-weight="400">Synthetic registrations  /  63 mm eye spacing, 2321 px focal length and no measurement noise</text>
+<path d="M115.0 110 L115.0 432" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="115.0" y="461" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.0</text>
+<path d="M250.0 110 L250.0 432" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="250.0" y="461" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.25</text>
+<path d="M385.0 110 L385.0 432" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="385.0" y="461" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.5</text>
+<path d="M520.0 110 L520.0 432" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="520.0" y="461" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.75</text>
+<path d="M655.0 110 L655.0 432" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="655.0" y="461" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">1.0</text>
+<path d="M115 427.0 L655 427.0" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="78" y="433.0" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">-20</text>
+<path d="M115 363.0 L655 363.0" stroke="#132f47" stroke-width="2" stroke-dasharray="none"/>
+<text x="78" y="369.0" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0</text>
+<path d="M115 299.0 L655 299.0" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="78" y="305.0" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">20</text>
+<path d="M115 235.0 L655 235.0" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="78" y="241.0" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">40</text>
+<path d="M115 171.0 L655 171.0" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="78" y="177.0" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">60</text>
+<path d="M115 107.0 L655 107.0" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="78" y="113.0" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">80</text>
+<path d="M115 363.0 L655 129.0327842580745" stroke="#125eac" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="250.0" cy="304.50819606451864" r="7" fill="#125eac"/>
+<circle cx="385.0" cy="246.01639212903726" r="7" fill="#125eac"/>
+<circle cx="655" cy="129.0327842580745" r="7" fill="#125eac"/>
+<path d="M115 421.49180393548136 L655 187.52458819355587" stroke="#ac4227" stroke-width="3" stroke-dasharray="none"/>
+<circle cx="250.0" cy="363.0" r="7" fill="#ac4227"/>
+<circle cx="385.0" cy="304.50819606451864" r="7" fill="#ac4227"/>
+<circle cx="655" cy="187.52458819355587" r="7" fill="#ac4227"/>
+<text x="385" y="500" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Inverse marker distance (m⁻¹)</text>
+<g transform="translate(32 270) rotate(-90)">
+<text x="0" y="0" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Shift per eye (px)</text>
+</g>
+<text x="693" y="155" font-size="18" text-anchor="start" fill="#125eac" font-weight="400">Parallel centers</text>
+<text x="693" y="185" font-size="18" text-anchor="start" fill="#125eac" font-weight="400">Intercept 0 px</text>
+<text x="693" y="250" font-size="18" text-anchor="start" fill="#ac4227" font-weight="400">Centers meet at 4 m</text>
+<text x="693" y="280" font-size="18" text-anchor="start" fill="#ac4227" font-weight="400">Intercept −18.28 px</text>
+<text x="693" y="350" font-size="18" text-anchor="start" fill="#132f47" font-weight="400">Dots represent</text>
+<text x="693" y="378" font-size="18" text-anchor="start" fill="#132f47" font-weight="400">4 m, 2 m and 1 m</text>
+<text x="693" y="406" font-size="18" text-anchor="start" fill="#132f47" font-weight="400">from left to right.</text>
+</g></svg>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420"><title>01    Accommodation changes the retinal image</title><rect width="960" height="420" fill="#f6fafb"/><g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="42" font-size="26" text-anchor="start" fill="#132f47" font-weight="700">01    Accommodation changes the retinal image</text>
+<text x="32" y="76" font-size="18" text-anchor="start" fill="#132f47" font-weight="400">Side view  /  A single near point, a simplified optical system and a fixed retinal surface</text>
+<text x="235" y="126" font-size="21" text-anchor="middle" fill="#125eac" font-weight="400">Insufficient optical power</text>
+<path d="M345 153 L345 313" stroke="#132f47" stroke-width="5" stroke-dasharray="none"/>
+<ellipse cx="190" cy="233" rx="11" ry="82" fill="#d5e7f1" stroke="#125eac" stroke-width="2"/>
+<path d="M45 233 L190 173" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M190 173 L345 208.36121673003802" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M345 208.36121673003802 L453 233" stroke="#125eac" stroke-width="1" stroke-dasharray="5 4"/>
+<path d="M45 233 L190 203" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M190 203 L345 220.680608365019" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M345 220.680608365019 L453 233" stroke="#125eac" stroke-width="1" stroke-dasharray="5 4"/>
+<path d="M45 233 L190 233" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M190 233 L345 233.0" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M345 233.0 L453 233" stroke="#125eac" stroke-width="1" stroke-dasharray="5 4"/>
+<path d="M45 233 L190 263" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M190 263 L345 245.319391634981" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M345 245.319391634981 L453 233" stroke="#125eac" stroke-width="1" stroke-dasharray="5 4"/>
+<path d="M45 233 L190 293" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M190 293 L345 257.638783269962" stroke="#125eac" stroke-width="2" stroke-dasharray="none"/>
+<path d="M345 257.638783269962 L453 233" stroke="#125eac" stroke-width="1" stroke-dasharray="5 4"/>
+<circle cx="45" cy="233" r="6" fill="#ac4227"/>
+<text x="60" y="343" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Point</text>
+<text x="190" y="343" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Optics</text>
+<text x="345" y="343" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Retina</text>
+<text x="235" y="389" font-size="19" text-anchor="middle" fill="#125eac" font-weight="400">Rays still converging at retina</text>
+<text x="710" y="126" font-size="21" text-anchor="middle" fill="#007468" font-weight="400">Power adjusted for near</text>
+<path d="M820 153 L820 313" stroke="#132f47" stroke-width="5" stroke-dasharray="none"/>
+<ellipse cx="665" cy="233" rx="21" ry="82" fill="#d5e7f1" stroke="#125eac" stroke-width="2"/>
+<path d="M520 233 L665 173" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<path d="M665 173 L820 233.0" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<path d="M520 233 L665 203" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<path d="M665 203 L820 233.0" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<path d="M520 233 L665 233" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<path d="M665 233 L820 233.0" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<path d="M520 233 L665 263" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<path d="M665 263 L820 233.0" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<path d="M520 233 L665 293" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<path d="M665 293 L820 233.0" stroke="#007468" stroke-width="2" stroke-dasharray="none"/>
+<circle cx="520" cy="233" r="6" fill="#ac4227"/>
+<text x="535" y="343" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Point</text>
+<text x="665" y="343" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Optics</text>
+<text x="820" y="343" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Retina</text>
+<text x="710" y="389" font-size="19" text-anchor="middle" fill="#007468" font-weight="400">Rays meet on retina</text>
+</g></svg>

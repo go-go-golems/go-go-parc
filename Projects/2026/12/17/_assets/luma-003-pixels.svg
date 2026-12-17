@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 395" width="960" height="395"><title>05    A 72 px shift in each eye gives 144 px of disparity</title><rect width="960" height="395" fill="#f6fafb"/><g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="42" font-size="26" text-anchor="start" fill="#132f47" font-weight="700">05    A 72 px shift in each eye gives 144 px of disparity</text>
+<text x="32" y="76" font-size="18" text-anchor="start" fill="#132f47" font-weight="400">Magnified center regions  /  Both rulers use local CSS coordinates increasing to the right.</text>
+<text x="245" y="129" font-size="22" text-anchor="middle" fill="#125eac" font-weight="400">Left viewport</text>
+<path d="M46 222 L444 222" stroke="#132f47" stroke-width="2" stroke-dasharray="none"/>
+<path d="M245 151 L245 250" stroke="#132f47" stroke-width="2" stroke-dasharray="4 5"/>
+<path d="M101 217 L101 230" stroke="#132f47" stroke-width="2" stroke-dasharray="none"/>
+<text x="101" y="259" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">888</text>
+<path d="M245 217 L245 230" stroke="#132f47" stroke-width="2" stroke-dasharray="none"/>
+<text x="245" y="259" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">960</text>
+<path d="M389 217 L389 230" stroke="#132f47" stroke-width="2" stroke-dasharray="none"/>
+<text x="389" y="259" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">1032</text>
+<path d="M389 193 L389 251" stroke="#125eac" stroke-width="6" stroke-dasharray="none"/>
+<path d="M360 222 L418 222" stroke="#125eac" stroke-width="6" stroke-dasharray="none"/>
+<text x="317" y="181" font-size="20" text-anchor="middle" fill="#125eac" font-weight="400">+72</text>
+<text x="245" y="311" font-size="20" text-anchor="middle" fill="#125eac" font-weight="400">Canvas x = 1032</text>
+<text x="715" y="129" font-size="22" text-anchor="middle" fill="#ac4227" font-weight="400">Right viewport</text>
+<path d="M516 222 L914 222" stroke="#132f47" stroke-width="2" stroke-dasharray="none"/>
+<path d="M715 151 L715 250" stroke="#132f47" stroke-width="2" stroke-dasharray="4 5"/>
+<path d="M571 217 L571 230" stroke="#132f47" stroke-width="2" stroke-dasharray="none"/>
+<text x="571" y="259" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">888</text>
+<path d="M715 217 L715 230" stroke="#132f47" stroke-width="2" stroke-dasharray="none"/>
+<text x="715" y="259" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">960</text>
+<path d="M859 217 L859 230" stroke="#132f47" stroke-width="2" stroke-dasharray="none"/>
+<text x="859" y="259" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">1032</text>
+<path d="M571 193 L571 251" stroke="#ac4227" stroke-width="6" stroke-dasharray="none"/>
+<path d="M542 222 L600 222" stroke="#ac4227" stroke-width="6" stroke-dasharray="none"/>
+<text x="643" y="181" font-size="20" text-anchor="middle" fill="#ac4227" font-weight="400">−72</text>
+<text x="715" y="311" font-size="20" text-anchor="middle" fill="#ac4227" font-weight="400">Canvas x = 1920 + 888 = 2808</text>
+<text x="480" y="365" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Subtract local coordinates only after removing the right viewport origin.</text>
+</g></svg>

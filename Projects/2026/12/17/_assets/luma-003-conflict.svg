@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 525" width="960" height="525"><title>04    Fixed optical focus constrains the stimulus</title><rect width="960" height="525" fill="#f6fafb"/><g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="42" font-size="26" text-anchor="start" fill="#132f47" font-weight="700">04    Fixed optical focus constrains the stimulus</text>
+<text x="32" y="76" font-size="18" text-anchor="start" fill="#132f47" font-weight="400">Illustrative focal plane at 2 m  /  Both axes increase toward nearer targets.</text>
+<path d="M129 116 L129 416" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<path d="M129 416 L529 416" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="129" y="446" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.0</text>
+<text x="91" y="422" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.0</text>
+<path d="M229 116 L229 416" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<path d="M129 341 L529 341" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="229" y="446" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.25</text>
+<text x="91" y="347" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.25</text>
+<path d="M329 116 L329 416" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<path d="M129 266 L529 266" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="329" y="446" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.5</text>
+<text x="91" y="272" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.5</text>
+<path d="M429 116 L429 416" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<path d="M129 191 L529 191" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="429" y="446" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.75</text>
+<text x="91" y="197" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">0.75</text>
+<path d="M529 116 L529 416" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<path d="M129 116 L529 116" stroke="#b8cbd5" stroke-width="2" stroke-dasharray="none"/>
+<text x="529" y="446" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">1.0</text>
+<text x="91" y="122" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">1.0</text>
+<path d="M129 416 L529 116" stroke="#007468" stroke-width="4" stroke-dasharray="none"/>
+<path d="M329 416 L329 116" stroke="#ac4227" stroke-width="4" stroke-dasharray="none"/>
+<circle cx="329" cy="116" r="8" fill="#ac4227"/>
+<circle cx="329" cy="266" r="8" fill="#ac4227"/>
+<circle cx="329" cy="341" r="8" fill="#ac4227"/>
+<text x="339" y="490" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Accommodative stimulus (D)</text>
+<g transform="translate(33 266) rotate(-90)">
+<text x="0" y="0" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">Vergence demand (m⁻¹)</text>
+</g>
+<text x="565" y="151" font-size="19" text-anchor="start" fill="#007468" font-weight="700">Natural target</text>
+<text x="565" y="182" font-size="19" text-anchor="start" fill="#132f47" font-weight="400">Both demands change together.</text>
+<text x="565" y="240" font-size="19" text-anchor="start" fill="#ac4227" font-weight="700">Fixed-focus display</text>
+<text x="565" y="271" font-size="19" text-anchor="start" fill="#132f47" font-weight="400">Only disparity changes here.</text>
+<text x="565" y="336" font-size="19" text-anchor="start" fill="#132f47" font-weight="400">Dots from top to bottom</text>
+<text x="565" y="367" font-size="19" text-anchor="start" fill="#132f47" font-weight="400">1 m, 2 m and 4 m vergence.</text>
+<text x="565" y="404" font-size="19" text-anchor="start" fill="#132f47" font-weight="400">At 2 m the demands agree.</text>
+</g></svg>

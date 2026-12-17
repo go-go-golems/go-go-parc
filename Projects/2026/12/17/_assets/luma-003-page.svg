@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 500" width="960" height="500"><title>03    Two ways to match a pair of printed dots</title><rect width="960" height="500" fill="#f6fafb"/><g font-family="DejaVu Sans, sans-serif">
+<text x="32" y="42" font-size="26" text-anchor="start" fill="#132f47" font-weight="700">03    Two ways to match a pair of printed dots</text>
+<text x="32" y="76" font-size="18" text-anchor="start" fill="#132f47" font-weight="400">Top view  /  The selected eye-to-dot correspondences determine the fixation demand.</text>
+<text x="245" y="119" font-size="22" text-anchor="middle" fill="#125eac" font-weight="400">Uncrossed pair</text>
+<path d="M55 275 L435 275" stroke="#132f47" stroke-width="4" stroke-dasharray="none"/>
+<path d="M145 405 L200 275" stroke="#125eac" stroke-width="3" stroke-dasharray="none"/>
+<path d="M200 275 L245 168.63636363636365" stroke="#125eac" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="145" cy="405" r="10" fill="#132f47"/>
+<circle cx="200" cy="275" r="7" fill="#ac4227"/>
+<text x="145" y="439" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">L eye</text>
+<path d="M345 405 L290 275" stroke="#125eac" stroke-width="3" stroke-dasharray="none"/>
+<path d="M290 275 L245 168.63636363636365" stroke="#125eac" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="345" cy="405" r="10" fill="#132f47"/>
+<circle cx="290" cy="275" r="7" fill="#ac4227"/>
+<text x="345" y="439" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">R eye</text>
+<circle cx="245" cy="168.63636363636365" r="6" fill="#007468"/>
+<text x="263" y="174.63636363636365" font-size="17" text-anchor="start" fill="#007468" font-weight="400">Fixation</text>
+<text x="60" y="261" font-size="17" text-anchor="start" fill="#132f47" font-weight="400">Page</text>
+<text x="245" y="480" font-size="19" text-anchor="middle" fill="#125eac" font-weight="400">Beyond the page</text>
+<text x="715" y="119" font-size="22" text-anchor="middle" fill="#ac4227" font-weight="400">Crossed pair</text>
+<path d="M525 275 L905 275" stroke="#132f47" stroke-width="4" stroke-dasharray="none"/>
+<path d="M615 405 L760 275" stroke="#ac4227" stroke-width="3" stroke-dasharray="none"/>
+<path d="M760 275 L715 315.34482758620686" stroke="#ac4227" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="615" cy="405" r="10" fill="#132f47"/>
+<circle cx="760" cy="275" r="7" fill="#ac4227"/>
+<text x="615" y="439" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">L eye</text>
+<path d="M815 405 L670 275" stroke="#ac4227" stroke-width="3" stroke-dasharray="none"/>
+<path d="M670 275 L715 315.34482758620686" stroke="#ac4227" stroke-width="2" stroke-dasharray="6 4"/>
+<circle cx="815" cy="405" r="10" fill="#132f47"/>
+<circle cx="670" cy="275" r="7" fill="#ac4227"/>
+<text x="815" y="439" font-size="19" text-anchor="middle" fill="#132f47" font-weight="400">R eye</text>
+<circle cx="715" cy="315.34482758620686" r="6" fill="#007468"/>
+<text x="733" y="321.34482758620686" font-size="17" text-anchor="start" fill="#007468" font-weight="400">Fixation</text>
+<text x="530" y="261" font-size="17" text-anchor="start" fill="#132f47" font-weight="400">Page</text>
+<text x="715" y="480" font-size="19" text-anchor="middle" fill="#ac4227" font-weight="400">In front of the page</text>
+</g></svg>
