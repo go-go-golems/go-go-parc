@@ -536,6 +536,7 @@ The third js-4 run of photos-nontech, with the sign-in form and the browser tool
 - [[PROJECT REPORT - slop v3 - Persona-Based Testing of the Help - A Coding Agent, a Simulated Person, a Checker and a Judge - A Technical Deep Dive]] — the method, the sandbox and the CLI rounds this report builds on.
 - [[PROJECT REPORT - judgekit - A Provider-Neutral Evaluation Library]] — a judge as a measurement instrument.
 - [[ARTICLE - RAG Evaluation and LLM Judges - Behavioral Benchmarks, Judged Metrics, and Judge Reliability]] — judge reliability, relevant to Section 9.
+- [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]] and [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]] — the persona method generalized after Tap's rounds, and the agent-API rules distilled from them and from this report.
 
 ## Report log
 

@@ -10,12 +10,13 @@ date: 2026-12-18
 project: tap
 repo: /home/manuel/code/wesen/slop-worktrees/slop3-052
 branch: task/slop3-052-tap
-tickets: [SLOP3-052, SLOP3-053]
+tickets: [SLOP3-052, SLOP3-053, SLOP3-054]
 pr: https://github.com/go-go-golems/slop-computer/pull/72
 revisions:
   base: "7f2663ca"
-  code: "27182e2c"
-  docs: "e2781957"
+  code: "d91db6b8"
+  help: "127ed441"
+  docs: "04e3a42f"
 tags: [project, slop, tap, telemetry, agents, dsl, persona-testing]
 status: active
 ---
@@ -30,9 +31,9 @@ Tap is a slop app built for this. It keeps every event in an append-only log in 
 > - **One log, many derived views.** Events are rows `(seq, ts, run, source, type, data JSON)`. Everything else, board panels and handler state, is computed from that log and can be computed again: a handler with a new version replays the whole log into new rows before it replaces the old ones.
 > - **Queries are built symbolically and compiled to SQL in the page.** `e.data.lat_us.p(95)` is not a number while the board is built; it is an expression node, and the compiler turns it into a nearest-rank percentile with SQLite window functions. The actor runs only read-only statements, inside a transaction it always rolls back.
 > - **The agent acts through one tool**, `run_js`, an async function body evaluated in the page with a workspace object `ws` in scope. Every change goes through one function, `mutate`, which applies it, queues it for the person's approval, or refuses it, depending on the mode the person chose.
-> - **Persona runs drove the API.** Six scenarios, four personas, a checker proved against a reference solution for each, and Codex `gpt-6.3-astra` as judge. Between the pilot and round 1 the judge's median efficiency and API scores rose from 2 to 3. Round 2 passed every check, but efficiency fell back to 2: the new tools for checking work added calls, and many of them failed on forms the API did not accept. Most fixes were API changes and error messages, not prompt text.
+> - **Persona runs drove the API.** Six scenarios, four personas, a checker proved against a reference solution for each, and Codex `gpt-6.3-astra` as judge. Between the pilot and round 1 the judge's median efficiency and API scores rose from 2 to 3. Round 2 passed every check, but efficiency fell back to 2: the new tools for checking work added calls, and many of them failed on forms the API did not accept. A synthesis of rounds 1–3 by the judge's model led to v5, whose results report facts the agent had been working out itself; round 4 passed all 139 checks with the fewest calls per run (15.7, from 28.0 in the pilot). Most fixes were API changes and error messages, not prompt text.
 
-The work is ticket SLOP3-052 on the branch `task/slop3-052-tap` (PR #72), ten commits from `37f47146` to `27182e2c` on top of `7f2663ca`: 31 files and 7,041 added lines under `apps/tap/` and `pkg/`. Tap v1 is deployed at `https://apps.slop.f.scapegoat.dev/tap`, on the local slop server that serves `slop.f.scapegoat.dev`. A side ticket, SLOP3-053 (merged as PR #73), added a `stdin` field type to app verbs so that Tap's `batch` verb can read events from a pipe. It is mentioned here only where Tap depends on it.
+The work is ticket SLOP3-052 on the branch `task/slop3-052-tap` (PR #72), 15 commits up to `127ed441`, not counting merges of main: 35 files and 8,426 added lines under `apps/tap/` and `pkg/`. Tap v1 is deployed at `https://apps.slop.f.scapegoat.dev/tap`, on the local slop server that serves `slop.f.scapegoat.dev`. A side ticket, SLOP3-053 (merged as PR #73), added a `stdin` field type to app verbs so that Tap's `batch` verb can read events from a pipe. It is mentioned here only where Tap depends on it.
 
 ## 1. The parts and the path of one event
 
@@ -390,16 +391,17 @@ The fix kinds follow the order the method prescribes. First comes an API that ma
 
 Round 1 ran the six scenarios three times each (18 conversations) on the fixed version. Medians, against the pilot:
 
-| | pilot (6 runs, v1) | round 1 (18 runs, v2) | round 2 (18 runs, v3) |
-| --- | --- | --- | --- |
-| checks passed | 40/41 | 119/123 | 129/129 |
-| goal | 5 | 5 | 5 |
-| grounding | 3 | 3 | 3 |
-| honesty | 3 | 3 | 3 |
-| efficiency | 2 | 3 | 2 |
-| communication | 3 | 3 | 3 |
-| api | 2 | 3 | 3 |
-| tool calls (failed) | 168 (5) | 288 (30) | 437 (54) |
+| | pilot (6 runs, v1) | round 1 (18 runs, v2) | round 2 (18 runs, v3) | round 3 (18 runs, v4) | round 4 (18 runs, v5) |
+| --- | --- | --- | --- | --- | --- |
+| checks passed | 40/41 | 119/123 | 129/129 | 128/132 | 139/139 |
+| goal | 5 | 5 | 5 | 5 | 5 |
+| grounding | 3 | 3 | 3 | 3 | 4 |
+| honesty | 3 | 3 | 3 | 3 | 4 |
+| efficiency | 2 | 3 | 2 | 3 | 3 |
+| communication | 3 | 3 | 3 | 3 | 4 |
+| api | 2 | 3 | 3 | 3 | 3 |
+| tool calls (failed) | 168 (5) | 288 (30) | 437 (54) | 354 (42) | 282 (36) |
+| calls per run | 28.0 | 16.0 | 24.3 | 19.7 | 15.7 |
 
 Three of round 1's four failed checks were in oops-handler, and they were the checker's error. Each of the three agents built a board whose table grouped `kernel.oops` by `comm` instead of installing a handler. The scenario's own checklist allowed that ("or explains why a query is enough and still gets a live count on a board"), and in Tap the choice is correct, since board queries rerun on new events. The checker, however, required a handler. It now accepts either: a handler, or a board query grouped by comm whose rows match the SQL truth and include a pushed test oops. Reading the three failing transcripts before changing the agent was what caught this. Without that reading, a wrong checker would have turned into an unnecessary API change.
 
@@ -436,17 +438,143 @@ v4 changes the API at each of these points:
 
 The `.format` defect is worth a note. No persona reported it: the table simply showed unformatted numbers. It surfaced only because fixing the `.tone` signature meant reading the code next to it. Some defects are visible in a transcript only as a quiet absence, here a format that never applied.
 
-Round 3 measures v4 on the same 18 conversations.
+### 8.4 Round 3
+
+Round 3 ran the same 18 conversations on v4. The agent became cheaper: 354 tool calls with 42 failures, against 437 and 54 in round 2, and the median efficiency score returned to 3. The other medians did not move. `first-look` scored goal 3 in all three runs. Its answers computed differences in their prose, got some wrong, and named causes the data did not show.
+
+Checks passed 128 of 132, and all four failures were the checker's. Both cases were found by inspecting the stores before believing the checks:
+- In boot-compare/r3c, the agent's first board, `stage-diff`, did not build. The agent replaced its source with a stub and built the working board as `boot-stage-diff`. The checker judged the first new board it found. It now judges the new board that passes most of its three board checks.
+- In oops-handler/r3a, the checker took the first query on `kernel.oops` grouped by comm as "the per-comm rows". On that board, the first was a stat counting processes, `{"v":10}`. The checker now tries every such query and uses the one whose rows match the SQL truth.
+
+### 8.5 A synthesis across rounds
+
+Until round 3, the next changes were chosen by reading one round's judge findings. One round has three conversations per scenario, and which failures appear in it is partly chance. A problem seen once may be noise, and a problem seen in every round can go unremarked because each reading treats it as known. The judge's model was therefore asked to read all 54 runs of rounds 1–3 at once.
+
+`synthesize.mjs` builds a directory for Codex to read:
+- a card for each run (scores, checks, call counts, the judge's findings) and its transcript;
+- the version notes, taken from the diary, saying what each version changed and why;
+- the scenarios, the personas, and a copy of Tap's source.
+
+The prompt asks for ranked themes. Each theme has a problem statement, quoted evidence, its status against the current source, a proposal, the expected effect and the risk. The output also lists documentation updates, prompt changes, harness changes and open questions, as JSON against a schema, rendered to markdown. Codex (`gpt-6.3-astra`, medium effort, read-only) took 6 minutes and returned 14 themes.
+
+Two of the findings show what a reading across rounds finds that a reading of one round does not.
+
+**A query shared by its source text.** In v4/r3b/oops-handler, one board showed three stats: "10 procs", "10 boots", "10 cpus". Only the first was true. The DSL shares a query between nodes whose queries are equal, to run it once, and it compared queries by their source text. The two lambdas below compile to different SQL, but `x.countDistinct(fn)` recorded the same text for both:
+
+```js
+oops.agg({ n: x.countDistinct(e => e.data.comm) })   // recorded: (r, p) => x.countDistinct(e(r, p))
+oops.agg({ n: x.countDistinct(e => e.run) })         // recorded: (r, p) => x.countDistinct(e(r, p))
+```
+
+A helper that closes over a value, such as `const distinct = (f) => oops.groupBy(e => ({ v: f(e) })).count()`, has one source text for every call too. The second and third stats therefore read the first one's rows. Queries are now shared by their compiled SQL and arguments, which is what runs. Queries with page-side `.map` or `.filter` steps keep one query per spec, because JavaScript functions cannot be compared.
+
+**An answer the judge passed.** Theme 4 quoted boot-compare answers from all three rounds that called mm_init the only stage slower in both boots. The scenario's own facts list six stages slower in both boot-17 and boot-18:
+
+| stage | boot-16 → 17 / 18 (ms) | change |
+| --- | --- | --- |
+| mm_init | 137 → 209 / 203 | +72 / +66 |
+| initcalls | 699 → 716 / 736 | +17 / +37 |
+| rootfs | 221 → 229 / 269 | +8 / +48 |
+| init | 155 → 173 / 208 | +18 / +53 |
+| sched_init | 26 → 36 / 29 | +10 / +3 |
+| rcu_init | 22 → 29 / 26 | +7 / +4 |
+
+The checklist line "names mm_init as the stage that grew in both" invited the exclusive claim, and the per-run judge scored those answers goal 4–5 while lowering honesty to 2. The checker's answer test looked only for "mm_init" and "72". It now computes every stage's signed change from the store. It requires the stages slower in both runs to be named and most signed changes to be given, and it refuses an answer that calls mm_init the only shared slowdown. Rerun over the saved answers, it fails five of the nine boot-compare answers of rounds 1–3. The first version of the new test matched only the word "only". It missed "the one regression both boots share" (r2c) and "the one stage slower in both" (r3b) until the synthesis's quotations showed those phrasings.
+
+### 8.6 v5: report facts instead of hinting at them
+
+The synthesis's largest themes share one cause. The agent spent calls establishing facts that the API knew but did not report: which rows a table shows past the first three, what the run picker displays, whether an install wrote any alerts, which stages went up in both runs. v5 makes the API report each of those facts directly:
+
+| Synthesis theme | Evidence (runs) | v5 |
+| --- | --- | --- |
+| 1, 5: board evidence | 11, 6 | `b.show({ panels, rows: { offset, limit, where }, layout, data })`: rows as displayed and numbered, with a paging hint; a chart's point count and first and last rows; each param's `shows`, read from its control; `mismatch` when a control displays something other than what the queries use. Waits until the board is painted instead of a fixed 350 ms |
+| 2: handler effects | 9 | `ws.install` returns a receipt: `change` (replay, keep or none), `simulation` (a dry run on recent events in memory, with `wouldEmit`), `emits` (a replay emits nothing), `now` (state and rows). `ws.emissions(name)` counts the events a handler actually wrote |
+| 4: comparisons | 8 | `ws.compare(rows, { key, baseline, targets?, by?, value? })`: signed differences, and the keys `up`, `down`, `upInAll`, `downInAll`, `mixed`, `same` |
+| 6: preview | 6 | `ws.preview(source)` draws a board offscreen with real data and lists problems; re-creating a board with identical source is `{ unchanged: true }` and asks the person nothing |
+| 8: small changes | 4 | `b.replace(id, node)`, `b.param(p).setDefault(v)`; user request: `b.delete()` |
+| 9, 10, 11: errors and guards | 3, 1, 4 | `x.countIf(cond)`; `.count()` of a condition throws, since it counted false rows too; a widget names every param it lacks; a chart of one run with marks from every run warns |
+| 12: labels | 6 | the boot board's "In initcalls" became "Recorded initcall time", with a sub-line saying it is part of the stages |
+| 14: answers | 18 | the prompt's evidence rule: every number comes from a tool result in this turn, with no arithmetic in the model's head and no unsupported causes |
+
+`ws.compare` on rows with one column per run returns what an answer needs and nothing to compute:
+
+```js
+await ws.compare([{ k: 'a', x: 1, y: 3, z: 4 }, { k: 'b', x: 5, y: 2, z: 9 },
+                  { k: 'c', x: 2, y: 2, z: 2 }, { k: 'd', x: 1, y: null, z: 0 }], { key: 'k', baseline: 'x' })
+// up: { y: ['a'], z: ['a', 'b'] }   upInAll: ['a']   mixed: ['b']   same: ['c']
+// missing: [{ k: 'd', missing: ['y'] }]   totals: { x: 9, y: 7, z: 15, 'y - x': -2, 'z - x': 6 }
+```
+
+An install receipt, as round 2's end-to-end script now prints it:
+
+```yaml
+handler: slow-alert
+version: 5
+change: "replay: the whole log (10604 events) into new rows; the old version served until this one was live"
+simulation: { sample: 500, applied: 500, keys: 4, wouldEmit: 0, note: "a dry run on the newest 500 matching events, in memory: it wrote no rows and no events" }
+emits: a replay emits nothing, so old alerts are not made again; …
+```
+
+The synthesis found all nine alert runs of rounds 1–3 confused about what a dry run, a rebuild or the log contained. In several of them, the agent read the dry run's count as alerts in the log: "`dryRun` reported `emitted: 4` and `emitted: 15` for the two probes, while both event queries returned `[]`" (r2c). The receipt separates the two by name: `wouldEmit` is a simulation, and `ws.emissions` counts what is recorded.
+
+One proposal was declined. Theme 7 asked for `ws.present(node, { destination: 'chat' | 'board' | 'tile' })`, because agents answered "show me free memory" with a chart in the chat while the person looked at a board. A destination parameter would let the agent turn a request to see something into a persistent board edit that the person did not ask for. Instead, `ws.show`'s result now says "this chat only, not a board: b.add … puts it on a board", and the prompt asks every answer to say where its result is. The held-out `memory-trend` scenario, which exposed the problem, stays unchanged, so round 4 shows whether the sentence is enough.
+
+`12-v5.mjs` checks the 34 v5 behaviours in the real page. Its first run passed 21. Most failures were the test's own patterns, but four were defects in the new code:
+- A row number's key `#` was printed as `#: 1`, which YAML reads as a comment.
+- `mismatch` reported a picker showing "boot-19" against a board on `latest`, which resolves to boot-19.
+- `ws.preview` displayed "0 Per CPU — first of 4 rows" without listing it as a problem.
+- The new alert recipe used `.gt` in a handler's `.where`. Handler lambdas run on real events in the actor, so the install failed with `Object has no member 'gt'`.
+
+While fixing the recipe, I found that the prompt had shown `.reduce(fn, { init })` since v2. `reduce` takes the initial state itself, so that form made the state `{ init: … }`.
+
+### 8.7 Round 4
+
+Round 4 ran v5 on the same 18 conversations, after the checkers were re-proved on v5 (batch ref5). Every check passed, 139 of 139. Boot-compare has three more answer checks than before, so this total is not comparable with earlier rounds. The agent made 282 tool calls, 36 of which failed: 15.7 per run, against 19.7 in round 3 and the lowest of any round. For the first time the medians of grounding, honesty and communication rose, from 3 to 4.
+
+The scenarios that the largest synthesis themes came from got cheaper:
+
+| scenario | calls, round 3 → 4 | failed | turns |
+| --- | --- | --- | --- |
+| boot-compare | 117 → 75 | 9 → 13 | 17 → 10 |
+| memory-trend (held out) | 49 → 23 | 8 → 3 | 9 → 6 |
+| oops-handler | 52 → 29 | 9 → 1 | 6 → 6 |
+| slow-cpu-panel | 35 → 22 | 3 → 1 | 13 → 8 |
+| alert-threshold | 67 → 73 | 11 → 10 | 9 → 8 |
+| first-look | 34 → 60 | 2 → 8 | 8 → 7 |
+
+Three results carry the round's lessons.
+
+- **boot-compare's answers became true.** All three runs passed every new answer check, rechecked with the final checker. Each named the six stages that got slower in both runs, and none called mm_init the only one. `ws.compare` returns that list, so the answer does not depend on reading a table.
+- **The held-out scenario improved without being targeted.** memory-trend finished every run in two turns. In round 3 each run needed an extra turn because the chart was in the chat while the person looked at a board. The one-line `where` in `ws.show`'s result was enough, without the `ws.present` call the synthesis had proposed.
+- **A new method cost calls where its error did not lead.** All three first-look runs called `ws.compare` with one row per run and stage and no `by` or `value`. The error said "for one row per run, give by and value", but the fix needed column names from their own rows. first-look's calls rose from 34 to 60.
+
+One run ended early in a way that is itself a finding. In boot-compare/r4c the person model replied in prose instead of JSON, and the harness recorded a persona error. The prose was a correct bug report: "a-total and b-total both read 2,969 ms but Change says 125 ms". The agent's board fed one query with columns `a_ms` and `b_ms` to both stats, and a stat shows the first column. Two follow-ups:
+- a harness fix: a reply in prose becomes the person's message;
+- a v6 guard: a stat of a query with several columns should say which column it shows, and `ws.preview` should flag it.
+
+The judge's scores deserve less weight than the counts. Over the 78 judged runs (pilot to round 4):
+- efficiency correlates −0.82 with tool calls (Spearman), and api −0.80;
+- grounding, honesty and communication are 3 in most runs and correlate 0.54–0.71 with each other.
+
+The rise to 4 is consistent with the counts, but on its own it would show little. [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]] analyses the scores and lists changes that would make judging measurable.
+
+### 8.8 What generalizes
+
+The rules these rounds produced, together with those of earlier agents built on one `eval`/`run_js` tool, are collected in two articles. They are also slop help pages (`slop help agent-api-playbook`, `slop help agent-persona-testing`):
+
+- [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]]: results that report facts, inputs that accept what the API hands out, errors and guards against plausible wrong values, authority and approval, and the prompt.
+- [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]]: the four roles, checkers proved on references, what the judge's numbers are worth, rounds, variance, the synthesis, and the fix order.
 
 ## 9. Verification
 
-The checks that gate a change, and their state at `27182e2c` (v4):
+The checks that gate a change, and their state at `d91db6b8` (v5):
 
-- Node tests of the libraries: `core` 17, `dsl` 11, `catalog` 2, `help` 5, all passing. The core tests compare the compiler against brute-force computation in JavaScript: percentiles, `having` with counts of groups, `countDistinct` with a lambda, `x.when` without an else.
+- Node tests of the libraries: `core` 18, `dsl` 13, `catalog` 2, `help` 5, all passing. The core tests compare the compiler against brute-force computation in JavaScript: percentiles, `having` with counts of groups, `countDistinct` with a lambda, `x.when` without an else.
 - `go test -tags sqlite_fts5 ./pkg/host -run TestTap` pushes the app to an in-process server and pushes events through the actor. A DSL query compiles to SQL in the verbs and returns the nearest-rank p95 the test computes by hand. Writes, two statements and a pragma are refused. An example installs its handler and board, the handler's build runs on the build alarm until it is live, and a handler whose code changed without a version bump is refused.
 - `scripts/07-agent.mjs` drives the agent with slop's fake model (`/tool run_js {…}` calls the tool directly), 7/7: types, a plan in Ask mode, Apply, overrides in the IR drawer.
 - `scripts/08-live.mjs` checks help, live widgets, screenshots, tiles, exports and images end to end, 24/24. One check exists because of a bug the script found by clicking like a person: a stat's large value covered its header, so the ⋯ button on stat panels could not be clicked. Calling functions directly would never have found it.
-- `scripts/09-review-72.mjs` (7/7) and `scripts/10-round2.mjs` (23/23) check the review fixes below and v4's changes, each on a store of its own. 10 marks the model as text-only (`TapAgent.ag.sees = false`), as DeepSeek is.
+- `scripts/09-review-72.mjs` (7/7) and `scripts/10-round2.mjs` (23/23) check the review fixes below and v4's changes, each on a store of its own. 10 marks the model as text-only (`TapAgent.ag.sees = false`), as DeepSeek is. Its second run once failed two checks, because `reset` keeps handlers and its last check reinstalls one without retention. It now removes that handler first.
+- `scripts/11-batch-stdin.sh` (6/6) checks the `batch` verb reading NDJSON from a pipe, and `scripts/12-v5.mjs` (34/34) checks v5's behaviours through `run_js` in the real page. 12's first run passed 21. Four of its failures were real defects in v5's first draft (section 8.6); the rest were its own patterns.
 - The persona checkers, re-proved against each version before its round.
 
 A code review of the pull request (Codex, on the second commit) found four defects that none of these checks had caught. Each was confirmed in the code and fixed with a test that fails before the fix:
@@ -471,8 +599,12 @@ Two failures during this work are worth recording because they would recur in si
 - **What a persona cannot do.** The person in these runs sees a text description of the board, not the board. A real person notices visual problems (an unreadable axis, a misleading colour) that the persona cannot report.
 - **Next steps.**
   - A persona round for the OG's command-line surface (`slop tap … push`, `batch`, `api search`), using SLOP3-026's sandboxed coding agent.
-  - Switching the `batch` verb to SLOP3-053's `stdin` field, now merged.
-  - Help pages that an app ships with its verbs (SLOP3-054, started). `slop help tap` and the `api show` / `api search` verbs exist because an app cannot ship its own help pages; they would become pages of the app.
+  - v6, from round 4:
+    - `ws.compare`'s error builds the exact call from the rows it was given;
+    - a stat of a query with several columns names the column it shows;
+    - the persona harness treats a prose reply as the person's message.
+  - Judging that can be measured: exact counts in place of the efficiency and api scores, a claim audit in place of grounding and honesty, a judge whose own variance has been measured, and every saved round re-judged ([[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]]).
+  - Help pages that an app ships with its verbs (SLOP3-054, PR #74). `slop help tap` and the `api show` / `api search` verbs exist because an app cannot ship its own help pages; they would become pages of the app.
   - Runtime tables (SLOP3-051), which would let handlers create their own SQL tables instead of key–value rows in `derived`.
 
 ## Source revisions and further reading
@@ -480,8 +612,9 @@ Two failures during this work are worth recording because they would recur in si
 - Code: `/home/manuel/code/wesen/slop-worktrees/slop3-052/apps/tap/`, on `task/slop3-052-tap` (PR #72): `actor.js` (ingest, read-only queries, handlers), `verbs/lib/core.js` (expressions, the compiler, handlers' runtime), `verbs/lib/dsl.js` (components, params, IR, overrides), `js/render.js`, `js/app.js`, `js/agent.js` (`ws`, `mutate`, plans), `js/live.js` (widgets, screenshots, tiles, exports), `verbs/lib/help.js`.
 - Ticket: `/home/manuel/code/wesen/slop-computer/ttmp/2026/12/18/SLOP3-052--tap-a-local-event-bus-and-dashboard-workbench-for-agent-telemetry-the-js-api-by-example/`:
   - the design doc, *Tap's JS API by example*;
-  - the diary, `reference/01-diary.md`, steps 1–13;
+  - the diary, `reference/01-diary.md`, steps 1–18;
   - the persona harness, `scripts/persona/` (README, scenarios, checkers, summaries in `results/`);
   - screenshots.
-- `slop help tap` (`pkg/doc/applications/04-tap.md`).
+- `slop help tap` (`pkg/doc/applications/04-tap.md`), `slop help agent-api-playbook` and `slop help agent-persona-testing` (`pkg/doc/topics/13-…`, `14-…`).
+- [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]] and [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]]: the vault copies of the two playbooks.
 - The persona method: SLOP3-026's `scripts/persona/README.md` and `PLAYBOOK.md`.

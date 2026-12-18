@@ -379,3 +379,5 @@ Preventing the first mistake requires a change the model reads before it writes 
 ## Related notes
 
 - [[jigcad]]: the jigcad project map, with the other reports and the related CAD/CAM work.
+- [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]]: persona runs for in-page agents, with this report's lessons on saturated sets, variance and oracle replay.
+- [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]]: agent-API rules, including the unawaited-call note measured here.

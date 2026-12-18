@@ -785,3 +785,8 @@ To run the evaluation:
 ```
 
 The test suites cover the parts that do not need a model: 128 Python tests (store, runs with a scripted model, both wire protocols, sandbox limits and eviction, host shapes, transcripts, proposals, pads) and 169 web tests (event folding, markdown, YAML, drawer, code view, model bar, timeline menus).
+
+## Related notes
+
+- [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]]: rules for an agent's eval/run_js API and prompt, including this assistant's domain functions, ready-made fields and proposals.
+- [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]]: measuring such an agent with persona runs.

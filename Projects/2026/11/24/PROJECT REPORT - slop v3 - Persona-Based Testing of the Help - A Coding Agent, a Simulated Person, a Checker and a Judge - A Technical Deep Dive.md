@@ -853,6 +853,7 @@ The anti-patterns, each of which this project either committed or narrowly avoid
 - [[ARTICLE - RAG Evaluation and LLM Judges - Behavioral Benchmarks, Judged Metrics, and Judge Reliability]] — judge reliability, which the single-model setup here does not yet address.
 - [[PROJECT REPORT - slop v3 - Per-App Modules Part 1 - Implementing database, express and Mount API Policies - A Technical Deep Dive]] — slop features several scenarios exercise.
 - Outside this vault: the Factory Shots cosplay playbook and the persona-runs handbook in `/home/playback/code/tulip/playback-vault`, and tulip/playback PR #1193 (`tools/agent-eval/`).
+- [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]] and [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]] — the persona method generalized after Tap's rounds, and the agent-API rules distilled from them and from this report.
 
 ## Report log
 

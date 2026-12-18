@@ -1201,3 +1201,4 @@ The following articles develop the surrounding implementation and experiments in
 - [[PROJECT REPORT - NCDU-003 - Running a private disk workbench under Slop Desktop authentication]] covers the profile and owner sign-in.
 - [[PROJECT REPORT - NCDU-003 - How Slop workbenches remember a conversation]] compares the workbench's agent implementation with other Slop applications.
 - [[PROJECT REPORT - NCDU-004 - Improving an agent prompt by reading test conversations]] gives the full experimental procedure behind the observations in Section 13.
+- [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]] collects this report's rules for an agent's API and prompt with those of other agents; [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]] covers measuring such an agent.
