@@ -6,7 +6,7 @@ type: article
 status: active
 created: 2026-12-18
 repo: /home/manuel/code/wesen/2026-12-15--genode-falkon-sel4
-tickets: [GENODE-019]
+tickets: [GENODE-019, GENODE-020]
 ---
 
 # Atlas in Sculpt — Window management with Blink and independent Genode views
@@ -19,7 +19,12 @@ A click at screen position (100, 500) reached a drawing application at (250, 216
 
 *The three application bodies have separate owners. Web displays its local start page. Folio displays an empty library. The foreground Sketch window has already acknowledged a resize and received a sequence of native pointer events. This is an unmodified QEMU capture.*
 
-This chapter follows a window from its creation to its removal. It explains which parts of the desktop a web developer can change, where native authority remains necessary, and how to distinguish a working composition system from a convincing screenshot. The measurements at the end cover one particular set of guest images. They establish functional results and give an initial estimate of cost.
+> [!summary]
+> - The document supplies layout and interaction policy. A native GUI service associates each client with a view and the compositor displays its pixels.
+> - A test of clipping can check the delivered coordinates as well as the visible image. A restart test can compare the surviving window IDs.
+> - The Components panel makes the running deployment inspectable from the same document. Its resource figures and dependency edges answer different questions.
+
+Sections 1–6 follow the original desktop experiment, GENODE-019, from window registration through removal and recovery. Sections 7–8 examine the GENODE-020 inspector and a reported redraw problem. The measurements identify their guest profiles because the inspector changed the shell executable and the system manager. For the loader and boot media, see [[ARTICLE - Booting Atlas from USB - Diagnosing a UEFI memory conflict in Sculpt|Booting Atlas from USB]].
 
 ## 1. Define what the shell should own
 
@@ -293,11 +298,138 @@ At four bytes per pixel the shell's 1920 × 1080 color buffer requires 8,294,400
 
 The shell calls `blink_paint` into its mapped buffer and requests a full-screen refresh when it presents a new scene. The additional slices reference that one buffer. Client repainting does not require JavaScript to copy the client image into it. A single buffer also means that validation of the scene and a sequence of GUI commands do not constitute an atomic graphics transaction. Tearing and transient mismatches require separate measurements.
 
-The Atlas packaging script increases the reservation for the depot ROM service from 416 to 576 MiB to accommodate the separate shell executable and additional assets. During the normal replay the manager reported 540,815,360 bytes for `depot_rom`. This service supplies packaged content to multiple consumers. Its accounting cannot be attributed to the JavaScript heap or treated as a measurement of physical host residency. The existing component sampler includes Web and Folio but omits the new shell. An incremental memory-cost claim would require measuring the shell and comparable service allocations in both profiles.
+The Atlas packaging script increases the reservation for the depot ROM service from 416 to 576 MiB to accommodate the separate shell executable and additional assets. During the normal replay the manager reported 540,815,360 bytes for `depot_rom`. This service supplies packaged content to multiple consumers. Its accounting cannot be attributed to the JavaScript heap or treated as a measurement of physical host residency. The serial sampler used in the GENODE-019 comparison included Web and Folio but omitted the new shell. An incremental memory-cost claim would require measuring the shell and comparable service allocations in both profiles.
 
-## 7. Build and run the experiment
+## 7. Let the desktop inspect the system that runs it
 
-The image is a base-hw development build. It uses a previously built Chromium-derived Blink archive from this lab. The thin archive referenced 10,376 existing object members. The new desktop host linked those objects into its own executable. The experiment compiled the window manager and Sketch, built the TypeScript document, staged the packages and packed the selected Sculpt profile. It reused the prepared kernel, Web, Folio and V8 service artifacts. The independent clean-source build in GENODE-016 was still in progress during the tests.
+The screenshot below shows a second application of the same design. The user has clicked **Components** in the Atlas taskbar. The selected component, `wm`, has four providers and four clients. One of those clients is `shell`, the process drawing the diagram. The selection therefore gives us a concrete way to investigate the relationship between the two programs involved in moving a window.
+
+![Atlas showing the window manager between its providers and its four clients](_assets/genode-020-view20-wm.png)
+
+*The ordinary inspector run reported 42 children. The selected window manager reported 652 KiB of RAM usage and 39 capabilities. The Web task was active before the inspector took keyboard focus. The counters belong to the selected component.*
+
+Sculpt already has a component graph in its system management interface, Leitzentrale. It answers practical questions about the running deployment. Which driver supplies a service? Which applications use a particular server? Where would a change in service availability have a direct effect? F12 still reaches this independent interface even when the Atlas document is unavailable. We kept administrative controls there. The desktop provides a read-only way to follow the relationships during ordinary application use.
+
+The most important distinction is between **a configured dependency** and **an observed operation**. A route specifies where a component can obtain a service under the given policy. A line in the diagram does not tell us whether the client opened that session, when it last called the server, how long the call took or whether the server is currently responsive. Those questions require session or execution traces. This distinction determines how we collect the data and how we label the interface.
+
+### Combine configuration with the runtime state report
+
+The manager receives two independently updated inputs. Its runtime configuration describes how children should be connected. The runtime state report describes children known to the running system and includes resource measurements. A configuration entry can exist while deployment is still in progress. A child can remain in a state report with an exit status. Counting configuration entries would give a different answer from listing reported children.
+
+`Sculpt::Main::_handle_init_config` maintains the existing `Runtime_config` model. Its route classifier takes the name of a child destination, groups selected parent hardware services under `hardware` and excludes services such as CPU, PD, Timer, LOG and TRACE. The native component graph uses this model. Parsing the deployment again inside JavaScript would create a second definition of the graph and require access to deployment details that the display does not need.
+
+`Sculpt::Main::_handle_runtime_state` updates the runtime model. The new `_report_components` method then iterates the children in the incoming state document. For each reported name it asks `_cached_init_config.for_each_dependency` for the destinations. It also reads the original `used` values exposed by the child's RAM and capability reports. The name supplies the join key. The code deliberately does not use the numeric window ID. A service such as `js_bus` can have clients without ever opening a window.
+
+```mermaid
+flowchart TD
+  A["Runtime configuration"] --> B["Runtime_config cache"]
+  C["Runtime state with child PD statistics"] --> D["Sculpt manager"]
+  B -->|"dependencies by start name"| D
+  D -->|"atlas_components report"| E["Model filesystem"]
+  E -->|"child/atlas_components as read-only ROM"| F["Atlas native host"]
+  F -->|"components event containing JSON"| G["Redux inspector state"]
+  G --> H["React and Blink"]
+  H -->|"one foreground chrome slice"| I["Nitpicker"]
+```
+
+This join has a timing consequence. A state notification uses the configuration snapshot available at that moment. The two sources have no shared transaction number. During reconfiguration, a dependency can point to a name absent from the current child list. The inspector can display that destination but disables navigation to it. The grouped hardware destination also need not have a corresponding runtime row. An absent peer is insufficient evidence of a server failure.
+
+### Limit what crosses the component boundary
+
+The manager constructs the reporter when the runtime contains `shell`. The Leitzentrale routing policy sends the named report to `model_fs_report` with destination `child -> atlas_components`. The Atlas deployment gives the shell a ROM session named `components` for the resulting file. These are three names at different points in one path. They make it possible to check a missing connection against the actual deployment.
+
+| At this boundary | Name to inspect | Information transferred |
+|---|---|---|
+| Manager to Report service | `atlas_components` | Reported child names, usage, exit indication and destination names |
+| Model filesystem | `child/atlas_components` | The current projection of those fields |
+| Atlas package to ROM service | `components` | A readable snapshot and update notification |
+| Native host to the local document | `blink_state("components", …)` | An array of component records |
+
+The projection omits arbitrary inline configuration and session labels. The shell still holds the privileges needed for window management. Calling the inspector read-only describes the new data route. It does not reduce the privileges of code already able to direct focus or cover the screen.
+
+The document uses a compact record. This declaration matches the TypeScript fields consumed by the panel.
+
+```ts
+type Child = {
+  name: string
+  deps: string[]
+  bytes?: number
+  caps?: number
+  exited?: boolean
+}
+```
+
+The two metrics are optional. A report that omits a measurement is different from one that explicitly reports zero. The UI displays an em dash for the missing measurement. Likewise, a record with `exited` remains inspectable while present in the state document. The list count describes reported children. It should not be interpreted as a count of healthy applications or a count of open windows.
+
+### Derive the visible part of the graph
+
+A system with dozens of children can have many more edges than a useful single-screen diagram can display. The Atlas inspector answers a local question first. Given a selected component, which components supply it, and which clients name it as a destination? The left column is computed from the selected row. The right column is computed by examining the other rows.
+
+```ts
+function neighbors(selected: Child, children: Child[]) {
+  const providers = [...new Set(selected.deps)].sort()
+  const clients = children
+    .filter(child => child.deps.includes(selected.name))
+    .map(child => child.name)
+  return {providers, clients}
+}
+```
+
+Two service routes may point to the same provider. Removing duplicate destinations keeps the diagram about component relationships. It loses the number and type of individual services carried by those routes. If two clients share one provider, each client still appears once when that provider is selected. A cycle poses no traversal problem because the program follows only one edge at a time.
+
+For a list of *V* reported children and *E* dependency entries, scanning for clients examines at most *V* rows and *E* entries. The display also sorts the directory and the selected provider names. With 42 rows in this replay, a direct scan keeps the computation close to its definition. A persistent reverse index would require coordinated updates when children or destinations change. We have no measurement showing that such an index would materially reduce the cost of this panel.
+
+![The Web client selected from the window manager diagram](_assets/genode-020-view20-web.png)
+
+*After a click on Web, the direction of the same relationship is visible from the other end. The window manager now appears among Web's five providers. Web also has configured routes to package data, the service bus, networking and the system clock.*
+
+The search field accepts both the display name and the runtime name. Typing `Atlas` finds `shell`. Searching for `pad` finds Sketch. The directory filter leaves the dependency computation over the full list intact. A filtered directory with one row can therefore show several peers. This is helpful when the user knows the name of a single component and wants to find out what else it uses.
+
+### Trace focus and refresh through one interaction
+
+The inspector is part of the existing desktop document. It adds a foreground region identified as shell chrome. The mounted applications remain in the scene. The panel requests focus zero while it is open. In [the disk-profile replay](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/ea27ab41541624cc7854a0f4e69d763692893567/ttmp/2026/12/18/GENODE-020--live-sculpt-components-in-atlas/sources/view20.serial), frame 4 showed seven declared layers and focus 3. Opening Components produced frame 5 with eight layers and focus zero. Frame 15 returned to seven layers and focus 3. The registry serial remained 4 through these transitions. The user changed the desktop view without creating or destroying an application window.
+
+When the panel opens, JavaScript sends an `inspect` request with `open: yes`. The host schedules a local update so the first view can read an existing report even if no new signal arrives. Subsequent ROM notifications call `Desktop::component_update`. The host checks the open flag, updates the ROM, converts the fields to JSON and calls the existing Blink state bridge. The document checks that the inspector still exists before accepting the update. Escape clears the state and tells the host to stop forwarding updates.
+
+There are two consequences for performance. A closed panel avoids conversion into JavaScript and recomposition for those notifications. The manager can still generate reports while the shell exists. Opening the panel changes the workload being observed because rendering a new report uses the same synchronous document update and full shell refresh as other desktop actions. A resource measurement taken with the panel open should record that condition.
+
+### Interpret a number in the inspector
+
+The guest provides an independent check of the unit conversion. Its existing serial sampler emitted the following line in the disk-profile run.
+
+```text
+[init -> runtime -> leitzentrale -> manager] duo browser bytes=735465472 caps=204
+```
+
+Dividing 735,465,472 by 1,048,576 gives approximately 701.3945 MiB. The Web details panel displayed **701.4 MiB** and **204** capabilities. The serial logger and inspector use the same underlying PD statistics. Agreement checks the transfer, component selection and units. It does not independently validate the kernel's accounting.
+
+![The Atlas shell selected through its display name](_assets/genode-020-view20-shell.png)
+
+*In a later frame of the same replay the shell reported 147.9 MiB and 154 capabilities. The component name is `shell`. The displayed usage includes native allocations attributed to its protection domain.*
+
+This number fills a gap in the earlier desktop experiment. The earlier serial sampler did not include the shell. We can now inspect its aggregate charge. We still cannot subtract 147.9 MiB from a host memory reading to determine the cost of replacing the original decorator. A protection domain can be charged for buffers, allocator reservations and other resources that have different relationships to physical host memory. Previous desktop components also consumed resources. A comparison needs measurements of both sets of components at corresponding points in their lifetimes.
+
+## 8. Diagnose a transient redraw during a drag
+
+A user reported brief visual corruption while moving windows. The static captures and the settled browser hashes in this chapter cannot resolve that observation. A final screenshot can be correct even when one intermediate refresh contained the wrong pixels. The relevant question is which image the compositor could read at each point during a move.
+
+In `blink_paint`, Skia wraps an existing pixel address using `SkSurfaces::WrapPixels`. The implementation clears the canvas to white and plays back Blink's recorded painting operations. In `Desktop::present`, the supplied address belongs to the mapped GUI framebuffer. After painting, the host updates view geometry and order and requests a full refresh. Separately, the Web browser startup arguments include `--use-gl=disabled`, `--disable-gpu` and `--disable-gpu-compositing`. These observations establish a software rendering path for this build. They do not identify the cause of any particular bad frame.
+
+Three different mechanisms can produce visibly different results. They call for different measurements.
+
+| Observation to look for | Candidate explanation | Discriminating measurement |
+|---|---|---|
+| A blank area appears briefly in the new title position | Composition read a partially repainted buffer | Record paint begin, clear, paint end and the compositor read interval for the affected buffer |
+| The application body and its title move on different frames | Placement and the visible chrome image correspond to different scene revisions | Record the scene revision when applying geometry and when consuming the corresponding pixels |
+| The whole window remains internally consistent but follows the pointer late | Input waits for layout, paint, command execution or display | Timestamp the input, completed paint, applied scene and first visible frame separately |
+
+At 1920 × 1080 the shell's output surface contains 8,294,400 bytes. Rewriting that surface once per presentation at a hypothetical 60 presentations per second would account for 497,664,000 output bytes per second. This is a calculation for one full write per frame. It excludes additional painting and reading and makes no claim about achieved frame rate. The existing code performs an explicit clear and may paint the same pixel again.
+
+The smallest useful experiment is to replay the same drag while recording the stages in the table. If the compositor samples an incomplete buffer, a candidate correction is to draw into a second buffer and make the completed image visible together with its intended placement. That approach needs a rule for when the old buffer can be reused. If the problem is queuing delay, a second buffer alone could increase latency. No corrective change to the drag path is claimed here.
+
+## 9. Build and run the experiment
+
+The image is a base-hw development build. It uses a previously built Chromium-derived Blink archive from this lab. The thin archive referenced 10,376 existing object members. The new desktop host linked those objects into its own executable. The experiment compiled the window manager and Sketch, built the TypeScript document, staged the packages and packed the selected Sculpt profile. It reused the prepared kernel, Web, Folio and V8 service artifacts. The independent GENODE-016 build was still in progress during the original tests. It subsequently stopped on a libphonenumber compile error. Neither desktop result depends on that incomplete build.
 
 The Chromium source used by this project came through a Qt WebEngine source distribution. The image inspection checked 28 ELF files and the depot paths for Qt. The recorded dependency lists for the shell, Folio host, Web and JS service contain no Qt libraries. The historically named `vfs_qtwebengine_shm.lib.so` is a Genode shared-memory VFS plugin with no dynamic dependencies in this image. The Blink host still uses Genode libc and the project's Chromium platform code. This experiment did not eliminate the C library or the POSIX interfaces used by that code.
 
@@ -313,6 +445,18 @@ cd ~/code/others/sculpt-lab
 Press **F12** to switch from Sculpt's management screen to the desktop. Open **Atlas**, type **ske** and press **Enter**. Drag the striped lower-right grip to resize Sketch. Draw with the left mouse button. Click the selected Sketch task to hide the window, then click again to recover it. Raise Web and drag Sketch by the exposed part of its title. Open the launcher over the overlap. Press **Escape**, click the canvas and press **Delete** to clear it.
 
 **Arrange** restores the default positions and hides Sketch. Closing a running client removes it from the launcher. Restart the disposable guest to recreate a client that has exited. The separate `try-web` command still launches the earlier desktop. The automated runs used the headless path and monitor input. The interactive GTK shortcut was checked without opening a window.
+
+On the inspector build, choose **Components** on the right of the taskbar. Choose **Web** from the clients of the window manager. Type `atlas` and press Enter. Press Escape to return to the previously focused application. The original F12 supervisor is still available.
+
+### Identify the build before comparing results
+
+The lab retains three files. The first two were used for separate disk-profile experiments. The third is the subject of the companion boot chapter. Short prefixes in the table identify the locally verified SHA-256 values.
+
+| File in `sculpt-lab` | SHA-256 prefix | Evidence in this chapter |
+|---|---|---|
+| `atlas-hw-019.img` | `63815ccdee7d` | Original overlap, resize, restart and comparative timing measurements |
+| `atlas-hw.img` | `458a158cca7c` | Components, serial counter comparison and focus restoration in the current launcher |
+| `atlas-usb-uefi.img` | `585331521458` | Separate UEFI bootstrap placement with the same inspector document |
 
 ### Rebuild in the prepared source tree
 
@@ -330,9 +474,11 @@ bash "$scripts/05-pack.sh"
 sha256sum /dev/shm/desk19/pack/atlas.img
 ```
 
-The installed reference image has SHA-256 `63815ccdee7d9b284539fb3f35a06a0623eb9705ae61b6fe33da6fdab174d89c`. A repacked filesystem can differ at the byte level. The image checks compare the staged payloads with files read back from the image. Use the generated image explicitly when testing a new build. The interactive shortcut uses the installed copy in the lab directory.
+The archived GENODE-019 reference image has SHA-256 `63815ccdee7d9b284539fb3f35a06a0623eb9705ae61b6fe33da6fdab174d89c`. A repacked filesystem can differ at the byte level. The image checks compare the staged payloads with files read back from the image. Use the generated image explicitly when testing a new build. The interactive shortcut uses the installed copy in the lab directory.
 
-The following sequence creates two private test images and exercises the three guest scenarios. Each run name must be fresh. Keep the fault variant separate from the installed image. Its test key deliberately blocks the desktop.
+For the inspector, run `node test.mjs` from `repos/gems/experiments/desktop_shell/ui` after the UI build. On the guest, `GENODE-020/scripts/02-replay.sh` takes a monitor name and expects Sculpt's supervisor screen with both Web and Folio already mounted. Its `01-refresh.sh` stages the document and starts that headless guest from the prepared source directory. Use separate tmux panes for the guest and monitor.
+
+The following GENODE-019 sequence creates two private test images and exercises the three guest scenarios. Each run name must be fresh. Keep the fault variant separate from the installed image. Its test key deliberately blocks the desktop.
 
 ```sh
 bash "$scripts/10-variants.sh" css
@@ -346,9 +492,9 @@ bash "$scripts/08-compare.sh" stock reviewStockB >"$ticket/sources/local/reviewS
 
 The raw captures, serial output and per-event data go under `sources/local`. The committed extraction script reads comparison logs named after the runs, including stdout and stderr from `08-compare.sh`. For the example above, the extraction command is `python3 -B "$scripts/13-evidence.py" review reviewStockA reviewAtlasA reviewAtlasB reviewStockB`. The extractor replaces the compact ticket evidence, so run it in a separate checkout when preserving the published dataset.
 
-## 8. Source and experimental record
+## 10. Source and experimental record
 
-The implementation is pinned at Genode commit `9cc350f6f4`. The research repository pins this revision in its `genode` submodule. The links below refer to the code and evidence used for this chapter.
+The original desktop is pinned at Genode commit `9cc350f6f4`. The second table records the changes through `0ebdac6` that added the inspector. This distinction matters when reproducing measurements or comparing the application lists in two captures.
 
 | Read in order | Question to answer |
 |---|---|
@@ -362,6 +508,17 @@ The implementation is pinned at Genode commit `9cc350f6f4`. The research reposit
 | [Host geometry](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/26712de51b8f16dc038c39c9caca236d9004c917/ttmp/2026/12/18/GENODE-019--html-window-manager-for-independent-genode-applications/sources/host-rectangles.csv), [native observer](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/26712de51b8f16dc038c39c9caca236d9004c917/ttmp/2026/12/18/GENODE-019--html-window-manager-for-independent-genode-applications/sources/mount19-qualified.serial) and [desktop trace](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/26712de51b8f16dc038c39c9caca236d9004c917/ttmp/2026/12/18/GENODE-019--html-window-manager-for-independent-genode-applications/sources/full.serial) | Which evidence checks geometry, recipient events and removal? |
 | [CSS trace](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/26712de51b8f16dc038c39c9caca236d9004c917/ttmp/2026/12/18/GENODE-019--html-window-manager-for-independent-genode-applications/sources/css.serial), [bounded stall](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/26712de51b8f16dc038c39c9caca236d9004c917/ttmp/2026/12/18/GENODE-019--html-window-manager-for-independent-genode-applications/sources/bounded-stall.serial) and [recovery trace](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/26712de51b8f16dc038c39c9caca236d9004c917/ttmp/2026/12/18/GENODE-019--html-window-manager-for-independent-genode-applications/sources/recovery.serial) | Which process survived each test? |
 | [Boot data](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/26712de51b8f16dc038c39c9caca236d9004c917/ttmp/2026/12/18/GENODE-019--html-window-manager-for-independent-genode-applications/sources/desktop-boots.csv), [event intervals and hashes](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/26712de51b8f16dc038c39c9caca236d9004c917/ttmp/2026/12/18/GENODE-019--html-window-manager-for-independent-genode-applications/sources/desktop-events.csv) and [image inspection](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/26712de51b8f16dc038c39c9caca236d9004c917/ttmp/2026/12/18/GENODE-019--html-window-manager-for-independent-genode-applications/sources/atlas-readback.txt) | Which results are observations and which are calculated from dimensions? |
+
+The inspector has a second evidence path. Start at the source of the names and counters, then follow the signal to the UI and compare the display with the guest trace.
+
+| Implementation and observations | What to check |
+|---|---|
+| [Route classification](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/src/app/sculpt_manager/model/runtime_config.h) and [report generation](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/src/app/sculpt_manager/main.cc) | Services excluded from the graph, the join by child name and the use of PD counters |
+| [Manager routing](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/sculpt/leitzentrale/default), [Atlas policy](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/sculpt/option/atlas_wm) and [package staging](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/experiments/desktop_shell/stage) | Report, model file and ROM names at each boundary |
+| [Desktop host](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/experiments/desktop_shell/src/app/desktop_shell/main.cc), [Redux state](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/experiments/desktop_shell/ui/main.tsx) and [component view](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/experiments/desktop_shell/ui/components.tsx) | Open state, delivery of updates, filtering, focus and derivation of reverse edges |
+| [Skia playback](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/experiments/blink/renderer/document.cc) and [browser configuration](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/experiments/web_browser/gn/browser.cc) | Which renderer owns each surface and where software rendering is selected |
+| [Host test](https://github.com/wesen/genode-sculpt/blob/0ebdac6737c7c04183923e2a33d3f41ba1bb43cc/repos/gems/experiments/desktop_shell/ui/test.mjs), [asset refresh](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/ea27ab41541624cc7854a0f4e69d763692893567/ttmp/2026/12/18/GENODE-020--live-sculpt-components-in-atlas/scripts/01-refresh.sh) and [guest replay](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/ea27ab41541624cc7854a0f4e69d763692893567/ttmp/2026/12/18/GENODE-020--live-sculpt-components-in-atlas/scripts/02-replay.sh) | Distinguish the injected host fixture from the live guest test |
+| [Component trace](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/ea27ab41541624cc7854a0f4e69d763692893567/ttmp/2026/12/18/GENODE-020--live-sculpt-components-in-atlas/sources/view20.serial), [test results](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/ea27ab41541624cc7854a0f4e69d763692893567/ttmp/2026/12/18/GENODE-020--live-sculpt-components-in-atlas/sources/verification.txt) and [image comparison](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/ea27ab41541624cc7854a0f4e69d763692893567/ttmp/2026/12/18/GENODE-020--live-sculpt-components-in-atlas/sources/installed-images.txt) | Numeric observations, artifact identity and the measurements absent from the original comparison |
 
 ## Later
 
