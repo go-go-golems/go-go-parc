@@ -16,6 +16,8 @@ source: "pkg/doc/topics/13-agent-api-playbook.md (slop help agent-api-playbook),
 
 This note keeps the slop help page `agent-api-playbook` in the vault. It distils how to design the workspace object, results, errors, approval flow and prompt of an in-page agent that acts through one `run_js` (or `eval`) tool. The rules come from Tap's five versions and four persona rounds ([[PROJECT REPORT - SLOP3-052 - Tap - Live boards over a kernel event log, an agent that builds them, and persona runs that tuned it|the Tap report]]), and from earlier agents built the same way: the [[PROJECT REPORT - hours-tracker Assistant - One eval() Tool over a QuickJS Sandbox, Shared Across Tabs|hours-tracker assistant]], the [[PROJECT REPORT - NCDU-006 - Building a Slop disk agent from the first query to transcript replay|NCDU disk workbench agent]], the [[PROJECT REPORT - jigcad - Measuring the Workbench Agent, an Evaluation Harness and a Promise Hint|jigcad workbench agent]] and slop's own [[PROJECT REPORT - slop v3 - Persona-Based Testing of the Help - A Coding Agent, a Simulated Person, a Checker and a Judge - A Technical Deep Dive|help]] and [[PROJECT REPORT - slop v3 - Persona Testing of the JavaScript APIs - Browsers, New Personas and the Fixes They Found - A Technical Deep Dive|JavaScript API]] persona rounds. The method that produced the evidence is [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]].
 
+The maintained copy is [[PLAYBOOK - Designing an In-Page Agent's run_js API]] in the agent playbooks.
+
 > [!summary]
 > - Return facts the model would otherwise derive (rendered rows, control values, comparisons, what an install actually did, where a result is): Tap v5 cut calls per run from 19.7 to 15.7.
 > - A plausible wrong value is the most expensive bug: make every input a method cannot honour exactly throw, with the fix in the message, because errors are the documentation the model reads.
@@ -574,3 +576,4 @@ unnecessary.
 - [[PROJECT REPORT - jigcad - Measuring the Workbench Agent, an Evaluation Harness and a Promise Hint]]: unawaited calls measured, and the note that stopped repeats.
 - [[PROJECT REPORT - jigcad - Retrospective of a Rust Compute Core, a Go Agent Backend, and What Measurement Changed]]: prompt caching, round limits, what measurement changed.
 - [[PROJECT REPORT - slop v3 - Persona-Based Testing of the Help - A Coding Agent, a Simulated Person, a Checker and a Judge - A Technical Deep Dive]] and [[PROJECT REPORT - slop v3 - Persona Testing of the JavaScript APIs - Browsers, New Personas and the Fixes They Found - A Technical Deep Dive]]: slop's earlier persona rounds.
+- [[PLAYBOOK - Designing an In-Page Agent's run_js API]]: the maintained playbook copy.

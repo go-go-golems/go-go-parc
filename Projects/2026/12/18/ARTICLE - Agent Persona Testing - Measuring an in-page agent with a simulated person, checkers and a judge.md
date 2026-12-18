@@ -16,6 +16,8 @@ source: "pkg/doc/topics/14-agent-persona-testing.md (slop help agent-persona-tes
 
 This note keeps the slop help page `agent-persona-testing` in the vault. It describes how to measure an in-page agent with scenarios, checkers proved on a reference solution, a simulated person, a judge and a synthesis across rounds, which of the resulting numbers to trust, and how to turn findings into fixes. It generalizes the method of slop's persona rounds ([[PROJECT REPORT - slop v3 - Persona-Based Testing of the Help - A Coding Agent, a Simulated Person, a Checker and a Judge - A Technical Deep Dive|help]], [[PROJECT REPORT - slop v3 - Persona Testing of the JavaScript APIs - Browsers, New Personas and the Fixes They Found - A Technical Deep Dive|JavaScript APIs]]) as it was used on Tap ([[PROJECT REPORT - SLOP3-052 - Tap - Live boards over a kernel event log, an agent that builds them, and persona runs that tuned it|the Tap report]]), with lessons from the [[PROJECT REPORT - jigcad - Measuring the Workbench Agent, an Evaluation Harness and a Promise Hint|jigcad evaluation harness]] and the [[PROJECT REPORT - hours-tracker Assistant - One eval() Tool over a QuickJS Sandbox, Shared Across Tabs|hours-tracker evaluations]]. What to change once you have findings is [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]].
 
+The maintained copy is [[PLAYBOOK - Measuring an In-Page Agent with Persona Runs]] in the agent playbooks.
+
 > [!summary]
 > - Four roles keep each verdict independent: agent, person, checker, judge; code settles facts first.
 > - Prove every checker on a reference solution and read failing transcripts before changing the agent: most of Tap's failed checks, and eight of the ten lowest scores in slop's JavaScript rounds, were the tester's.
@@ -463,3 +465,4 @@ screenshots. Keep the round summaries and syntheses (Tap keeps them in
 - [[PROJECT REPORT - hours-tracker Assistant - One eval() Tool over a QuickJS Sandbox, Shared Across Tabs]]: evaluations on a copy of real data; two runs that agree.
 - [[PROJECT REPORT - NCDU-004 - Improving an agent prompt by reading test conversations]]: improving a prompt by reading test conversations.
 - [[PLAYBOOK - Comparing Coding-Agent Configurations on the Same Design-and-Implement Tasks]]: comparing coding-agent configurations on the same tasks.
+- [[PLAYBOOK - Measuring an In-Page Agent with Persona Runs]]: the maintained playbook copy.

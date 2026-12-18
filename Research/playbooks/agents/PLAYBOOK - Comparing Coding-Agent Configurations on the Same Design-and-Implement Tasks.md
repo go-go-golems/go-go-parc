@@ -288,3 +288,5 @@ IRWB-019 added DeepSeek 4.1 Flash, GLM 5.3 and GLM 5.3 Flash (through Pi and the
 - [[PLAYBOOK - Measuring and Reducing Over-Engineering in Agent-Written Designs]]
 - [[PROJECT REPORT - IR Workbench - Tensor Programs on the v6 Framework - Tix, CUDA on a GB10, and Four Codex Configurations on the Same Tasks - A Technical Deep Dive]]
 - [[PROJECT REPORT - IR Workbench - Codex Agents as Designers - Where the Over-Engineering Comes From, and What a Revised Brief and a Self-Review Change - A Technical Deep Dive]]
+- [[PLAYBOOK - Measuring an In-Page Agent with Persona Runs]]: persona runs for in-page agents (a simulated person, checkers proved on references, a judge, a synthesis).
+- [[PLAYBOOK - Designing an In-Page Agent's run_js API]]: designing the API and prompt of an agent that acts through one run_js/eval tool.

@@ -291,3 +291,8 @@ Then re-measure on the next real tasks. The test is that the excess families sta
 - **Scripts:** `Research/playbooks/agents/scripts/agent-design-review/`. Each was run against the IRWB-018 data and reproduces its numbers. The two launchers were also tested with a stub `codex`.
 - **IRWB-018 ticket:** `/home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/11/26/IRWB-018--codex-subagents-as-designers-where-the-over-engineering-comes-from-and-whether-a-brief-can-reduce-it/`, with the diary, prompts, logs, extracts, judge scores and blind key.
 - **The first application's baseline review:** `/home/manuel/code/wesen/2026-11-24--compiler-workbench/ttmp/2026/11/24/IRWB-001--ir-workbench/various/codex-playground/02-review.md`.
+
+## Related notes
+
+- [[PLAYBOOK - Measuring an In-Page Agent with Persona Runs]]: measuring an in-page agent with persona runs, and what a judge's scores are worth.
+- [[PLAYBOOK - Designing an In-Page Agent's run_js API]]: designing an in-page agent's run_js API and prompt.
