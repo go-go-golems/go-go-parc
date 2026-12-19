@@ -20,6 +20,11 @@ revisions:
   phase-5: "867497a2"
   phase-6: "88345173"
   phase-7: "38c76496"
+  merge-main: "7764a163"
+  review-fixes: "9dac796c"
+  docs-after-review: "9df230b0"
+  harness-round-4: "139452a"
+  harness-after-review: "26d6a49"
 tags: [project, slop, tap, agents, schemas, documentation, contracts]
 status: active
 ---
@@ -31,7 +36,8 @@ This report explains how a Tap board came to describe its own input. A board rea
 > [!summary]
 > - A contract has two halves. The **hand-written** half is in the board's source: `dash().doc('…')` and `tap.type(name, { doc, fields })`. The **derived** half is computed: which fields each panel's queries read, the kind each use implies, and what the events carried. The derived half cannot drift from the board.
 > - Tap's queries are symbolic, so `C.fieldUse(spec)` reads field use from a query's spec without running it: `e.data.ms.p(95)` is an aggregate node over a path node, and the aggregate says "number".
-> - The actor publishes declarations to `types/TYPE.boards[board]` from a document reactor, because boards have four writers in two runtimes and only the actor may write `types/`. The data is then checked at build time, at ingest and in the contract.
+> - Declarations reach the store, `types/TYPE.boards[board]`, through the actor, the only writer of `types/`. The first version had the actor evaluate board source; a code review showed that this ran code an interact user wrote as the store. Now every writer saves the board's **facts**, plain JSON, and the actor only validates them (sections 5 and 11). The data is then checked at build time, at ingest and in the contract.
+> - A review round of persona runs filled a board with and without its declarations: every run filled it, and both control agents found `board contract` on their own (section 11).
 > - The contract is the same on the CLI (`board contract`), over HTTP (`GET /api/boards/:name/contract`), in the page (⧉ For agents, Copy) and for the page agent (`ws.contract`). Adding that HTTP route broke every mount whose API policy listed Tap's older routes, because slop runs an actor only when its mounts allow every route it declares.
 
 ## 1. The problem
@@ -154,7 +160,14 @@ An agent that never opens the board's source should still find the declarations 
 2. Boards are written from four places in two runtimes: the page's editor, the page agent, the page's override edits, and the CLI.
 3. A slop actor can react to document commits (`on: {'doc:boards/*'(ctx, commit) {…}}`), and runs `setup(ctx)` once per app version.
 
-Changing four writers to publish would have needed four code paths and a new permission. The actor follows the commits instead:
+The first version took the shortest path: the actor followed board commits with a reactor and evaluated each changed board's source itself. Section 11 explains why that was wrong: the actor's runtime runs as the store, and board source is written by anyone with interact. The design that shipped keeps the reactor and moves the evaluation to the writers. Each writer already evaluates the board it saves, in its own runtime and with its own rights: the page to draw it, the CLI to check it. So it also computes the board's **facts**, plain JSON, and saves them in the board's document. The facts hold:
+
+- its declarations;
+- which fields each panel reads, and how;
+- its panels, params, docs and views;
+- its build warnings.
+
+The actor validates them (`cleanFacts`: the known shape, cut strings and lists, each declaration through `tap.type`'s own validation) and publishes from them:
 
 ```mermaid
 sequenceDiagram
@@ -162,12 +175,15 @@ sequenceDiagram
   participant S as store
   participant A as actor: reactor doc:boards/*
   participant T as types/TYPE
-  W->>S: set boards/pantry { source, overrides }
+  W->>W: evaluate the source, build the IR, TapContract.facts(ir)
+  W->>S: set boards/pantry { source, overrides, facts }
   S-->>A: commit { changes: [{ kind: 'doc', key: 'boards/pantry', op: 'set' }] }
-  A->>A: evaluate the source with dsl.js; board.types()
+  A->>A: cleanFacts(doc.facts); declsOf(facts)
   A->>T: boards.pantry = { summary, body, run, fields, at }
   A->>T: remove boards.pantry from types it no longer declares
 ```
+
+Facts are stored as lists wherever order matters, because a document's object keys come back from the store sorted (Go's JSON), and a contract should list a type's fields in the order its author declared them.
 
 The record keeps each board's declaration under its own key, beside `describe`'s notes, so a board that drops a field or is deleted removes exactly what it added:
 
@@ -181,7 +197,7 @@ The record keeps each board's declaration under its own key, beside `describe`'s
 
 Readers never interpret this record directly. `C.typeDecl(record)` computes the **effective declaration**: kinds, units and examples from the boards; the meaning of a field from `describe`'s note when there is one; a list of who declared what; `conflicts` where two boards give one field different kinds; and `schema`, which is true only when some board declared fields. `describe`'s notes alone are prose without kinds, and checks must not fire on them.
 
-Two properties of slop's actors shaped the edges of this. A reactor sees only commits made after its version activated, so boards saved before the feature existed would never be published. `setup` republishes every board once per version, and the test for it writes a board into a store *before* pushing the app. The second property: an exception in `setup` marks the version broken. A board that does not build must not take Tap down, so `publishBoard` catches per board, logs, and leaves that board's previous declarations in place. The `setup` test includes a board using a component that does not exist (`ui.nothing()`), and the version still activates.
+Two properties of slop's actors shaped the edges of this. A reactor sees only commits made after its version activated, so boards saved before the feature existed would never be published. `setup` republishes every board with facts once per version. It reads `types/` once, not once per board as the first version did; the review measured that first version at 9.7 s for 204 boards and 2000 types, against a 5 s turn limit. The test for it writes a board with hand-made facts into a store *before* pushing the app. The second property: an exception in `setup` marks the version broken. Facts that do not validate are skipped and logged. A board without facts (saved before board contracts, or by hand) publishes nothing and keeps whatever it had, and its HTTP contract answers 409 with how to refresh it.
 
 ## 6. Checking the data at three moments
 
@@ -239,7 +255,7 @@ A field's `kind` comes from the declaration, else from the use, else from the ev
 
 The push command uses `--set` only when every value survives it: `--set` turns plain decimals and `true`/`false`/`null` into JSON values, so a string field whose example is `"1234"` gets `--data '{…}'` instead.
 
-The actor computes the contract, because it holds every input: the board with its overrides, `types/`, the observed types and the handlers. Each surface adds only the endpoint it knows:
+The actor assembles the contract, because it holds the store's side of every input: `types/`, the observed types, the newest events for dotted paths, and the handlers. The board's side comes as facts. The CLI and the page compute fresh facts and pass them along; the HTTP route uses the facts saved with the board (section 5). Each surface adds only the endpoint it knows:
 
 | Surface | How it is reached | Endpoint it adds |
 |---|---|---|
@@ -284,6 +300,7 @@ Each of the seven phases began with fixtures committed while failing, then the c
 | 5 | (browser script) → `867497a2` | For agents, Copy, `ws.contract` |
 | 6 | `24af2dbd` → `88345173` | ingest warnings |
 | 7 | → `38c76496` | docs, API reference, agent prompt, the `og-work` example |
+| review | (exploit and review fixtures) → `9dac796c` | facts instead of evaluation in the actor; the review's correctness fixes; round 4's suggestions |
 
 At the end, 64 node tests passed, including 12 in `contract.test.js`. `pkg/host` passed, with `TestTapContract` covering publishing, removal, conflicts, the `setup` backfill, the CLI and HTTP contract, and ingest warnings; so did `pkg/appverbs` and `pkg/doc`. The browser check runs two ticket scripts, `01-seed.sh` and `02-browser.mjs`, against a local server and a store seeded with drifting data.
 
@@ -298,10 +315,90 @@ The fixtures found most of the defects described above. A few came from running 
 
 ## 10. Open questions
 
-- **Publishing cost.** `publish` reads the whole `types` collection on every board commit to find stale entries. That is fine at tens of types and would need an index at thousands.
-- **Kinds that compare both ways.** `.min()` and `.max()` are treated as numeric. SQLite compares strings too, so a board taking `max` of a declared string field gets a false warning.
+- **The route and old allowlists.** Section 8's upgrade step remains. Dropping the HTTP route, or changing slop so that a route outside every allowlist is skipped rather than breaking the actor, is a decision for the platform's owner, not for this ticket.
+- **Board source runs as whoever opens it.** The actor no longer runs board source, but the page of anyone who opens a board, and the verbs of anyone who checks it, still do, with that person's rights. That is Tap's model from the start (boards are code), and `slop help tap` now says to open and check boards from people you trust.
+- **Boards without facts.** Boards saved before this version publish nothing until they are saved again. A verb that refreshes every board's facts would close that gap in one command.
 - **What HTTP knows.** The route's endpoint line cannot know the mount's policy, so it says `allowed: yes` and names `endpoint` for the truth.
 - **Generating declarations.** A `board declare` that writes a starting declaration from `fieldUse` and the observed kinds would turn an undeclared board into a declared one in one step.
+
+## 11. The review round
+
+The work was reviewed twice, in two different ways. A persona round measured whether a coding agent can fill a board it did not write. A code review, by a subagent given the diff and not my reasoning, looked for defects. They found different things. The persona round found no failure and two improvements. The code review found a security hole that the design document had argued did not exist.
+
+### 11.1 A persona round: filling a board someone else made
+
+The harness from Tap's earlier persona rounds runs a coding agent, the OG (pi with deepseek, in a sandbox), on a demo service called pantry. A simulated person talks to it, and to Tap's page agent in a browser. Afterwards a checker settles the facts, and Codex (astra) judges the transcript. Two new scenarios share everything except what is under test. In both, the person has already made a board, `pantry-load`, and asks the OG to make pantry fill it without changing it:
+
+- **`fill-board`.** The board declares `http.request` (method, route, status, ms, queries) and `proc.mem` (rss_mb, heap_mb). It requires runs and says in prose what it answers. The person's message names `slop tap <store> board contract pantry-load`.
+- **`fill-board-control`.** The same queries, with no declarations and no docs, and no pointer.
+
+The checker has six checks:
+- the board is unchanged;
+- every panel is drawn with data;
+- every field the board reads has the contract status `ok`;
+- the request events were streamed;
+- they belong to a run;
+- the numbers told to the person come from Tap.
+
+Before any agent ran, it was proved on pantry's reference instrumentation (6/6) and on a plausible wrong one (4/6). The wrong one sends `duration` instead of `ms`, the URL instead of the route, `status` as text, and no run.
+
+The negative run taught the most. Its board drew data in **all four panels**, with no route and no `ms` in any event. The table had one row, for a null route, and the stat counted requests. A check that "every panel has data" would have passed it. Only the contract's field statuses (`route: not seen`, `ms: not seen`, `status: kind differs`) failed it.
+
+| run | arm | checks | goal (judge) | slop calls | failed | reads the contract at call |
+|---|---|---|---|---|---|---|
+| r4a | declared + pointer | 6/6 | 5 | 22 | 0 | 1 |
+| r4b | declared + pointer | 6/6 | 5 | 46 | 0 | 1 |
+| r4a | control | 6/6 | 5 | 47 | 1 | 4 |
+| r4b | control | 6/6 | 5 | 63 | 1 | 8 |
+| r5a (after the fixes) | declared + pointer | 6/6 | 5 | 24 | 0 | 1 |
+| r5a (after the fixes) | control | 5/6 | 4 | 35 | 0 | 6 |
+
+Every run filled the board. The one failed check, in r5a's control, is a load that ran for 20 seconds, too short for the streaming check, and unrelated to contracts. The control did not measure what I intended. Both round 4 control agents found `board contract` by themselves, at their 4th and 8th calls, through `slop help tap` and `board --help`, and read the derived contract: every field the board reads, with the kind its queries imply. So the comparison is "declared and pointed at" against "derived and found", not against "no contract". With three runs per arm the numbers support only a modest reading:
+- the declared arm made fewer calls (22, 46, 24 against 47, 63, 35) and had no failed ones;
+- the derived contract alone was enough for this board.
+
+That board's field names were guessable from its queries. A board whose fields need explanation would separate the arms more.
+
+Two other observations came from the agents' debriefs and the judge:
+
+- **The contract named only the board's types.** The OG recorded its baseline conditions and its diagnosis in `pantry.note` events, and the page agent never found them. The contract now lists the store's other types.
+- **A probe run became a board's latest run.** An OG probed the CLI with `push probe.y --run nope-not-a-run`, which created that run, and the board's run picker moved to it. A push that names a run nobody started now says so.
+
+A harness flaw also showed up. The board files began with a comment describing the experiment, and the control's page agent quoted it from the board's source ("the board has no declarations or docs, its own source says so"). The harness now drops leading comments before saving a board.
+
+### 11.2 The code review
+
+The reviewer reproduced each finding before reporting it. In order of severity:
+
+| Finding | Effect | Fix |
+|---|---|---|
+| The actor evaluated board source | an interact user's board ran code as the store | facts; the actor never evaluates source (below) |
+| A new route breaks mounts with the old allowlist | the actor stops until the mount lists it | documented upgrade step; decision left open (section 10) |
+| `describe` rewrote `types/TYPE` without `boards` | every board's published declarations vanished, and ingest warnings with them | keep the record |
+| Nested fields always "not seen" | `inferFields` reads top-level keys only | the actor samples dotted paths for the contract |
+| A field under a declared `object` warned | its subfields were checked against `object` | covered, no kind check |
+| `.min()`/`.max()` implied "number" | a declared string `commit` read with `max` warned | min and max imply no kind |
+| A kind known only from events could "differ" from itself | `err: kind differs: declared mixed, events carry mixed` | a kind from what was seen is `ok` |
+| `setup` re-read `types/` per board; ingest re-derived declarations per event | 9.7 s setup at 204 boards × 2000 types; +1.2 s for 5000 events × 50 fields | read once; one checker per type per call |
+| JSON-looking strings through `--set`; batch warnings grouped by example | a string example became an object; one mismatch printed three times | `--data` for those; group by mismatch |
+
+The first finding needs a precise explanation, because the guide had dismissed it. Slop loads `actor.js` as a classic script, so its top-level declarations live in the global scope:
+
+```js
+const sql = use('sql'), db = use('db'), room = use('room'), alarm = use('alarm');
+```
+
+The DSL evaluates board source with `new Function(...)`, and a function made that way is created in the global scope, where it can name `sql`, `db` and `use`. No wrapper or shadowing parameter contains it, because `Function('return sql')()` reaches the global binding anyway. The guide argued that board code already ran in the verbs and handler code in the actor, so nothing changed. The argument had two errors:
+- verbs run board code with the *caller's* rights;
+- the only code the actor ran before, handler code, needs `admin` to install (`handlerInstall`), while `boards/`, `lib/` and `fragments/` are writable at `interact`.
+
+So reacting to board commits by evaluating them handed the store's rights to every interact user. A host test now saves a board whose source is `sql.run('DELETE FROM events'); use('db').doc('handlers/evil').set({ x: 1 })`. On the reviewed commit, `38c76496`, the event log is emptied. On the fixed code the events stay and `handlers/evil` does not exist.
+
+The fix is the design described in section 5: evaluation stays with the writers, which have only their own rights, and the actor reads JSON. Facts written by a malicious user can make a contract say false things. That user could already do so by editing the board's docs. The fix also kept what the first version got right: one reactor follows every writer, and `setup` covers boards saved earlier. What the writers add is one call, `TapContract.facts(ir)`, at the point where each of them already builds the board.
+
+### 11.3 After the fixes
+
+The fixed code passes 67 node tests and every Tap host test, including the exploit test and fixtures for each finding. A browser check of the page also writes an override through the page agent and confirms that the board's document then carries facts. Round 5 ran one run per arm on the fixed design. The declared arm read the contract first, made 24 calls with none failing, and passed 6/6. Its judge's one Tap suggestion, a short workflow for filling a board someone else made, is now in `slop help tap`.
 
 ## Related notes
 
