@@ -25,20 +25,22 @@ revisions:
   docs-after-review: "9df230b0"
   harness-round-4: "139452a"
   harness-after-review: "26d6a49"
+  route-dropped: "6667966b"
+  published: "slop.f tap store, rev 56"
 tags: [project, slop, tap, agents, schemas, documentation, contracts]
 status: active
 ---
 
 # Tap board contracts: declared event types, derived field use, and one contract for the agent that sends the data
 
-This report explains how a Tap board came to describe its own input. A board reads events that some other program sends, and until this change the program's author had to be told, in conversation, which event types and fields the board needed. A board now carries a **contract**: one document that says what the board answers, which fields it reads and how, what each field means, how to send it, and whether what has arrived so far matches. The report covers the two kinds of knowledge a contract holds, how Tap derives one of them from symbolic queries, how declarations written in a board's JavaScript reach the store, the three moments at which data is checked against them, and the one deployment hazard the work exposed.
+This report explains how a Tap board came to describe its own input. A board reads events that some other program sends, and until this change the program's author had to be told, in conversation, which event types and fields the board needed. A board now carries a **contract**: one document that says what the board answers, which fields it reads and how, what each field means, how to send it, and whether what has arrived so far matches. The report covers the two kinds of knowledge a contract holds, how Tap derives one of them from symbolic queries, how declarations written in a board's JavaScript reach the store, the three moments at which data is checked against them, and why the contract ended up with no HTTP route.
 
 > [!summary]
 > - A contract has two halves. The **hand-written** half is in the board's source: `dash().doc('…')` and `tap.type(name, { doc, fields })`. The **derived** half is computed: which fields each panel's queries read, the kind each use implies, and what the events carried. The derived half cannot drift from the board.
 > - Tap's queries are symbolic, so `C.fieldUse(spec)` reads field use from a query's spec without running it: `e.data.ms.p(95)` is an aggregate node over a path node, and the aggregate says "number".
 > - Declarations reach the store, `types/TYPE.boards[board]`, through the actor, the only writer of `types/`. The first version had the actor evaluate board source; a code review showed that this ran code an interact user wrote as the store. Now every writer saves the board's **facts**, plain JSON, and the actor only validates them (sections 5 and 11). The data is then checked at build time, at ingest and in the contract.
 > - A review round of persona runs filled a board with and without its declarations: every run filled it, and both control agents found `board contract` on their own (section 11).
-> - The contract is the same on the CLI (`board contract`), over HTTP (`GET /api/boards/:name/contract`), in the page (⧉ For agents, Copy) and for the page agent (`ws.contract`). Adding that HTTP route broke every mount whose API policy listed Tap's older routes, because slop runs an actor only when its mounts allow every route it declares.
+> - The contract is the same on the CLI (`board contract`), in the page (⧉ For agents, Copy) and for the page agent (`ws.contract`). It also had an HTTP route for a while. That route broke every mount whose API policy listed Tap's older routes, because slop runs an actor only when its mounts allow every route it declares. No agent used it, so it was removed (section 8).
 
 ## 1. The problem
 
@@ -255,18 +257,19 @@ A field's `kind` comes from the declaration, else from the use, else from the ev
 
 The push command uses `--set` only when every value survives it: `--set` turns plain decimals and `true`/`false`/`null` into JSON values, so a string field whose example is `"1234"` gets `--data '{…}'` instead.
 
-The actor assembles the contract, because it holds the store's side of every input: `types/`, the observed types, the newest events for dotted paths, and the handlers. The board's side comes as facts. The CLI and the page compute fresh facts and pass them along; the HTTP route uses the facts saved with the board (section 5). Each surface adds only the endpoint it knows:
+The actor assembles the contract, because it holds the store's side of every input: `types/`, the observed types, the newest events for dotted paths, and the handlers. The board's side comes as facts. The CLI and the page compute fresh facts and pass them along; a caller that passes none gets the facts saved with the board (section 5). Each surface adds only the endpoint it knows:
 
 | Surface | How it is reached | Endpoint it adds |
 |---|---|---|
 | CLI | `slop tap STORE board contract NAME [--json]` | each mount's URL and auth, from `b.show()` (the `endpoint` verb's code, moved into `contract.js`) |
-| HTTP | `GET /api/boards/:name/contract`, markdown as `text/plain`, `?format=json` | the mount path from `req.base` |
-| Page | ⧉ For agents: tables, **Copy for an agent**, Copy command, Copy URL | `slop.pageUrl()` |
+| Page | ⧉ For agents: tables, **Copy for an agent**, Copy command | `slop.pageUrl()` |
 | Page agent | `await ws.contract(name)`, the object plus `.markdown` | as the page |
 
-Two details of the page surface come from how slop frames apps. A Tap page runs in an iframe on a per-store sandbox origin (`s<hex>.sbx.<host>/v/<snapshot>/`). The first Copy URL gave that sandbox address, which serves no API. The page's real address is only available through `slop.pageUrl()`, which the shell sends with the view. And slop's iframe allows `clipboard-write` but not `clipboard-read`, so Copy works while a test cannot read the clipboard from inside the frame. The browser check reads it from the shell's page. With both fixed, the copied markdown was identical to the CLI's except for the HTTP line and the "last seen" ages.
+Two details of the page surface come from how slop frames apps. A Tap page runs in an iframe on a per-store sandbox origin (`s<hex>.sbx.<host>/v/<snapshot>/`). The endpoint the page first named for `POST /api/events` was that sandbox address, which serves no API. The page's real address is only available through `slop.pageUrl()`, which the shell sends with the view. And slop's iframe allows `clipboard-write` but not `clipboard-read`, so Copy works while a test cannot read the clipboard from inside the frame. The browser check reads it from the shell's page. With both fixed, the copied markdown was identical to the CLI's except for the HTTP line and the "last seen" ages.
 
-## 8. A new route is a breaking change
+## 8. A new route is a breaking change, so the contract has none
+
+The first version also served the contract over HTTP, at `GET /api/boards/:name/contract`. It was removed after the review, for a reason that belongs to slop rather than to Tap.
 
 slop lets a mount carry an **API policy**: an allowlist of the actor routes it serves, plus middleware such as a required bearer token. `pkg/actor/routes.go` adds a rule in the other direction:
 
@@ -275,17 +278,20 @@ slop lets a mount carry an **API policy**: an allowlist of the actor routes it s
 // allowlist (a mount without an API policy serves every route).
 ```
 
-An actor that declares a route no serving mount allows is **broken**, and every call to it fails. Tap's recommended mount listed its two routes, `POST /api/events` and `GET /api/head`. Adding `GET /api/boards/:name/contract` to the actor broke the round 1 host test at once:
+An actor that declares a route no serving mount allows is **broken**, and every call to it fails. Tap's recommended mount listed its two routes, `POST /api/events` and `GET /api/head`. Adding the contract route to the actor broke the round 1 host test at once:
 
 ```text
 the actor is broken: actor_error: route GET /api/boards/:name/contract is in no API allowlist of the mounts serving t1
 ```
 
-The same would happen to slop.f's `tap` store the moment this version is pushed, because its mount lists the two older routes. The rule exists for good reasons: an operator who writes an allowlist should never discover a route they did not review. It does make adding a route to a deployed app an ordered, two-step upgrade. The work handles it in the places an operator would look:
+The same would have happened to slop.f's `tap` store on the next push, and it did happen to 64 run stores on the persona server until their mounts were updated. The rule exists for good reasons: an operator who writes an allowlist should never find a route they did not review. It does make adding a route to a deployed app an ordered, two-step upgrade.
 
-- `slop help tap` lists all three routes in its mount command, and it says to add the new route with `slop mount set` before pushing an upgrade.
-- The `endpoint` verb lists the contract route per mount and says whether the mount allows it. Its "not mounted" hint builds the route list from the same `ROUTES` array the verb checks.
-- Policy entries use route-pattern syntax. `GET /api/boards/*/contract` is invalid, because `*` may only be the last segment. The entry is `GET /api/boards/:name/contract`.
+Three ways out were considered:
+- Keep the route and document the upgrade step. The first version did this.
+- Change slop to skip a route outside every allowlist instead of breaking the actor. This would turn a loud failure at push time, naming the route, into a quiet `no route` later. It is also a platform change made for one app.
+- Remove the route.
+
+The review rounds decided it. In six persona runs every agent that read a contract used the CLI, and the page's Copy for an agent and `ws.contract` cover people and the page agent. Programs that have only a token and curl are the ones that send events, and `POST /api/events` already serves them. The route, its 404 and 409 branches, its `endpoint` row, the page's Copy URL button, the upgrade paragraphs and the HTTP test were deleted. Tap then went to slop.f with a plain push, because its mount still lists exactly the two routes the actor declares.
 
 ## 9. How it was built and tested
 
@@ -296,7 +302,7 @@ Each of the seven phases began with fixtures committed while failing, then the c
 | 1 | `963f3fc0` → `953c3377` | `tap.type` declarations, string docs, `ir.types` |
 | 2 | `d963368c` → `a574920c` | `fieldUse`, build checks, warnings printed by check and save |
 | 3 | `9d9fc09f` → `9609e8e6` | the reactor, `setup`, `typeDecl`, readers |
-| 4 | `aa3f00cc` → `86cbaf4d` | `contract.js`, the action, the verb, the HTTP route |
+| 4 | `aa3f00cc` → `86cbaf4d` | `contract.js`, the action, the verb, an HTTP route (removed later, section 8) |
 | 5 | (browser script) → `867497a2` | For agents, Copy, `ws.contract` |
 | 6 | `24af2dbd` → `88345173` | ingest warnings |
 | 7 | → `38c76496` | docs, API reference, agent prompt, the `og-work` example |
@@ -315,7 +321,6 @@ The fixtures found most of the defects described above. A few came from running 
 
 ## 10. Open questions
 
-- **The route and old allowlists.** Section 8's upgrade step remains. Dropping the HTTP route, or changing slop so that a route outside every allowlist is skipped rather than breaking the actor, is a decision for the platform's owner, not for this ticket.
 - **Board source runs as whoever opens it.** The actor no longer runs board source, but the page of anyone who opens a board, and the verbs of anyone who checks it, still do, with that person's rights. That is Tap's model from the start (boards are code), and `slop help tap` now says to open and check boards from people you trust.
 - **Boards without facts.** Boards saved before this version publish nothing until they are saved again. A verb that refreshes every board's facts would close that gap in one command.
 - **What HTTP knows.** The route's endpoint line cannot know the mount's policy, so it says `allowed: yes` and names `endpoint` for the truth.
@@ -373,7 +378,7 @@ The reviewer reproduced each finding before reporting it. In order of severity:
 | Finding | Effect | Fix |
 |---|---|---|
 | The actor evaluated board source | an interact user's board ran code as the store | facts; the actor never evaluates source (below) |
-| A new route breaks mounts with the old allowlist | the actor stops until the mount lists it | documented upgrade step; decision left open (section 10) |
+| A new route breaks mounts with the old allowlist | the actor stops until the mount lists it | the route was removed (section 8) |
 | `describe` rewrote `types/TYPE` without `boards` | every board's published declarations vanished, and ingest warnings with them | keep the record |
 | Nested fields always "not seen" | `inferFields` reads top-level keys only | the actor samples dotted paths for the contract |
 | A field under a declared `object` warned | its subfields were checked against `object` | covered, no kind check |
