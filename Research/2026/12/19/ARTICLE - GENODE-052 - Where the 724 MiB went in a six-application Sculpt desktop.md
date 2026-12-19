@@ -225,3 +225,5 @@ A useful account of the desktop should be able to answer two questions about eve
 Three numerical results from this pass have different meanings. The 376.45 MiB reduction came from a measured change to the allocator. The 66.2 MiB exception metadata estimate came from inspecting the release file layout. The 102.59 MiB of file requests came from observing calls. Treating all three as savings and subtracting them from the current desktop total would count one optimization twice, assume success for a second and ignore sharing in the third.
 
 The next measurement should start with a worker before it executes application code. The indexer and vault give us two independent observations of the same baseline. An explanation that accounts for both of them and predicts the change after adding a graphical application will be more useful than a lower total whose cause remains unknown.
+
+The [second investigation](ARTICLE%20-%20GENODE-053%20-%20Reducing%20the%20memory%20cost%20of%20a%20six-window%20Sculpt%20desktop.md) measures the pre-isolate startup cost, moves the exception tables and tests selective and direct presentation in separate builds.
