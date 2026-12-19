@@ -618,3 +618,4 @@ Two failures during this work are worth recording because they would recur in si
 - `slop help tap` (`pkg/doc/applications/04-tap.md`), `slop help agent-api-playbook` and `slop help agent-persona-testing` (`pkg/doc/topics/13-…`, `14-…`).
 - [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]] and [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]]: the vault copies of the two playbooks.
 - The persona method: SLOP3-026's `scripts/persona/README.md` and `PLAYBOOK.md`.
+- [[PROJECT REPORT - GLZ-STRING-ARRAY - Comma-safe repeatable flags in glazed - a stringArray type and one-pair keyValue flags]]: the glazed change (PR #648) that lets `--set`, `--field` and `--param` take values with commas, found by SLOP3-055's persona runs of the coding agent.

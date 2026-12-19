@@ -49,6 +49,7 @@ Glazed is both a runtime library and a design vocabulary. A command author decid
 ### Command schemas and structured output
 
 - [[ARTICLE - Glazed Chain - From Cobra Flags to Typed Values]] — field values and command-chain composition.
+- [[PROJECT REPORT - GLZ-STRING-ARRAY - Comma-safe repeatable flags in glazed - a stringArray type and one-pair keyValue flags]] — the `stringArray` field type and one-pair `keyValue` flags: free text in repeatable flags.
 - [[ARTICLE - Deep Dive - Building a Modern XML CLI in Go - Part 1]] — command architecture and schema foundations.
 - [[ARTICLE - Deep Dive - Building a Modern XML CLI in Go - Part 2]] — middleware and typed command behavior.
 - [[ARTICLE - Deep Dive - Building a Modern XML CLI in Go - Part 3]] — completion and application integration.

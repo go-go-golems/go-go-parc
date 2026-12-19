@@ -466,3 +466,4 @@ screenshots. Keep the round summaries and syntheses (Tap keeps them in
 - [[PROJECT REPORT - NCDU-004 - Improving an agent prompt by reading test conversations]]: improving a prompt by reading test conversations.
 - [[PLAYBOOK - Comparing Coding-Agent Configurations on the Same Design-and-Implement Tasks]]: comparing coding-agent configurations on the same tasks.
 - [[PLAYBOOK - Measuring an In-Page Agent with Persona Runs]]: the maintained playbook copy.
+- [[PROJECT REPORT - GLZ-STRING-ARRAY - Comma-safe repeatable flags in glazed - a stringArray type and one-pair keyValue flags]]: a defect found by persona runs of a coding agent and fixed in the framework under the app (glazed), not in the app.

@@ -882,3 +882,7 @@ Use these files as a guided source tour:
 7. Read `/home/manuel/code/wesen/go-go-golems/glazed/pkg/cmds/sources/validate_required.go` to understand final required-field validation.
 
 The best exercise is to create a small command with one required string field, a default, an env var, and an explicit flag. Run it with `--print-parsed-fields` under different combinations. The printed parse log will teach the architecture faster than any diagram can.
+
+## Related notes
+
+- [[PROJECT REPORT - GLZ-STRING-ARRAY - Comma-safe repeatable flags in glazed - a stringArray type and one-pair keyValue flags]]: how a field's flag kind (pflag `StringSlice` or `StringArray`) decides whether a value is split at commas, and every other place in the chain that splits or joins list values (env, `GatherFlagsFromStringList`, logging, aliases, cliopatra).
