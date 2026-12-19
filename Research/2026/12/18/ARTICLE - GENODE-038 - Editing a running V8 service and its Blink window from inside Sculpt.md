@@ -285,7 +285,7 @@ The editor replay assumes an untouched 1920 × 1080 desktop with the Sculpt over
 
 ```sh
 tmux new-session -d -s editor38 "python3 -uB '$e/01-editor.py' desk36"
-tail -f "$s/./_assets/genode-038-local/desk36.serial"
+tail -f "$s/../sources/local/desk36.serial"
 ```
 
 Look for the compiler diagnostic, release 1, the first value, release 2 and the new value. Inspect the child report using the local operator connection. To observe the same transition manually, issue the inspection once before Run on the modified project and once after it.

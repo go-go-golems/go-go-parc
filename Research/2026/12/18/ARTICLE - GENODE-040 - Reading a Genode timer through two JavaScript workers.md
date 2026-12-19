@@ -262,7 +262,7 @@ For the integrated experiment use a running [Fleet guest](https://github.com/wes
 bash "$scripts/05-run.sh" desk36
 ```
 
-The technical changes are in Genode commits `1dbb897` for record validation, `9b9d6ec` for the scheduler and worker API and `6963912` for Pulse and Web. The [intern guide](https://github.com/wesen/sculpt-lab/blob/main/ttmp/2026/12/18/GENODE-040--javascript-system-apis-and-typed-messaging/design-doc/01-intern-guide-to-javascript-system-apis-and-typed-messaging.md) maps the code to the native sessions. The [diary](https://github.com/wesen/sculpt-lab/blob/main/ttmp/2026/12/18/GENODE-040--javascript-system-apis-and-typed-messaging/reference/01-implementation-diary.md) records the build and qualification steps.
+The technical changes are in Genode commits `1dbb897` for record validation, `9b9d6ec` for the scheduler and worker API and `6963912` for Pulse and Web. The [intern guide](https://github.com/wesen/sculpt-lab/blob/main/guides/40.md) maps the code to the native sessions. The [diary](https://github.com/wesen/2026-12-15--genode-falkon-sel4/blob/main/ttmp/2026/12/18/GENODE-040--javascript-system-apis-and-typed-messaging/reference/01-implementation-diary.md) records the build and qualification steps.
 
 ## Scope of the result
 
