@@ -81,7 +81,7 @@ The same experiment explains the apparently large Monitor reading. A bar of 463.
 
 V8 requires a contiguous interval for generated instructions. Reserving addresses gives the engine a region in which it can place machine code. Accessing a page in that region additionally requires memory behind the address and appropriate permissions. In Genode a dataspace represents memory that can be attached to a region map. The region map determines which addresses provide access to that memory.
 
-The original anonymous mapping path put these operations together. In `repos/libports/src/lib/libc/file_operations.cc`, libc obtains an allocation and clears its page-rounded length. Even a request for an inaccessible range takes that path. V8 requested 64 MiB per view. Six views therefore requested 384 MiB before most pages had a use.
+Fleet uses the cproc libc package. In `depot/cproc/src/libc/2026-10-27-a/src/lib/libc/file_operations.cc`, the `mmap_use_managed_ds` branch takes effect under Fleet's `mmap` configuration. Each successful anonymous mapping receives a RAM dataspace attached to a managed region map. A matching whole-range `munmap` detaches and frees it. Reserving inaccessible address space this way still incurs backing cost. V8 can reserve a managed region directly and attach smaller dataspaces only where it needs usable pages. Six views each requested 64 MiB, a total of 384 MiB.
 
 In the modified Gin page allocator the recognized V8 executable reservation receives a managed region map. The outer map retains the address interval. The inner map receives backing only when V8 enables pages. Each backing unit spans 256 KiB. The page permissions still change at 4 KiB granularity. In the observed layout one unit contains two writable header pages, sixty pages for instructions and two inaccessible guard positions.
 
@@ -190,7 +190,7 @@ for phase in initialization_order:
     previous = current
 ```
 
-The initial observation includes earlier loader activity. If the unexplained cost is present then, instrument the loader or a minimal control process. If it appears while the heap is small, measure the backing allocations of the allocator underneath it. For example, Genode libc can return a freed range to its own pool while retaining the containing dataspace. A later operation may reuse that space without changing the domain charge. The ratio of live requested bytes to backed capacity determines whether reclaiming idle capacity is worth the additional mapping and capability operations.
+The entry observation includes loader activity. To separate this cost, measure before isolate creation and compare with a minimal process. The packaged libc uses jemalloc. Its free lists and retained extents can allow subsequent malloc calls to reuse backing. Test ordinary free and whole-range munmap separately. Comparing allocated, active, mapped and retained bytes with PD usage identifies which changes actually reach the child account.
 
 ## 8. Reproducing the first pass
 
