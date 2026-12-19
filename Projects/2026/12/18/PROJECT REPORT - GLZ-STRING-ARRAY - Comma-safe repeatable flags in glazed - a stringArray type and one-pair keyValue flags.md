@@ -32,7 +32,7 @@ This report explains where that rule lives, why it is in pflag and not in glazed
 > - **The split happens in pflag.** glazed registers list fields as pflag `StringSlice` flags, and a `StringSlice` reads every occurrence as one CSV record. Commas split; a double quote after the first character is a parse error.
 > - **The fix is a second registration, not a new parser.** pflag's `StringArray` appends each occurrence unchanged. `stringArray` (new) and `keyValue` (changed) use it; `stringList` keeps `StringSlice`.
 > - **The flag is only one of seven places.** Environment variables, `GatherFlagsFromStringList`, the logging section's own read of `--log-area`, alias creation and cliopatra's command-line rendering each split or join list values themselves; each needed a decision.
-> - **One behaviour change.** `--labels a:1,b:2` in one occurrence of a `keyValue` flag is now one pair, `{a: "1,b:2"}`. `--log-area` keeps its comma form, because a log level never contains a comma.
+> - **One behaviour change.** `--labels a:1,b:2` in one occurrence of a `keyValue` flag is now one pair, `{a: "1,b:2"}`. `--log-area` follows the same rule: the first version kept its comma form, the review showed that version lost the order of overrides, and the comma form was removed (5.3).
 
 ## 1. Where the defect showed up
 
@@ -123,7 +123,7 @@ Changing the flag registration fixes the command line, but a field can be filled
 | cobra gathering (`fields/cobra.go`) | `GetStringSlice` | `GetStringArray` for `stringArray` and `keyValue` |
 | `GatherFlagsFromStringList` (`fields/strings.go`) | split `--x a,b` and `--x=[a,b]` for every `IsList()` type | splits only when `Type.SplitsAtCommas()` |
 | env source (`sources/update.go`) | split every `IsList()` value at commas | `stringArray`: a JSON array, or the whole value as one item; others unchanged |
-| logging (`logging/init.go`) | `cmd.Flags().GetStringSlice("log-area")` | reads the flag by its kind; splits comma-joined area levels on the decoded path |
+| logging (`logging/init.go`) | `cmd.Flags().GetStringSlice("log-area")` | reads `GetStringArray`; both `--log-area` flags are `StringArray`s; one `area=level` per occurrence (after review) |
 | create-alias (`cli/cobra.go`) | stored unknown kinds as `flag.Value.String()` | stores a `StringArray` flag's single value; refuses several |
 | cliopatra (`cli/cliopatra/program.go`) | one `--flag a,b` per list | one `--flag v` per item (`fields.RenderValues`) |
 
@@ -187,7 +187,24 @@ func repeatedStringFlag(flags *pflag.FlagSet, name string) ([]string, error) {
 }
 ```
 
-and it already passed those strings through `ParseAreaOverrides`, which splits at commas on its own. On the other path, where the section's values are decoded into `LoggingSettings`, the comma form now arrives as `{app.view: "debug,app.db=warn"}`, and `splitAreaLevels` splits it before the levels reach logcopter. A log level never contains a comma, so for this flag the comma form is unambiguous, and both paths keep accepting it.
+and it already passed those strings through `ParseAreaOverrides`, which splits at commas on its own. On the other path, where the section's values are decoded into `LoggingSettings`, the comma form now arrives as `{app.view: "debug,app.db=warn"}`, and `splitAreaLevels` splits it before the levels reach logcopter. A log level never contains a comma, so for this flag the comma form looked unambiguous, and the first version kept it on both paths.
+
+**What the review found.** The automated reviewer on PR #648 showed that the decoded path had lost information. By the time `splitAreaLevels` runs, the flag's occurrences have already been folded into a map, and a map has no order. With
+
+```bash
+myapp serve --log-area app.view=debug,app.db=warn --log-area app.db=error
+```
+
+the decoded map is `{app.view: "debug,app.db=warn", app.db: "error"}`, and expanding it assigns `app.db` either `warn` or `error` depending on Go's map iteration order, where the command line clearly means `error`. The direct path did not have the problem, because it parses the ordered list of occurrences. A test that runs the real decoded path (cobra flags, `sources.Execute` with `sources.FromCobra`, `GetLoggingSettings`) reproduced it, along with a second regression the review had not named: the section's `areas` field had lost its comma form entirely.
+
+Two fixes are possible. One keeps the comma form by expanding each occurrence before the map is built, which needs a per-field option on `keyValue` (it was written as `fields.WithPairSeparator(",")`, and it worked). The other removes the comma form, so there is nothing to expand. The maintainer chose the second ("no need for backwards compatibility … simplicity and elegance, noone used those options anyway"), and the option was taken out again. `--log-area` now follows the `keyValue` rule on both flags, which are both `StringArray`s: one `area=level` per occurrence, the last occurrence for an area winning. `ParseAreaOverrides` no longer splits at commas, `splitAreaLevels` and `repeatedStringFlag` are gone, and `InitLoggerFromCobra` reads the flag with `GetStringArray`. Because a comma-joined value would otherwise reach logcopter as a level like `debug,app.db=warn`, `checkAreaLevels` rejects a level containing a comma, on both paths, with a message that says what to type instead:
+
+```text
+log area app.view: level "debug,app.db=warn" is not a level; --log-area takes one
+area=level per occurrence, so repeat the flag (--log-area app.view=debug --log-area app.db=warn)
+```
+
+The same review found a smaller problem in the cobra leg: an empty `keyValue` occurrence next to others (`--set '' --set a=1`) reached the pair parser and failed with `Could not parse argument  as key=value pair`. A lone `--set ''` had worked only by accident: `GetStringArray` reads the flag back through its CSV string form, and one empty CSV field comes back as an empty list. Empty occurrences are now dropped before parsing; given alone, the flag still clears the default.
 
 ### 5.4 Turning values back into a command line
 
@@ -202,7 +219,8 @@ cliopatra rebuilds a program's command line from parsed values with `RenderValue
 - `keyValue` flags take one pair per occurrence. `--labels a:1,b:2` gave `{a: "1", b: "2"}` and now gives `{a: "1,b:2"}`; the fix is to repeat the flag. A `keyValue` value may now contain commas and quotes.
 - Code that reads a `keyValue` flag straight from cobra must use `GetStringArray`; `GetStringSlice` returns an error. In glazed only the logging section did this.
 - `keyValue` environment variables are unchanged.
-- `--log-area a=debug,b=warn` keeps working through both logging paths.
+- `--log-area a=debug,b=warn` is an error that says to repeat the flag: `--log-area a=debug --log-area b=warn`.
+- An empty `keyValue` occurrence adds no pair; given alone, it clears the default.
 
 ## 7. Verification
 
@@ -241,7 +259,7 @@ The help pages are what `glaze help` shows, and the prompto template and the com
 
 ## Source revisions and further reading
 
-- PR: https://github.com/go-go-golems/glazed/pull/648 (branch `task/string-array-key-value`; `5476c04` ticket and design, `ab6d67f` code and tests, `58645db` docs, `0df76f4` diary).
+- PR: https://github.com/go-go-golems/glazed/pull/648 (branch `task/string-array-key-value`; `5476c04` ticket and design, `ab6d67f` code and tests, `58645db` docs, `0df76f4` diary; after review: `9617872` the review fixes, `e9a8283` CI lint with the module's Go, `62bfe73` diary step 6).
 - Ticket: `ttmp/2026/12/18/GLZ-STRING-ARRAY--comma-safe-repeatable-flags-a-stringarray-field-type-and-keyvalue-flags-that-never-split-at-commas/` (design doc and diary).
 - Code: `pkg/cmds/fields/field-type.go`, `pkg/cmds/fields/cobra.go`, `pkg/cmds/fields/strings.go`, `pkg/cmds/fields/render.go`, `pkg/cmds/sources/update.go`, `pkg/cmds/logging/init.go`, `pkg/cli/cobra.go`, `pkg/cli/cliopatra/program.go`.
 
