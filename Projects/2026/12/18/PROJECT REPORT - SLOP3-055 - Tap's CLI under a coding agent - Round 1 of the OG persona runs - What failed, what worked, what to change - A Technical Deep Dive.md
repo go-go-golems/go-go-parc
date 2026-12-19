@@ -326,24 +326,26 @@ The judge reported two of these itself, in its fix lists ("Reconcile the request
 
 The synthesis ranked improvements by reach, command cost, effect on correctness and implementation cost. The table keeps its order and adds a status column, to be updated as the fixes land.
 
-| # | Improvement | Owner | Cost | Evidence | Status (2026-12-18) |
+| # | Improvement | Owner | Cost | Evidence | Status (2026-12-19, after round 2) |
 |---|---|---|---|---|---|
-| 1 | Repeatable `key=value` flags keep each argument literal (`--field`, `--set`, `--param`); one actionable error for malformed input | glazed, Tap | cheap | 47 errors, 10/12 runs; Tap's own help example fails | glazed v1.5.0 released; slop on it (`8f4609d6`, PR #72's branch); Tap declarations open |
-| 2 | `board save` creates a missing board; returns `{saved, created, revision, nodes}` | Tap | cheap | 20 errors, every saving run | open |
-| 3 | `slop tap STORE endpoint -o json` (+ `--check`): the resolved ingestion URL and auth mechanism, never a credential | Tap, slop | medium | 5 runs guessed URLs; the token leak | open |
-| 4 | Reject `.latest(n).agg(…)`; errors that name `e.data.at('max')`, `.having`, post-aggregation `.map` | Tap DSL | cheap–medium | "10 Failures in last run"; `max` collisions in 4 runs | open |
-| 5 | `board check --data`: run panel queries with resolved parameters, report rows per panel; check a saved board with its overrides | Tap | medium | blank board that passed `board check` | open |
-| 6 | Revision-aware saves (`board save --if-revision N`) | Tap | medium–large | page edits lost in 2 runs | open |
-| 7 | A live-feed status (`status --type T --run R`: newest ts/seq, rate, producers, latest run with the type) | Tap | medium | stale live conclusions in all instrument-live runs | open |
-| 8 | `handler show NAME`; receipts that separate simulated, replayed, live and freshly emitted | Tap | medium | the alert silent outside a run; "paged" claimed with an empty alert list | open |
-| 9 | SQL's read-only check stops matching keywords inside quoted JSON paths (`'$.commit'` → "contains COMMIT"); page API diagnostics | Tap, slop | cheap–medium | 2 false refusals; `internal: undefined` | open |
-| 10 | `examples show NAME --source` (executable source only); four task-shaped recipes | Tap | cheap | 5 parse failures from copied `#` headings in one run | open |
-| 11 | "Requires admin" in `reset --help` and `handler install --help`, with the run-based alternative | Tap | cheap | `handler install` refused in 6 runs, `reset` in 5 | open |
-| 12 | Prompt lines: board ownership, process identity, verify a fix under comparable load; a domain-neutral page-agent introduction | AGENTS.md, page agent | cheap | supporting only | open |
+| 1 | Repeatable `key=value` flags keep each argument literal (`--field`, `--set`, `--param`); one actionable error for malformed input | glazed, Tap | cheap | 47 errors, 10/12 runs; Tap's own help example fails | done: `stringArray` flags (slop `5ef09317`; go-go-goja PR #109 maps the type, `keyValue` is refused by slop); round 2: 0 errors |
+| 2 | `board save` creates a missing board; returns `{saved, created, revision, nodes}` | Tap | cheap | 20 errors, every saving run | done (`5ef09317`; returns `version`); round 2: 0 errors in 23 saves |
+| 3 | `slop tap STORE endpoint -o json` (+ `--check`): the resolved ingestion URL and auth mechanism, never a credential | Tap, slop | medium | 5 runs guessed URLs; the token leak | done as `endpoint` (no `--check`), `apis` in `store.show`; round 2: 17 uses in 8 runs, one wrong-host setup; the token was still printed in 4 runs |
+| 4 | Reject `.latest(n).agg(…)`; errors that name `e.data.at('max')`, `.having`, post-aggregation `.map` | Tap DSL | cheap–medium | "10 Failures in last run"; `max` collisions in 4 runs | done differently: `.latest(n)` before an aggregate restricts its input instead of being rejected; the `e.data.at('max')` error; round 2: collisions in 5+ runs, each recovered |
+| 5 | `board check --data`: run panel queries with resolved parameters, report rows per panel; check a saved board with its overrides | Tap | medium | blank board that passed `board check` | done (`board check --data`, `board check NAME`); round 2: 51 uses; two defects found (zero panels pass; the sample is not the displayed value) |
+| 6 | Revision-aware saves (`board save --if-revision N`) | Tap | medium–large | page edits lost in 2 runs | done as a version header and `--if-version N`; page replacements not yet checked |
+| 7 | A live-feed status (`status --type T --run R`: newest ts/seq, rate, producers, latest run with the type) | Tap | medium | stale live conclusions in all instrument-live runs | done (`status`); round 2: 21 uses in 10 runs; no page equivalent yet |
+| 8 | `handler show NAME`; receipts that separate simulated, replayed, live and freshly emitted | Tap | medium | the alert silent outside a run; "paged" claimed with an empty alert list | `handler show` and null keys done; separated receipts open |
+| 9 | SQL's read-only check stops matching keywords inside quoted JSON paths (`'$.commit'` → "contains COMMIT"); page API diagnostics | Tap, slop | cheap–medium | 2 false refusals; `internal: undefined` | done (statement-verb check, SQLite keyword hints, page diagnostics); round 2: no recurrence |
+| 10 | `examples show NAME --source` (executable source only); four task-shaped recipes | Tap | cheap | 5 parse failures from copied `#` headings in one run | done; round 2: no parse failures, a new recipe-lookup cost |
+| 11 | "Requires admin" in `reset --help` and `handler install --help`, with the run-based alternative | Tap | cheap | `handler install` refused in 6 runs, `reset` in 5 | help done; round 2: reset tried in 2 runs; the error text still lacks the alternative |
+| 12 | Prompt lines: board ownership, process identity, verify a fix under comparable load; a domain-neutral page-agent introduction | AGENTS.md, page agent | cheap | supporting only | page agent introduction done; `AGENTS.md` left unchanged so that round 2 measures Tap alone |
 
 The ordering encodes a judgment worth stating: fix the interfaces before adding examples or longer prompts. Items 1 to 3 remove most failed commands and the incentive behind the token leak; items 4 to 8 address the silent failures, which cost less in commands but more in wrong answers. Item 12 comes last because the prompts already asked for most of what the agents failed to do.
 
 Two Tap defects found in this round are not on the synthesis's list because they were found by the checker rather than by the agents' failed commands, and they belong with items 5 and 8: the page must catch a board's render exception and show it (and handle a query in `param.select`, which the DSL accepts); and a handler event with a null key must either be an error the simulation reports or be keyed like any other value.
+
+*Update 2026-12-19:* both are done (the page shows the exception and runs a query select's options; a null key counts under `""`), and round 2 measured all of the above on Tap `489be8b8`: see [[PROJECT REPORT - SLOP3-056 - Tap's CLI under a coding agent - Round 2 of the OG persona runs - The round 1 fixes measured - A Technical Deep Dive|round 2]].
 
 ## 9. What the round cannot establish
 
@@ -402,4 +404,5 @@ The work order is: the fixtures; Tap's flag declarations on glazed v1.5.0 (the j
 - [[ARTICLE - Agent Persona Testing - Measuring an in-page agent with a simulated person, checkers and a judge]]: the method these runs extend to a coding agent.
 - [[ARTICLE - Agent APIs - Designing an in-page agent's run_js workspace, results, errors and prompt]]: the page agent's API, whose diagnostics appear in improvement 9.
 - [[PROJECT REPORT - GLZ-STRING-ARRAY - Comma-safe repeatable flags in glazed - a stringArray type and one-pair keyValue flags]]: the fix for the round's most frequent failure.
+- [[PROJECT REPORT - SLOP3-056 - Tap's CLI under a coding agent - Round 2 of the OG persona runs - The round 1 fixes measured - A Technical Deep Dive]]: round 2, the fixes measured.
 - [[PLAYBOOK - Measuring an In-Page Agent with Persona Runs]]
