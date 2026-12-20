@@ -6,6 +6,7 @@ aliases:
 type: project-report
 created: 2026-12-19
 date: 2026-12-19
+updated: 2026-12-20
 project: compiler-toolkit
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit-wt/ctk-os-research
 ticket: CTK-OS-008
@@ -107,6 +108,25 @@ The third program, `0 0 ==`, always answers true. When the client requests six u
 The installation grant protects a different invariant. A client invoking install through its own grant receives a denial. Role separation is meaningful only when the host passes the client its request function alone. Handing the client the entire host control object would include the administrative closure.
 
 All three sample modules occupied 62 bytes on this build. Their decisions differed. Size is a useful observation about generated code and a poor proxy for policy semantics. A useful follow-up experiment would vary expression length, measure compilation separately from repeated invocation and find the workload at which paying the installation cost is justified.
+
+### Follow one endpoint through a rejected installation
+
+I added a deliberately ill-typed expression between the second and third successful installations. `cost remaining and` leaves two unsigned words where `and` requires two predicates. The compiler reported `and needs two predicates`. A subsequent `check(5)` lets us identify which program is still serving requests.
+
+![Two valid installations, a rejected replacement and a third valid installation. The host rejects six units and permits four.](_assets/ctk-os-008-garden-decisions.png)
+
+*Publication is visible in the version column below.* The failed replacement leaves version 2 installed. With version 3 the policy accepts both spends, but the balance changes only on the affordable one.
+
+```text
+last install           request    version   accepted   allowed   balance
+cost remaining <=      check(5)      1         yes       yes      5 → 5
+cost remaining <       check(5)      2         no        no       5 → 5
+cost remaining and     check(5)      2         no        no       5 → 5
+0 0 ==                 spend(6)      3         yes       no       5 → 5
+      (unchanged)      spend(4)      3         yes       yes      5 → 1
+```
+
+These five rows came from one `garden(5)` instance. The installation column records what the administrator attempted. The other columns come from each returned decision. Had the service published a new version before verification finished, the third row could have changed version even though compilation failed. Had the service delegated accounting to the predicate, the fourth row would have spent more units than were available.
 
 ## Reading the implementation
 

@@ -6,6 +6,7 @@ aliases:
 type: project-report
 created: 2026-12-19
 date: 2026-12-19
+updated: 2026-12-20
 project: compiler-toolkit
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit-wt/ctk-os-research
 ticket: CTK-OS-009
@@ -23,6 +24,10 @@ What changed between the second and third reads? Both programs stayed alive. The
 
 > [!summary]
 > Draft and Proof are editable PatchSDK applications compiled into WebAssembly. A live service owns each writer's current document. A separate grant issued to one reader authorizes retrieval. Revocation controls future delivery. A copy that already reached the reader remains information the reader could retain.
+
+![Draft shows one two three saved as revision 2. Proof shows reader 11, revision 2 and three words.](_assets/ctk-os-009-patchos-shared.png)
+
+*Figure 1. Reading a later revision through the original grant.* The share was created at revision 1. Proof still identifies itself as reader 11 after Draft saves revision 2. The window number in the title bar and the service’s reader ID are separate identifiers.
 
 ## Begin with a request that carries no document name
 
@@ -91,6 +96,10 @@ Saving a first revision registers an owner cleanup function. When the writer clo
 
 Proof clears its local display if refresh fails. This helps the reader distinguish the previous display from fresh content. It provides no mechanism to retract an earlier copy. A recipient could have copied the text elsewhere. The authority claim applies to later successful requests.
 
+![Draft shows revision 3 with four words. Proof reports No active share and clears its text pane.](_assets/ctk-os-009-patchos-revoked.png)
+
+*Figure 2. The first refresh after revocation.* Draft has already saved revision 3. Proof can still call the review service, which reports that the assignment has ended. The empty pane is Proof’s response to that failure.
+
 Diagnostic tools are another possible recipient. The workstation capture path marks both review and review-private for redaction. An operational trace can still show that a call happened while the content is withheld from ordinary payload inspection. This distinction matters when a system includes a debugger that exposes messages to a user.
 
 ## Reproduce the observation
@@ -103,6 +112,10 @@ Build with `npm run workstation -w os/pulse` and open `os/pulse/workstation/dist
 | Save an additional word, refresh | Revision 2, three words |
 | Revoke, save an additional word, refresh | Access denied, display empty |
 | Select the reader again, refresh | Revision 3, four words |
+
+![After sharing again with reader 11, Proof shows revision 3 with all four words.](_assets/ctk-os-009-patchos-restored.png)
+
+*Figure 3. Same revision, new grant.* Compare the writer’s text with Figure 2. The writer selected reader 11 again without another save. Proof’s next refresh returned four words. Holding the revision and the two window identities constant isolates the effect of restoring the assignment.
 
 The headless check also attempts a save through the reader's manifest and closes a writer during an active assignment. These operations address different questions. The first tests which method can be selected. The second tests when an already-issued object reference ceases to be usable.
 

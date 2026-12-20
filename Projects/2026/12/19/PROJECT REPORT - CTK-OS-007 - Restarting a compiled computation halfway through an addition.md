@@ -6,6 +6,7 @@ aliases:
 type: project-report
 created: 2026-12-19
 date: 2026-12-19
+updated: 2026-12-20
 project: compiler-toolkit
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit-wt/ctk-os-research
 ticket: CTK-OS-007
@@ -94,6 +95,25 @@ post B again   result 12   image   0 B   pending []
 The 2-byte increase is a measurement of Courier's serialized representation for this program and input. It does not imply that an i32 generally requires two bytes. The representation includes textual numbers and site metadata. The guest's final state contains no suspended image because the entry returned.
 
 The fault injection callback runs after the two updates. It writes the marker `uncommitted` synchronously to a diagnostic pipe and exits the process before commit. The parent checks both the marker and the exit status. A startup error can produce a failing status too. The marker distinguishes the intended interruption. A separate in-process test throws at the same point and exercises explicit rollback.
+
+### Observe the uncommitted result
+
+The child that exits cannot report what a later connection sees. To inspect the missing interval, I repeated the delivery in one process with the same A and B. I called `inspect()` from the synchronous callback to `advance`, then threw an exception to trigger rollback. The callback uses the writer’s connection and can see its own tentative updates. I closed that connection and reopened the file before retrying.
+
+![The writer sees a provisional 12. Rollback restores the 176-byte image and pending B. A committed retry makes 12 durable.](_assets/ctk-os-007-continuum-rollback.png)
+
+*Two attempts to deliver B.* The right-hand states contain the same number. Only the lower right state survives reopening after a successful commit.
+
+```text
+observation              waiting   image B   pending   consumed   result
+before advance               2       176        B         A          –
+inside beforeCommit          –         0        –         A B       12
+reopen after rollback        2       176        B         A          –
+commit the retry             –         0        –         A B       12
+enqueue B again              –         0        –         A B       12
+```
+
+The final `enqueue('B', 5)` returned false. The third row establishes rollback of the delivery. The fifth row tests a separate mechanism, the retained uniqueness of the message name after consumption. Both observations matter when the sender cannot tell whether the last delivery committed.
 
 ## What exactly was delivered once?
 

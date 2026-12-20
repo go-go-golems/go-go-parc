@@ -6,6 +6,7 @@ aliases:
 type: project-report
 created: 2026-12-19
 date: 2026-12-19
+updated: 2026-12-20
 project: compiler-toolkit
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit-wt/ctk-os-research
 ticket: CTK-OS-006
@@ -86,6 +87,33 @@ before  give/queued give/dispatch give/reply
 ```
 
 Run `npm run -s demo -w os/keys` from a linked checkout with Node 24. Both runs return the local index 1. The first reports a result of 42 and one read. The second reports a denial and zero reads. A third experiment queues a read and synchronously revokes the parent before the dispatch turn. The pending job rejects with `Revoked` and the counter remains zero. This third observation depends on the broker's cancellation path. A check solely at submission would have allowed the job through.
+
+### What can a dead handle tell us?
+
+Run the same delegation three times and inspect the slot only at the end. In all three runs `receiver.describe()[1].live` was false. To recover the order of events, filter `k.inspect().events` on the running pair for the method `read` and record the handler counter separately.
+
+![Revocation before the call or between queueing and dispatch prevents the read. After a reply, the read has already happened.](_assets/ctk-os-006-keys-revocation.png)
+
+*The first two calls fail at different stages.* Only the middle run has both a queue entry and a denial. The final run returns 42 before the parent is revoked.
+
+```text
+revoke point    read phases                  outcome            reads
+before call     denied                       Authority denied     0
+after enqueue   queued → denied              Revoked              0
+after reply     queued → dispatch → reply    42                   1
+```
+
+The middle row is reproducible without a timer. Using the pair `k` and the slot `h` returned by `take`, start the call, revoke the parent in the same turn and only then await the promise.
+
+```ts
+const pending = k.receiver.call(h, 'read', null)
+k.revoke()
+const outcome = await pending.catch(error => error.message)
+const { events, reads } = k.inspect()
+console.log(outcome, reads, events.filter(e => e.method === 'read'))
+```
+
+The broker has already accepted the message into its queue when `call` returns. Its dispatch callback has yet to select the job. This interval is the one a submission-only authorization check would miss.
 
 A completed read is a different case. Once 42 is delivered, revocation cannot remove it from the caller's computation. For an asynchronous handler that has started changing the outside world, cancellation would need a protocol with that service. The current synchronous read demonstrates exactly the interval preceding dispatch.
 

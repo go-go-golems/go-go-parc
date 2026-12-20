@@ -6,6 +6,7 @@ aliases:
 type: project-report
 created: 2026-12-19
 date: 2026-12-19
+updated: 2026-12-20
 project: compiler-toolkit
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit-wt/ctk-os-research
 ticket: CTK-OS-011
@@ -84,6 +85,31 @@ Stopped                                                 Open
 ```
 
 The lost-reply experiment used a transport that first awaited the server and then raised an error. The write handler ran once. A second client call failed locally in Stopped. The server was already Open. This outcome explains why a client alone cannot implement reliable recovery by retrying every failed operation. A retry after this particular failure would perform the write twice. A durable message identity and a recorded result would change the recovery question. The Continuum experiment explores the related case in which the state and input can be committed together.
+
+### Trace a lost reply byte by byte
+
+To observe the uncertainty with a real payload, I connected the generated File participants to a transport that awaits `serve(request)` and then throws. The write handler increments a counter and returns the byte length. The transport recorded the following complete frames in hexadecimal before discarding the reply.
+
+```text
+write("cat")   02 00 00 00   03 00 00 00   63 61 74
+reply          02 00 00 00   03 00 00 00
+```
+
+![The client sends eleven bytes. The server writes once, returns to Open and sends eight bytes. The reply is dropped and the client stops.](_assets/ctk-os-011-postbox-reply.png)
+
+*The two endpoints complete different transitions.* The first word of each frame identifies write. In the request the second word gives the input length. In the reply it gives the number of bytes written.
+
+```text
+observation                   client     server     handler calls
+before write                  Open       Open             0
+transport receives request    Waiting    Open             0
+inside handler                Waiting    Waiting          1
+transport discards reply      Waiting    Open             1
+client sees transport error   Stopped    Open             1
+second write attempted        Stopped    Open             1
+```
+
+I sampled `client[inspect]().state` and `serve[inspect]().state` at each boundary. The second attempt raised `Session is Stopped` before the transport saw another request. A caller that retained only the error would be unable to distinguish this execution from a loss before the handler began.
 
 ## Putting the service behind a grant
 

@@ -6,6 +6,7 @@ aliases:
 type: project-report
 created: 2026-12-19
 date: 2026-12-19
+updated: 2026-12-20
 project: compiler-toolkit
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit
 ticket: CTK-OS-003
@@ -521,6 +522,28 @@ sequenceDiagram
 The distinction between a retry in the same activation and a replay after admission is important. Suppose the answer to request 3 is lost on the original alpha. That worker still needs the move recommendation. Its admission boundary precedes 3. Asking again returns the original recorded move. On beta the same request is inside the replay interval. The application answer remains the same, but the earlier placement decision has already served its purpose.
 
 The worker applies each returned memory write before passing the result words to `Process.reply`. It considers a periodic save only after delivering the reply whose number reaches or exceeds the admission boundary. With `saveEvery: 1` the recovery test consequently sees a single new image waiting for request 5. A worker that dies during the replay can start from the older image again. The recorded responses still exist.
+
+### Eight attempts, five effects
+
+The repeated request numbers make the recovery rule visible. In a follow-up run at `30a1348` I recorded the argument to `Home.request` and read `Home.describe()` after each call. The driver dropped the reply to request 4 after the home committed it. It then called `recover('p', 'beta', 2)` and admitted a fresh worker. This run used in-process WebAssembly workers and the five-letter guest from `os/courier/test/recovery.test.ts`.
+
+![The console advances on requests 1, 2, 3, 4 and 5. The repeated 3, 3 and 4 leave it unchanged.](_assets/ctk-os-003-courier-commits.png)
+
+*Figure 6a. Console contents after each request attempt.* The horizontal spacing represents order. Each open circle marks a request that retrieved an answer from the home without printing another character.
+
+```text
+worker    gen   asked    replayThrough   home.n   console
+alpha/a    1      1            0            1     A
+alpha/a    1      2            0            2     AB
+alpha/a    1      3            0            3     ABC
+beta/b     2      3            3            3     ABC
+beta/b     2      4            3            4     ABCD    reply lost
+beta/b2    3      3            4            4     ABCD
+beta/b2    3      4            4            4     ABCD
+beta/b2    3      5            4            5     ABCDE
+```
+
+The 177-byte image awaited request 3. Immediately after the loss, `history('p')` contained the answers to 3 and 4. Offline inspection applied both and predicted `os.putc(69)` as request 5. The last row confirms the prediction. The same separation between asking and committing lets [[PROJECT REPORT - CTK-OS-005 - Where a fork stops matching the recording in Glass|Glass]] replay a recorded program without a live console.
 
 ### A trap and a lost reply mean different things
 

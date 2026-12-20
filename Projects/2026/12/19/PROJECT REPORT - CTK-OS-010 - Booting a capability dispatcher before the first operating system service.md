@@ -6,6 +6,7 @@ aliases:
 type: project-report
 created: 2026-12-19
 date: 2026-12-19
+updated: 2026-12-20
 project: compiler-toolkit
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit-wt/ctk-os-research
 ticket: CTK-OS-010
@@ -82,6 +83,26 @@ SEED PASS
 The first turn fills an empty channel. The second copies 42 into B's record and clears the occupancy flag. The word in the channel remains 42. Occupancy determines whether a new receive is possible. A's attempt to receive takes place before revocation, so its refusal is evidence about the operation check. B then uses its second entry to increment the generation from zero to one.
 
 When A tries to send 99, the channel is empty and the grant permits sending. The generation difference alone invalidates this call. The last instruction uses slot two in a table with just two entries. The final check compares all six outcomes, the number of executed instructions, the received word, occupancy, generation and retained channel value. Testing the retained word distinguishes rejection before mutation from a write followed by clearing the occupancy flag.
+
+### Separate occupancy from the stored word
+
+A serial line that says `stale` reports the decision. To see what happened to the channel, I booted a second build with diagnostic prints after each `invoke` in `os/seed/kernel.c`. The build used a temporary copy of the kernel and the same QEMU target. It printed `channel.generation`, `channel.full`, `channel.value` and `tasks[1].received` after each instruction.
+
+![A sends 42 through its slot 0 and B receives through its own slot 0. B uses slot 1 to advance the generation, invalidating A’s send entry.](_assets/ctk-os-010-seed-channel.png)
+
+*The numbers on the arrows identify dispatch turns.* The diagram follows the transfer and revocation. The two additional probes at turns 3 and 6 appear in the full trace.
+
+```text
+turn   task and operation    outcome       generation   full   value   B.received
+ 1     A send 42             ok                0         1       42         0
+ 2     B receive             ok                0         0       42        42
+ 3     A receive             wrong-right       0         0       42        42
+ 4     B revoke              ok                1         0       42        42
+ 5     A send 99             stale             1         0       42        42
+ 6     B send 11             no-slot           1         0       42        42
+```
+
+Compare turns 1 and 2. Delivery changes occupancy and the receiving task’s register while leaving the storage word intact. Compare turns 4 and 5. The stale send changes none of the four observed fields. Testing only `full` would have missed an implementation that wrote 99 and then cleared the flag.
 
 ## How much machinery did this require?
 
