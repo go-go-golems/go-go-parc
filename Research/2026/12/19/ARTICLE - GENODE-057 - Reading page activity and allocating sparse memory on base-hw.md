@@ -96,6 +96,8 @@ There is a clue in the permissions. The Genode branch of `page_allocator_interna
 
 The normal core and client omit the diagnostic with a build-time guard. The instrumented window starts with periodic observation disabled. F7 requests a detailed read, F8 reads and clears, F9 toggles summaries, and F10 changes the period between four and sixteen 250 ms pulses. The replay flag is a separate build option. The pager works with the standard kernel.
 
+A separate keyboard test booted the dormant client again. QEMU delivered F7, F8, F10 and F9 to Desktop Notes. The client logged a read, a reset, a new cadence of sixteen pulses and one periodic reset. A second F9 turned the periodic mode off. The following ordinary keyboard and pointer events changed the expected screen regions. This test used the original core with 1,789 calls per sweep. Its measurements are separate from the comparison below.
+
 The first implementation returned after each empty directory entry. This behavior was expensive because most of the address space was empty. It issued 1,789 RPCs for each window. The revised walk stops at the next valid entry or at the end of the current directory, whichever comes first. It still returns one leaf table per populated span. The same Relay client required 181 calls.
 
 | Observation | Initial core | Coalesced holes |
