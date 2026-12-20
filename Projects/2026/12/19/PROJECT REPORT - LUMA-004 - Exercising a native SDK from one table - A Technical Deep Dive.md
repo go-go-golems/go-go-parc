@@ -334,7 +334,7 @@ Real glasses need write access to two USB devices, `35ca:1104` for tracking and 
 | `ui/lab.tsx`, `ui/stage.ts`, `ui/twin.ts` | The laptop page and its scene |
 | `ui/view.ts` | The page shown in the glasses |
 
-The next stage is hand tracking. A detector will run in the browser on the pictures described in section 6 and return 21 points for each hand, which will first be drawn over the camera view. The points are positions in an image. Placing a fingertip in the room additionally requires the camera's lens parameters, its position relative to the tracked head, and a measurement of distance. Those are separate experiments, and the missing color timestamp will affect all of them.
+The next stage is hand tracking. A detector will run on the pictures described in section 6, in a separate local process, and return 21 points for each hand, which will first be drawn over the camera view. The points are positions in an image. Placing a fingertip in the room additionally requires the camera's lens parameters, its position relative to the tracked head, and a measurement of distance. Those are separate experiments, and the missing color timestamp will affect all of them.
 
 ## Working rules
 
