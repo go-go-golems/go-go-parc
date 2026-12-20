@@ -8,7 +8,7 @@ project: luma-linux
 repo: /home/manuel/code/wesen/2026-12-17--luma-linux
 branch: main
 tickets: [LUMA-004, LUMA-001]
-tags: [project, viture, linux, ctypes, usb, testing, websocket, threejs]
+tags: [project, viture, linux, ctypes, usb, testing, websocket, threejs, hand-tracking, mediapipe]
 status: active
 ---
 
@@ -25,6 +25,7 @@ This report explains how that program, called Sensor Lab, is built. Its purpose 
 > - Setting brightness or volume stops head tracking for about 105 ms. Setting a manual camera exposure stops it for about 240 ms.
 > - A display mode change involves two parties. The glasses change what they accept, and the desktop must then change what it sends. Until both have happened, the library keeps reporting the old mode.
 > - The color camera and six-degree tracking run at the same time over one USB 2 hub, with no lost camera frames and no failed pose reads in an 18-second test.
+> - A hand detector runs on the camera pictures in its own local process and returns 21 points per hand. It has been tested on a sample photograph, and not yet on hands seen by the real camera.
 
 ## 1. What has to be exercised
 
@@ -275,7 +276,81 @@ The camera opens only when someone presses a button. The server closes it about 
 
 The color camera's timestamp field was 0 in the first and last frames examined, although the header describes it as nanoseconds. The motion sensor's timestamps, by contrast, use the computer's monotonic clock and were within 0.1 ms of the time the callback ran. Relating a color picture to a head position must currently rely on the picture's arrival time, which includes an unknown transfer delay.
 
-## 7. A substitute library that tests the real path
+## 7. Finding hands in the pictures
+
+### What the detector returns
+
+Hand detection uses MediaPipe Hand Landmarker, a pretrained model published by Google. The model file is 7.8 MB and contains two networks. The first finds the regions of a picture that contain hands. The second places 21 points on each hand: one at the wrist and four along each finger, ending at the fingertip. In video mode, the detector uses the points from one picture to choose where to look in the next, and repeats the full search when it loses a hand.
+
+Each hand is described in two coordinate systems. *Image points* are fractions of the picture's width and height, and they are what the page draws. *World points* are in metres, with their origin at the center of the hand. The second set is an estimate made from a single picture. It describes the shape of a hand and does not say how far the hand is from the camera.
+
+### Choosing where the detector runs
+
+The same model is available as a WebAssembly package for browsers and as a native Python package. The browser version was built first, because it adds one dependency to a page that already receives the pictures. It was too slow on this laptop, so both were timed on the same 30 pictures, with two hands present and other programs keeping all eight processor threads busy.
+
+| Detector, two hands | Picture width | Median (ms) | 90th percentile (ms) |
+|---|---:|---:|---:|
+| Browser, processor | 960 | 258 | 317 |
+| Browser, processor | 640 | 271 | 334 |
+| Browser, graphics chip | 960 | 107 | 215 |
+| Browser, graphics chip | 640 | 100 | 133 |
+| Native, processor | 960 | 64 | 108 |
+
+For one hand, the native version took 32 ms at the median. Reducing the picture's width had little effect in the browser, which suggests that resizing the input was not the main cost. The two packages have different version numbers, 1.4.0 and 1.5.0, and the machine's load varied between runs, so the table supports the choice between them and not a precise ratio.
+
+The native version has a cost of its own. Its Python environment occupies 566 MB, because the package requires OpenCV, NumPy and Matplotlib. It is therefore an optional installation, performed by `setup-hands.sh`, which also compares the model file with a known SHA-256 checksum.
+
+### A local model that contacted a server
+
+Running a model locally does not establish that the program around it is silent. MediaPipe installs `certifi`, a list of certificate authorities used for secure internet connections, which a detector that reads a local file does not need. The native library contains the address `https://play.googleapis.com/log` and message types named `SolutionSessionStart` and `SolutionInvocationReport`.
+
+A system call trace of 15 seconds of detection on the sample photograph confirmed the connection. The process opened an encrypted connection to a Google address and sent about 2 KB, including the connection setup. That is too small to contain a camera picture, and the message names indicate a usage report. The content was encrypted and has not been read. No option to disable the report was found in the Python interface.
+
+The detector now removes its own access to the network before it loads any library:
+
+~~~python
+os.unshare(os.CLONE_NEWUSER | os.CLONE_NEWNET)
+~~~
+
+This Linux call moves the process into a new network namespace that contains no usable interface. A second trace recorded the same connection attempts, all refused with "Network is unreachable", and the detector still found both hands in every picture. If the system does not permit the call, the detector does not start. One exchange remains possible: the library can still ask the operating system's resolver for the address of Google's server. A test verifies that a process which has made this call cannot connect even to a server on the same computer.
+
+This treatment matches the one given to VITURE's two usage reporting functions in section 1. No camera picture from the real glasses had been given to the detector before the change.
+
+### Keeping a skeleton with its picture
+
+The detector needs tens of milliseconds per picture, and the camera delivers a new one every 33. If the page drew each picture immediately and added the points when they arrived, the points would describe an earlier picture. On a moving hand, the skeleton would appear beside the fingers.
+
+~~~mermaid
+flowchart LR
+    W["Worker process"] -->|"newest JPEG"| S["Server"]
+    S -->|"number, JPEG"| H["Detector process"]
+    H -->|"number, hands"| S
+    S -->|"number, hands, JPEG in one message"| P["Page"]
+    style H fill:#3b2a63,color:#fff
+~~~
+
+*Figure 5. While hands are being found, a picture is sent to the page only after its own points are known.*
+
+The server holds each picture until the detector has answered, then sends the picture and its points as one message. The page cannot combine a picture with the wrong points, because it never receives them separately. This choice delays the view by the detection time and limits its rate to the detector's rate. In single one-second samples, the page showed about 20 pictures a second while finding one hand and 14 while finding two. Pictures that arrive while the detector is busy replace one another, as described in section 6.
+
+The detector is a separate process for the same reason as the vendor library: its failure must not end anything else. If it stops, the page reports this and the camera view continues without points. A test supplies a small program that answers six pictures and then exits. It checks that every answer carries the number of the picture it arrived with, and that the failure is reported.
+
+Two details of the native package required care. It writes messages to standard output, which the process also uses for its answers, so the program keeps a private copy of that output and redirects the original to standard error. The package also requires strictly increasing timestamps, so each one is at least a millisecond later than the previous one.
+
+### From points to a pinch
+
+A pinch is the first gesture derived from the points. The program measures the distance between the thumb tip and the index fingertip in world points. A single limit would cause rapid changes when the distance stays near it, because the estimate varies from picture to picture. Two limits avoid this: a pinch begins below 1.8 cm and ends above 3 cm.
+
+~~~python
+gap = gaps.get(side)
+self.held[side] = gap is not None and gap < (OPEN_CM if self.held[side] else CLOSE_CM)
+~~~
+
+A hand that leaves the picture has no distance, so its pinch ends.
+
+The first limits were 2.5 and 4 cm, and they were wrong. In the sample photograph, the right hand is open and foreshortened. Four readings of its estimated distance lay between 2.8 and 3.9 cm, and at least one estimate between those readings fell below 2.5 cm, because the page reported a pinch that was not there. The error did not recur in the later readings with the narrower limits, all on the same photograph. They are a starting value until they have been tested on deliberate pinches in front of the real camera.
+
+## 8. A substitute library that tests the real path
 
 Tests for a hardware program often replace the native library with a Python object. Such a test cannot detect a wrong C type, because no C function is called. Sensor Lab uses a substitute written in C, `bench/fake_glasses.c`, which compiles to a shared library with the same exported names. The worker loads it through the same bindings as the vendor's library.
 
@@ -288,37 +363,39 @@ FAKE_CRASH=xr_device_provider_get_thread_id ./lab.sh --fake
 FAKE_HANG=xr_device_provider_set_duty_cycle ./lab.sh --fake
 ~~~
 
-There are 12 tests of the worker and server, and one script that drives both pages in Chrome. The substitute has an important limit. It encodes what has already been observed or read, so it cannot reveal a new property of the device. The display mode problem in section 5 passed every test, because the substitute's readback changed immediately.
+There are 15 tests of the worker, the server and the hand detector's process, and one script that drives both pages in Chrome. The substitute has an important limit. It encodes what has already been observed or read, so it cannot reveal a new property of the device. The display mode problem in section 5 passed every test, because the substitute's readback changed immediately.
 
-## 8. Evidence that only the wearer can provide
+## 9. Evidence that only the wearer can provide
 
 A return value of 0 from `set_film_mode` means that the library accepted a request to darken the lenses. A matching readback means that the glasses report the new state. Neither shows that the lenses darkened. No sensor available to the program can observe that, so the page asks the wearer a question and stores the answer beside the function's other results.
 
 ![The laptop page with the brightness control, a model of the glasses and a list of calls.](_assets/luma-004-bench.jpg)
 
-*Figure 5. The laptop page with fake glasses. The result beside the slider separates the readback, the duration of the call and the interruption to tracking. The question below it records what the wearer saw.*
+*Figure 6. The laptop page with fake glasses. The result beside the slider separates the readback, the duration of the call and the interruption to tracking. The question below it records what the wearer saw.*
 
 The three-dimensional scene displays measured values. The model follows the reported head position. Its lens brightness, lens darkness and the number of arcs at its sides represent brightness, tint and volume, and the lenses take two different colors in stereo modes. The hills on the horizon are drawn from motion sensor samples, with acceleration on the left and rotation rate on the right. The sun is fully raised only while the library reports stable tracking.
 
 Two further findings came from observation and not from the tests. The wearer changed the tint with a button on the glasses, and the page continued to show the old value. The library had reported the change through its state callback, and the server had ignored it because the units were uncertain. The callback reports a level and the getter reports a fraction, so the server now converts between them. The second finding concerned type. The page's serif typeface has very thin strokes, and in a capture of the glasses view "3840" was readable only as "38 10". Text in the glasses now uses a typeface with strokes of even weight.
 
-## 9. What remains uncertain
+## 10. What remains uncertain
 
 - **Camera use during movement.** Tracking and the color camera have run together for 18 seconds with a nearly still head. A longer recording with deliberate movement would settle the question left by the first run.
 - **Functions for other models.** Four of the 21 were called on the Ultra, and all four returned −4, "not supported". The other 17 have only been called on the substitute.
+- **Hands seen by the real camera.** The detector found both hands in a sample photograph moved across the frame. Its accuracy on the wearer's own hands, at arm's length, in motion and in ordinary room light, is unknown. The pinch limits and the left and right labels need the same check.
 - **The mechanism of the pauses.** The measurements show that pose reads do not complete during certain calls. They do not show whether the library, the USB protocol or the firmware imposes the order.
 - **Picture rate on the page.** The camera delivers 30 pictures a second. In tests on a heavily loaded machine, the page displayed 10 to 15. Replacing `createImageBitmap` with Chrome's `ImageDecoder` reduced the median decoding time from 30 to 13 ms. The wearer judged the real picture smooth enough to continue, but its rate was not recorded.
-- **Processor use.** The worker, which includes the vendor's tracking code, used about one and a half to two processor cores in two samples. Hand detection will compete for the remainder.
+- **Processor use.** The worker, which includes the vendor's tracking code, used about one and a half to two processor cores in two samples. The hand detector competes with it. The effect of detection on tracking has not been measured on the real glasses.
 
-## 10. Running and extending it
+## 11. Running and extending it
 
-The program lives in `sensor-lab/` in the project repository. At the time of writing that directory has not been committed.
+The program lives in `sensor-lab/` in the project repository. This report describes commit `1d226fa`.
 
 ~~~sh
 cd /home/manuel/code/wesen/2026-12-17--luma-linux/sensor-lab
 ./lab.sh --fake      # no hardware
 ./lab.sh             # real glasses
 ./glasses.sh         # the page inside the glasses, from a second terminal
+./setup-hands.sh     # once, to install the hand detector
 pnpm test
 ~~~
 
@@ -329,12 +406,14 @@ Real glasses need write access to two USB devices, `35ca:1104` for tracking and 
 | `bench/sdk_table.py` | One entry per library function |
 | `bench/worker.py` | Bindings, pose loop, callbacks, camera copies |
 | `bench/server.py` | Supervision, validation, display changes, the record |
+| `bench/hands.py` | The hand detector's process and the pinch rule |
 | `bench/fake_glasses.c` | The substitute library |
 | `bench/test_bench.py`, `smoke.mjs` | Tests of the processes and of both pages |
 | `ui/lab.tsx`, `ui/stage.ts`, `ui/twin.ts` | The laptop page and its scene |
+| `ui/camera.worker.ts` | Decoding pictures and drawing hands over them |
 | `ui/view.ts` | The page shown in the glasses |
 
-The next stage is hand tracking. A detector will run on the pictures described in section 6, in a separate local process, and return 21 points for each hand, which will first be drawn over the camera view. The points are positions in an image. Placing a fingertip in the room additionally requires the camera's lens parameters, its position relative to the tracked head, and a measurement of distance. Those are separate experiments, and the missing color timestamp will affect all of them.
+The next step is to try the hand detector on the real camera and adjust the pinch limits. After that, hands can be placed in the room. The points drawn today are positions in an image. Placing a fingertip in the room additionally requires the camera's lens parameters, its position relative to the tracked head, and a measurement of distance. Those are separate experiments, and the missing color timestamp will affect all of them.
 
 ## Working rules
 
@@ -342,6 +421,7 @@ The next stage is hand tracking. A detector will run on the pictures described i
 - When a measurement of a delay returns zero, check whether the delay can prevent the measurement from completing.
 - Treat a display mode change as finished only when the glasses offer the size, the desktop sends it and the readback agrees.
 - Add each newly measured behavior of the device to the substitute library, together with the test that depends on it.
+- Trace the system calls of a third-party library before stating that it works offline.
 
 ## Related notes
 
