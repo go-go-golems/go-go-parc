@@ -352,7 +352,7 @@ Brightness is given here as the mean of the three colour channels, from 0 to 255
 
 The plate and the marble agree well. The crumb is too dark, increasingly so towards the shaded side, probably in part because the new hollows cast shadows. The dome of syrup over the butter is also slightly too red. These differences were left in place when the experiment ended.
 
-A second scene, three griddle cakes seen from above, uses the same film solver. This version is unfinished and has only about a tenth of its intended samples:
+A second scene, three griddle cakes seen from above, uses the same film solver. It was rendered with 2,048 samples in about 77 minutes:
 
 ![](_assets/griddle-breakfast.jpg)
 
