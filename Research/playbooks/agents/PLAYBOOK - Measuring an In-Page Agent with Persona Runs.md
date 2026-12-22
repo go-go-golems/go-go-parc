@@ -21,7 +21,7 @@ source: "slop help agent-persona-testing (pkg/doc/topics/14-agent-persona-testin
 ---
 # Playbook: Measuring an In-Page Agent with Persona Runs
 
-This playbook explains how to measure an in-page agent with scenarios, checkers proved on a reference solution, a simulated person, a judge and a synthesis across rounds; which of the resulting numbers to trust; and how to turn findings into fixes. It generalizes slop's persona method ([[PROJECT REPORT - slop v3 - Persona-Based Testing of the Help - A Coding Agent, a Simulated Person, a Checker and a Judge - A Technical Deep Dive|help]], [[PROJECT REPORT - slop v3 - Persona Testing of the JavaScript APIs - Browsers, New Personas and the Fixes They Found - A Technical Deep Dive|JavaScript APIs]]) as it was used on Tap ([[PROJECT REPORT - SLOP3-052 - Tap - Live boards over a kernel event log, an agent that builds them, and persona runs that tuned it|the Tap report]]), with lessons from the [[PROJECT REPORT - jigcad - Measuring the Workbench Agent, an Evaluation Harness and a Promise Hint|jigcad evaluation harness]] and the [[PROJECT REPORT - hours-tracker Assistant - One eval() Tool over a QuickJS Sandbox, Shared Across Tabs|hours-tracker evaluations]]. What to change once the runs have found something is [[PLAYBOOK - Designing an In-Page Agent's run_js API]]. The text began as the slop help page `agent-persona-testing`; this is the maintained vault copy. On 2026-12-22 it gained the lessons from jig, a workbench for assembly instructions whose agent runs on Qwen4 ([[PROJECT REPORT - JIG-001 - Moving an in-page agent to slop and reading its first runs|JIG-001]] describes the app; the measurements are from its ticket JIG-002). The help page does not have them yet.
+This playbook explains how to measure an in-page agent with scenarios, checkers proved on a reference solution, a simulated person, a judge and a synthesis across rounds; which of the resulting numbers to trust; and how to turn findings into fixes. It generalizes slop's persona method ([[PROJECT REPORT - slop v3 - Persona-Based Testing of the Help - A Coding Agent, a Simulated Person, a Checker and a Judge - A Technical Deep Dive|help]], [[PROJECT REPORT - slop v3 - Persona Testing of the JavaScript APIs - Browsers, New Personas and the Fixes They Found - A Technical Deep Dive|JavaScript APIs]]) as it was used on Tap ([[PROJECT REPORT - SLOP3-052 - Tap - Live boards over a kernel event log, an agent that builds them, and persona runs that tuned it|the Tap report]]), with lessons from the [[PROJECT REPORT - jigcad - Measuring the Workbench Agent, an Evaluation Harness and a Promise Hint|jigcad evaluation harness]] and the [[PROJECT REPORT - hours-tracker Assistant - One eval() Tool over a QuickJS Sandbox, Shared Across Tabs|hours-tracker evaluations]]. What to change once the runs have found something is [[PLAYBOOK - Designing an In-Page Agent's run_js API]]. The text began as the slop help page `agent-persona-testing`; this is the maintained vault copy. On 2026-12-22 it gained the lessons from jig, a workbench for assembly instructions whose agent runs on Qwen4 ([[PROJECT REPORT - JIG-001 - Moving an in-page agent to slop and reading its first runs|JIG-001]] describes the app; the measurements are from its ticket JIG-002). The help page has them too, without the names of jig.
 
 > [!summary]
 > - Four roles keep each verdict independent: agent, person, checker, judge; code settles facts first.
@@ -96,13 +96,14 @@ the page's elements until the time limit, 563 seconds. All single-message runs
 of the same scenario had passed on that version.
 
 **Check that repeated runs differ before you count them.** jig's first baseline
-ran each request three times and gave three equal runs: the same calls, the
-same words. slop sends no temperature, and the model server then always gives the
-same answer, so three runs were one measurement written down three times. Ask
-the server one short question three times. If the answers are equal, give each
-scenario three **wordings** and let run *n* use wording *n*. Wordings are also
-what differs between real people. A deterministic model has one advantage: a
-failed run can be reproduced on the first try.
+ran each of eight requests three times. In seven of them all three runs were
+equal: the same calls, the same words. slop sends no temperature, and this model
+server then nearly always gives the same answer, so three runs were one
+measurement written down three times. Ask the server one short question three
+times. If the answers are equal, give each scenario three **wordings** and let
+run *n* use wording *n*. Wordings are also what differs between real people. A
+deterministic model has one advantage: a failed run can usually be reproduced on
+the first try.
 
 ## Scenarios and personas
 
