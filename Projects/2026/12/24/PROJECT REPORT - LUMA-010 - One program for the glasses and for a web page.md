@@ -28,7 +28,7 @@ The Long Waking is a walk through a drawn world, made for VITURE Luma Ultra glas
 > - On the integrated GPU of the development laptop it shows 60 pictures a second at 1440 × 900, with 50 to 60% sharpness, in Chrome. It also runs in Firefox.
 > - It has not been tried on other GPUs, on Windows or macOS, or in Safari. Phones are not supported.
 
-**Status.** Built, tested and committed on the branch `luma-010-web-page`. An automatic test plays the file from the disk. The tests for the glasses were run again after the change, and they pass. The file is not hosted publicly.
+**Status.** Built, tested and committed on the branch `luma-010-web-page`. An automatic test plays the file from the disk. The tests for the glasses were run again after the change, and they pass. It is online at https://wesen.github.io/2026-12-17--luma-linux/, and the same test passes there.
 
 ![](_assets/luma-010-two-ends.jpg)
 *The same place, drawn by the same program. The window shows a wider angle, since the player cannot turn the head to look around.*
@@ -210,7 +210,7 @@ Other programs were running during all of these measurements.
 
 ## 9. Open questions
 
-- Where should the file be hosted? GitHub Pages would serve it from the repository, which is already public.
+- The page online does not follow the code by itself. After a change, `worlds/pages.sh` has to be run. Should this happen automatically?
 - How does it run on other GPUs, on Windows and macOS, and in Safari?
 - Should there be controls for touch? A phone would also need a cheaper way of drawing.
 - Should a photo be downloadable? In the browser's database it is safe, but hard to share.
