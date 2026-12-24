@@ -1,0 +1,10 @@
+# operations per try of Newton's loop: laws and slopes by hand (PR #140), then derived with
+# two slopes per value (the prototype, CTK-CIRCUIT-002), with three (661a4ce), with still factors apart (7bde843)
+a transistor that clips in its own feedback	192	196	196	194
+a fuzz of two germanium transistors	208	215	215	211
+a pair with a mirror	363	378	378	370
+a field-effect transistor as a resistor	97	104	103	99
+a signal across all three, in both directions	308	335	331	318
+two field-effect stages	220	233	231	223
+two triodes in a row	259	290	285	271
+two pentodes in turn	207	227	221	207
