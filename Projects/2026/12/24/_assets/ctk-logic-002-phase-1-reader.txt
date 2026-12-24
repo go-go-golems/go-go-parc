@@ -1,0 +1,3 @@
+the name has 4 characters; writeq gives 'a""b'
+the app reads that text as 'a"b' with 3 characters
+the textbook answers X = 'a"b'

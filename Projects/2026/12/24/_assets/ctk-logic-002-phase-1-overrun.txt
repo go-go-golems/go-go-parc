@@ -1,0 +1,30 @@
+f(0, a) :- !.
+f(N, X) :- M is N - 1, f(M, Y), X = g(Y, N, N, N, N, N).
+ok(a, _) :- !.
+ok(g(Y, N, N, N, N, N), N) :- M is N - 1, ok(Y, M).
+error 16  noted 20  args 32  symbols 65536  heap 65536  env 1114112  choice 3211264  log 4259840  trail 4259840  end 5308416 
+
+N = 2500: yes, 20001 words of the heap in use
+N = 5000: yes, 40001 words of the heap in use
+N = 7500: yes, 60001 words of the heap in use
+N = 10000: yes, 80001 words of the heap in use
+N = 12500: yes, 100001 words of the heap in use
+N = 15000: yes, 120001 words of the heap in use
+N = 17500: yes, 140001 words of the heap in use
+N = 20000: yes, 160001 words of the heap in use
+N = 22500: yes, 180001 words of the heap in use
+N = 25000: yes, 200001 words of the heap in use
+N = 27500: yes, 220001 words of the heap in use
+N = 30000: yes, 240001 words of the heap in use
+N = 32500: unreachable
+N = 35000: table index is out of bounds
+N = 37500: memory access out of bounds
+N = 40000: no
+N = 42500: table index is out of bounds
+N = 45000: memory access out of bounds
+N = 47500: no
+N = 50000: table index is out of bounds
+N = 52500: memory access out of bounds
+N = 55000: no
+N = 57500: table index is out of bounds
+N = 60000: memory access out of bounds
