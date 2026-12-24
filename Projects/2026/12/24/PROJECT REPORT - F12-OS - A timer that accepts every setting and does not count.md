@@ -27,10 +27,10 @@ This report follows the search for the reason. It contains a suspect that was pl
 > - The first explanation blamed the laptop's firmware for reloading the timer. It predicted three observable events, and none of them happened.
 > - The count stood at 25 in all 76 printed readings over 75 seconds. In the simulator the same code counts down and resets the machine.
 > - Linux's own driver, started on the same laptop, found the same standstill. The fault is therefore not in our kernel.
-> - Intel's firmware package describes a setting that stops this timer to save power. It fits everything observed, but nobody has read the corresponding switch on this laptop yet.
+> - Intel's firmware package describes a setting that stops this timer to save power. It fits everything observed. A later run read the corresponding switch: it was off. The kernel turned it on, and the timer counted (section 12).
 > - The test program had reported the failed run as a success, because it never checked how the laptop came back.
 
-**Status.** The cause is a well-supported guess, not a finding. The kernel now reads the switch, turns the timer on if it is off, and reports whether the count moves. This passes in the simulator, which does not have the switch. It has not run on the laptop. All observations come from one laptop on one day.
+**Status.** Updated on the evening of the same day. The cause is found and the timer counts on the laptop. That the laptop resets when the count reaches zero has not been observed yet. Sections 1 to 11 were written before the answer was known, and only two remarks were added to them; section 12 has the result. All observations come from one laptop on one day.
 
 ## 1. Why a kernel needs something outside itself
 
@@ -249,8 +249,8 @@ This is the check that was missing from the beginning. It costs one read for eac
 
 ## 11. Limits and open questions
 
-- The cause is not confirmed. If the switch turns out to be clear, the explanation of section 8 is wrong too, and the standstill is open again.
-- Switching the ACPI timer on may not start the TCO timer. The sources say that turning the setting off stops both. They do not describe the way back.
+- (Answered in section 12.) The cause is not confirmed. If the switch turns out to be clear, the explanation of section 8 is wrong too, and the standstill is open again.
+- (Answered in section 12.) Switching the ACPI timer on may not start the TCO timer. The sources say that turning the setting off stops both. They do not describe the way back.
 - One laptop with one version of its firmware was examined. Another version may behave differently.
 - If the timer cannot be started, the processor offers another way. A performance counter can raise an interrupt that a kernel cannot switch off, and its handler could save the log and reset the machine. This helps only as long as the interrupt handling itself is intact.
 
@@ -265,6 +265,29 @@ This is the check that was missing from the beginning. It costs one read for eac
 7. Use documents to find candidates, and the machine to decide between them.
 8. Attach a small question to work that takes place anyway, instead of giving it its own experiment.
 
+## 12. The answer, a few hours later
+
+The next run on the laptop had another purpose: the kernel was to read the battery and the temperatures. The question about the timer came along, as section 9 had planned. The log contains two lines about it, one from the start and one from the end:
+
+```
+tco: ACPI_TMR_CTL 00000002, now 00000000: the timer was off; switched on
+tco: the lowest count before a pet was 47 of 50: the timer counts
+```
+
+Bit 1 of the register was set, so the timer had been switched off. The kernel cleared the bit, and the register read back as zero. This time the evidence is not the register. Between two reloads the count fell from 50 to 47, which is 1.8 seconds at 0.6 seconds a step.
+
+The run settles three of the questions in section 11:
+
+- The switch exists at the expected address on this laptop, although the manual describes the desktop chipset.
+- It stops the TCO timer together with the ACPI timer, as Intel's firmware package says and the manual does not.
+- Clearing it starts the TCO timer again, which none of the documents had promised.
+
+One doubt was examined. Linux's driver for the timer had been loaded in the session before. It cannot have left the timer running, because the kernel found the switch in the "off" position. A reset clears this bit, so something set it again during the start. The only program that runs before the kernel, apart from the kit's own loader, is the firmware.
+
+What remains is the last step of the chain. The kernel stopped the timer in an orderly way at the end of the run. Nobody has seen the count reach zero on the laptop, and by working rule 2 the reset is therefore still an assumption. It takes one more run that hangs on purpose.
+
+The order of events is worth keeping. Two experiments had narrowed the question without answering it, a sentence in a header file named a mechanism, and a few lines of code in an unrelated run confirmed it.
+
 ## Sources
 
 In the repository, `/home/manuel/code/wesen/2026-12-24--f12-os`:
@@ -275,6 +298,7 @@ In the repository, `/home/manuel/code/wesen/2026-12-24--f12-os`:
 | `book/kern/devloop/host/devloop.py` | One complete run, and the check of how the laptop came back |
 | `notes/hw-runs/2026-12-24-cycle23-*.txt` | The deliberate hang |
 | `notes/hw-runs/2026-12-24-cycle24-*.txt` | The 75 seconds of reading |
+| `notes/hw-runs/2026-12-24-cycle25-*.txt` | The run in which the timer counted |
 | `notes/hw-runs/2026-12-24-linux-itco-wdt.txt` | Linux's driver on the same timer |
 | `ttmp/2026/12/24/F12-USB-HUB…/sources/03-tco-timer.md` | The argument of section 8, with line numbers |
 | `ttmp/2026/12/24/F12-USB-HUB…/reference/01-diary.md` | The detailed diary, steps 9 to 13 |
@@ -288,4 +312,4 @@ Documents:
 
 With this report: the readings in [watchdog-count-simulator.txt](_assets/watchdog-count-simulator.txt) and [watchdog-count-laptop.txt](_assets/watchdog-count-laptop.txt), and [watchdog-figures.py](_assets/watchdog-figures.py), which draws the figure.
 
-Related: [[PROJECT REPORT - F12-OS - What a USB controller must be told about a device behind a hub]], about the network connection that carried these logs, and [[PROJECT REPORT - F12-OS - Asking a question on a line of code that will move]], about the program in which the code and its diary can be read.
+Related: [[PROJECT REPORT - F12-OS - What a USB controller must be told about a device behind a hub]], about the network connection that carried these logs, and [[PROJECT REPORT - F12-OS - Asking a question on a line of code that will move]], about the program in which the code and its diary can be read. The run of section 12 is the subject of [[PROJECT REPORT - F12-OS - What a laptop's second computer answers and what it waits for]].
