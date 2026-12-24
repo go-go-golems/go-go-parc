@@ -1,0 +1,101 @@
+service(app). service(web). service(log). service(http). service(old).
+calls(app, web, 1). calls(app, log, 3). calls(web, http, 9). calls(log, http, 2).
+start(app, 0).
+time(X, min(T))     :- start(X, T).
+time(Y, min(T + D)) :- time(X, T), calls(X, Y, D).
+used(X)             :- time(X, T).
+unused(X)           :- service(X), not used(X).
+
+=== Datalog, finished
+version 0: the facts of the program
+  proposed: time(app, 0) from -
+  proposed: time(log, 3) from row 0
+  proposed: time(web, 1) from row 0
+  proposed: time(http, 10) from row 2
+  proposed: time(http, 5) from row 1
+  time: base 0, end 4, valid 4
+    row 0: app 0    made from -     
+    row 1: log 3    made from row 0 
+    row 2: web 1    made from row 0 
+    row 3: http 5   made from row 1 
+  unused: base 0, end 1, valid 1
+    row 0: old     
+version 1: calls(app, http, 4)
+  proposed: time(http, 4) from -
+  time: base 0, end 5, valid 4
+    row 0: app 0    made from -     
+    row 1: log 3    made from row 0 
+    row 2: web 1    made from row 0 
+    row 3: http 5   made from row 1  replaced by row 4
+    row 4: http 4   made from -     
+  unused: base 0, end 1, valid 1
+    row 0: old     
+version 2: calls(http, old, 1)
+  proposed: time(old, 5) from -
+  time: base 0, end 6, valid 5
+    row 0: app 0    made from -     
+    row 1: log 3    made from row 0 
+    row 2: web 1    made from row 0 
+    row 3: http 5   made from row 1  replaced by row 4
+    row 4: http 4   made from -     
+    row 5: old 5    made from -     
+  unused: base 1, end 1, valid 0
+    row 0: old     
+
+=== Datalog, finished: snapshots of the three versions, read after the last batch
+  version 0: time app 0, log 3, web 1, http 5 | unused old
+  version 1: time app 0, log 3, web 1, http 4 | unused old
+  version 2: time app 0, log 3, web 1, http 4, old 5 | unused -
+  last batch: time +(old 5) -(), unused +() -(old)
+
+=== Datalog, before 9279e87
+version 0: the facts of the program
+  proposed: time(app, 0) from -
+  proposed: time(log, 3) from row 0
+  proposed: time(web, 1) from row 0
+  proposed: time(http, 10) from row 2
+  proposed: time(http, 5) from row 1
+  time: base 0, end 4, valid 4
+    row 0: app 0    made from -     
+    row 1: log 3    made from row 0 
+    row 2: web 1    made from row 0 
+    row 3: http 5   made from row 2 
+  unused: base 0, end 1, valid 1
+    row 0: old     
+
+calls(app, web).  calls(app, log).  calls(web, http).  calls(log, http).
+calls(http, _) :- throw(unknown(http)).
+uses(X, Y) :- calls(X, Y).
+uses(X, Z) :- calls(X, Y), uses(Y, Z).
+
+=== Prolog, finished
+?- findall(S, catch(uses(app, S), unknown(P), S = failed(P)), L).
+   L = [web,log,http,failed(http)]
+?- catch(findall(S, uses(app, S), L), unknown(P), L = failed(P)).
+   L = failed(http), P = http
+  $push  end of the side area  6 -> 8
+  $push  end of the side area  8 -> 10
+  $push  end of the side area 10 -> 12
+  $throw end of the side area 12 -> 16
+  $fetch end of the side area 16 -> 12
+  $push  end of the side area 12 -> 16
+  $fetch end of the side area 16 -> 2
+  heap in use at the entry of catch/3: 20 cells
+  heap in use at the entry of throw/1: 27 cells
+  heap in use at the entry of $catch/4 or 2 #0: 20 cells
+
+=== Prolog, before 8e57483
+?- findall(S, catch(uses(app, S), unknown(P), S = failed(P)), L).
+   L = [failed(http)]
+?- catch(findall(S, uses(app, S), L), unknown(P), L = failed(P)).
+   L = failed(http), P = http
+  $push  end of the side area  2 -> 4
+  $push  end of the side area  4 -> 6
+  $push  end of the side area  6 -> 8
+  $throw end of the side area  8 -> 12
+  $fetch end of the side area 12 -> 2
+  $push  end of the side area  2 -> 6
+  $fetch end of the side area  6 -> 0
+  heap in use at the entry of catch/3: 20 cells
+  heap in use at the entry of throw/1: 27 cells
+  heap in use at the entry of $catch/4 or 2 #0: 20 cells
