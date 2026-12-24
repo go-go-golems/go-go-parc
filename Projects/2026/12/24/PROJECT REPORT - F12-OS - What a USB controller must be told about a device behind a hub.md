@@ -25,11 +25,13 @@ This report explains what it took to search behind the hub. Finding a device the
 > [!summary]
 > - A device behind hubs is described to the controller by a root port, a *route string* with one hexadecimal digit for each hub, and, for slow devices, the hub that translates between speeds.
 > - The hub itself must also be declared: the controller does not learn from a device's descriptors that it is a hub.
-> - The simulator accepted almost everything. Of 26 mistakes put into the driver on purpose, a full simulator run noticed 3.
-> - A test that runs the same driver against a strict model of a controller noticed all 26. It also found a real fault: a flag left over from one attempt was taken for the success of the next.
+> - The simulator accepted almost everything. Of 34 mistakes put into the driver on purpose, a full simulator run noticed 3.
+> - A test that runs the same driver against a strict model of a controller noticed all 34. It also found a real fault: a flag left over from one attempt was taken for the success of the next.
 > - On the laptop, the kernel found the adapter on its first try, but not where it was expected. The log then arrived out of order, and on the next run without its last line.
+> - A run that passed every check was followed by one that found no adapter. Its connection was still being set up, and the driver had read "not yet" as "nothing". The strict model had not caught this, because it did not know that state either.
+> - Only repeated runs showed the remaining faults. Of 14 runs, six passed every check. In three, the log had reached the receiving computer, which then discarded part of it.
 
-**Status.** The code works on the laptop. Two runs with hub support found the adapter and sent the log live. In each, one check failed, for a different reason each time (section 8). The first reason is corrected and confirmed on the laptop; the correction for the second has only run in the simulator. It is in a private repository; short excerpts are shown here. All measurements come from one laptop and one desktop computer, on one day.
+**Status.** The kernel has made 14 runs on the laptop, 13 of them with hub support, and six passed every check. Five different reasons made the others fail (sections 7 to 9). The corrections for the first three have been confirmed there: hubs, the order of the lines, and the last line. The corrections for the last two, a failed link and a full receive buffer, pass every test on the development computer and have not run on the laptop yet. The code is in a private repository; short excerpts are shown here. All measurements come from one laptop and one desktop computer, on one day.
 
 ## 1. A log that has to leave the machine
 
@@ -205,7 +207,7 @@ The fifth step surprises at first. The controller has just carried the descripto
 
 A device does not appear at the moment its port gets power. USB asks the host to wait until a connection has been stable for 100 ms. That is not enough for an adapter that first tries the SuperSpeed wires and appears on the old ones only when that fails, and I did not know how long this takes.
 
-The driver reads all ports every 25 ms and goes on when nothing has changed for 300 ms, or after two seconds in any case. It prints the time it took. An empty hub costs 300 ms, a late device has a chance, and the first run on real hardware shows whether the number was reasonable. On the laptop, the two halves of the hub settled in 311 and 310 ms. Nothing changed after the first look, so for this hub the wait was longer than necessary.
+The driver reads all ports every 25 ms and goes on when nothing has changed for 300 ms, or after two seconds in any case. It prints the time it took. An empty hub costs 300 ms, a late device has a chance, and the first run on real hardware shows whether the number was reasonable. On the laptop, the two halves of the hub settled in 311 and 310 ms. Nothing changed after the first look, and I concluded that the wait was longer than necessary for this hub. Section 9 shows that this conclusion was wrong, and that the rule itself had a gap.
 
 ### 4.3 Every wait has an end
 
@@ -223,14 +225,14 @@ Before trusting this result, I removed the step of section 4.1. The controller w
 
 There is a second limit. QEMU's hub runs at full speed. The laptop's hub runs at high speed on one side and at SuperSpeed on the other. No simulated run therefore uses the translator fields, reads the high-speed bit of a port, or takes the path for SuperSpeed hubs.
 
-One removed step is an example, not a measurement. For this report I made it one. Section 6 describes a list of 26 mistakes, each a plausible error in the driver. Each broken driver was built into a complete kernel and run in the simulator, with two hubs, a keyboard and the adapter. The run was then judged by the same checks as always.
+One removed step is an example, not a measurement. For this report I made it one. Section 6 describes a list of 34 mistakes, each a plausible error in the driver. Each broken driver was built into a complete kernel and run in the simulator, with two hubs, a keyboard and the adapter. The run was then judged by the same checks as always.
 
 | Judge | Mistakes noticed |
 |---|---:|
-| Complete run in the simulator | 3 of 26 |
-| Strict model, section 6 | 26 of 26 |
+| Complete run in the simulator | 3 of 34 |
+| Strict model, section 6 | 34 of 34 |
 
-The three were a route string shifted by one digit, a route string without the upper hubs, and the wrong root port. In all three, the adapter becomes unreachable. This is what the simulator can judge: whether the adapter was found, on the one path that the simulated machine contains. The other 23 mistakes concern hubs it does not have, fields it does not read, rules it does not enforce, and devices that fail, which its devices do not do.
+The three were a route string shifted by one digit, a route string without the upper hubs, and the wrong root port. In all three, the adapter becomes unreachable. This is what the simulator can judge: whether the adapter was found, on the one path that the simulated machine contains. The others concern hubs it does not have, fields it does not read, rules it does not enforce, and devices that fail, which its devices do not do.
 
 This is no fault of QEMU, which is made to run correct software and not to examine it. But it means that a passing run says less than it seems to.
 
@@ -272,7 +274,7 @@ What makes the model useful is what it refuses. When the driver asks to address 
 - The device at the end must have the stated speed. It must be waiting for an address, and its rest after the reset must be over.
 - If a high-speed hub translates for it, slot and port must name exactly that hub and that port.
 
-The test then compares the result with the tree: exactly the expected devices, in the expected order, with no slot left over, within a time limit. There are 20 such checks. One uses 2,000 random trees of up to eight devices. Another lets a hub fall silent after its first request, then after its second, and so on through the entire conversation. A device on another port must be found every time. All of it takes about five seconds.
+The test then compares the result with the tree: exactly the expected devices, in the expected order, with no slot left over, within a time limit. There are 25 such checks. One uses 2,000 random trees of up to eight devices. Another lets a hub fall silent after its first request, then after its second, and so on through the entire conversation. A device on another port must be found every time. All of it takes about five seconds.
 
 ### 6.3 Testing the test
 
@@ -288,7 +290,7 @@ Once the test itself worked, the driver passed all of its checks. That result is
 | No check for remaining room | The program crashes |
 | A failed device keeps its slot | One slot too many in use |
 
-These are 7 of the 26. The test noticed all of them.
+These are 7 of the 34. The test noticed all of them.
 
 ### 6.4 The fault that nobody had put there
 
@@ -306,7 +308,7 @@ The cause is a flag. When a port has finished its reset, the controller sets a b
                 port not enabled: skipped
 ```
 
-The flag does not say *which* reset has finished. The driver assumed that it was its own, which is true on a first attempt and only then. The same fault existed for the ports of hubs. The correction is to clear the flag before starting a reset. Two checks now cover it, and leaving out either correction is among the 26 mistakes.
+The flag does not say *which* reset has finished. The driver assumed that it was its own, which is true on a first attempt and only then. The same fault existed for the ports of hubs. The correction is to clear the flag before starting a reset. Two checks now cover it, and leaving out either correction is among the 34 mistakes.
 
 This fault would have been hard to find on the laptop. It would have appeared rarely, with a slow device, as a port that did not work for no visible reason. The laptop did show that such flags occur: when the driver first asked the real hub about the adapter's port, the "reset finished" flag was already set, although the driver had not reset anything. In that case it did no harm, because a SuperSpeed port that is already enabled needs no reset.
 
@@ -330,7 +332,7 @@ Controller 0, which had been empty the first time, now showed the hub on its por
 
 The run succeeded because the code for SuperSpeed hubs had been written although the prediction said that it would not be needed. That code had never run in the simulator, which has no such hub. Only the model had exercised it: the depth request, the different descriptor, the different meaning of the status bits, and the ports that need no reset. It worked on real hardware on its first run.
 
-Why did controller 0 see devices this time? The new kernel starts both controllers before it searches the first, so the connections had more time to come up. This agrees with the observation, but one run before and one after do not prove it. The experiment that would is to go back to the short wait and see the devices disappear, and it has not been done.
+Why did controller 0 see devices this time? The new kernel starts both controllers before it searches the first, so the connections had more time to come up. This agrees with the observation: the first run remains the only one in which the hub was missing. But it does not prove the reason. The experiment that would is to go back to the short wait and see the devices disappear, and it has not been done.
 
 ## 8. What the live log lost on the way
 
@@ -366,23 +368,133 @@ The comment is wrong. Printing a line puts a packet into a buffer and tells the 
 
 This code is older than the hub support. The run before had the same code and did not lose the line, which is what one expects when two things compete. The simulator has never lost it in any run of this work.
 
-The kernel now waits until the controller has reported every packet as sent, for at most 200 ms. It then gives the adapter another 50 ms, because "sent" here means that the adapter has the packet, not that it is on the cable. This is the most likely cause and not a proven one: a single packet can also be lost in the network. The correction passes in the simulator, but the simulator never showed the fault, so that says little. It needs further runs on the laptop.
+The kernel now waits until the controller has reported every packet as sent, for at most 200 ms. It then gives the adapter another 50 ms, because "sent" here means that the adapter has the packet, not that it is on the cable. This is the most likely cause and not a proven one: a single packet can also be lost in the network. The simulator never showed the fault, so its approval says little here. On the laptop, "end of run" arrived in all nine later runs in which the network came up.
 
-## 9. What went wrong on the way
+## 9. Not connected, or not connected yet
+
+A lost packet can be a matter of luck, so one good run would not have shown that the last line now arrives. I ran the kernel three times in a row. The first run passed every check, the first ever to do so on the laptop. The second found no adapter at all. The third passed again.
+
+Stopping after the first run would have been easy, and the work would have been declared finished with a fault in it.
+
+### 9.1 What the port had said
+
+The hub was found in the failed run too. The driver asked it about its four ports, as always, and printed the answers. Compare the same port in a good and in the failed run, together with a port that is really empty:
+
+| Port | Status | Connected (bit 0) | Link state (bits 5–8) |
+|---|---|---|---|
+| The adapter's, in a good run | `0203` | yes | 0, U0: working |
+| The adapter's, in the failed run | `02e0` | no | 7, Polling: being set up |
+| An empty one | `02a0` | no | 5, RxDetect: nobody there |
+
+On the old wires, a port is either connected or not. On the SuperSpeed wires, two ends first have to agree on how to talk to each other. This is called *training*, and until it is complete, the port does not count as connected. The hub reports the difference. In the failed run it said, in effect, that something was there and not ready. The driver looked at bit 0 only and printed "nothing connected".
+
+Linux has a rule for this case. When it starts a hub, `hub_activate()` in `drivers/usb/core/hub.c` allows extra time if a SuperSpeed port is in the state Polling, with a comment that the link will become usable by itself when the training is complete. I had taken my waiting times from that file and had missed the rule.
+
+### 9.2 Two decisions that missed it
+
+The driver has two provisions for slow devices, and this one passed through both.
+
+The first is the wait of section 4.2. It ends when the set of connected ports has not changed for 300 ms. A port that is training is not connected, before and after each look. The set was empty and stayed empty, so the driver found it perfectly settled. The rule measured the absence of change, but the question was whether a change was still coming.
+
+The second is the second look. It searched only the root ports, not hubs that had already been searched. The design guide gives the reason: slow devices behind a hub are covered by the wait. Each provision was right only if the other one worked.
+
+### 9.3 Why the strict model did not notice
+
+The model had a check with a late device, and the driver passed it. The device was 350 ms late, behind a high-speed hub, where a port really cannot say more than "connected" or "not". The model's SuperSpeed ports did not report their link state at all. I had not thought about training when I wrote the driver, and so I did not think about it when I wrote the model.
+
+This is the limit named in section 11, in a concrete case. The list of deliberate mistakes shows whether the test notices errors in what the driver does. It cannot show what both the driver and the test leave out. Only the hardware could.
+
+The laptop's failure then improved the model. Its ports now report their link state, and two new checks describe what happened: a link that trains for 900 ms, and devices that appear behind known hubs only at the second look. The old driver failed both. Only after that did I change the driver:
+
+```c
+/* a SuperSpeed port whose link is Polling has a device that is
+ * not there yet */
+if (h->speed >= 4 && (st >> 5 & 15) == 7) training = 1;
+...
+if (now != was || training) same = rdtsc();
+```
+
+A training port now keeps the wait going, for at most the two seconds that already limited it. The second look goes back to the hubs it knows. For this, each hub remembers which of its ports have been dealt with, so that no device is found twice. Three more mistakes joined the list, and the model noticed them.
+
+### 9.4 Eight more runs
+
+The new driver ran eight times in a row. All runs so far:
+
+| Run | Lines received | Missing | The adapter's port | Result |
+|---:|---:|---:|---|---|
+| 1 | 0 | all | no hub seen; no hub support yet | failed |
+| 2 | 296 | 0 | working | failed: order of the lines |
+| 3 | 294 | 1 | working | failed: the last line |
+| 4 | 296 | 0 | working | **passed** |
+| 5 | 0 | all | `02e0`, Polling | failed: no adapter |
+| 6 | 296 | 0 | working | **passed** |
+| 7 | 0 | all | `02c0`, Inactive | failed: no adapter |
+| 8 | 297 | 0 | working | **passed** |
+| 9 | 297 | 0 | working | **passed** |
+| 10 | 298 | 0 | working | **passed** |
+| 11 | 261 | 38 | working | failed: missing lines |
+| 12 | 298 | 0 | working | **passed** |
+| 13 | 283 | 15 | working | failed: missing lines |
+| 14 | 288 | 9 | working | failed: missing lines |
+
+Four of the eight failed, for two new reasons.
+
+### 9.5 A link that has given up
+
+In run 7 the driver did wait for the training link, for 1.4 seconds. But the training did not succeed. The port ended with the status `02c0`: link state 6, *Inactive*. This state does not end by itself. The host has to send a *warm reset*, which starts the training from the beginning. An ordinary reset is signalled over a working link, and there is none here.
+
+Linux decides this in a function whose name says what it does. This is the version of Linux 6.8, and the one of 7.3, which the laptop runs, is the same:
+
+```c
+static bool hub_port_warm_reset_required(struct usb_hub *hub, int port1,
+        u16 portstatus)
+{
+    ...
+    link_state = portstatus & USB_PORT_STAT_LINK_STATE;
+    return link_state == USB_SS_PORT_LS_SS_INACTIVE
+        || link_state == USB_SS_PORT_LS_COMP_MOD;
+}
+```
+
+Our driver now asks the same question about every port of a SuperSpeed hub while it waits. It sends up to three warm resets and allows two more seconds after each. The model learned the two states first: one check has a link that only a warm reset repairs, and another has a link that nothing repairs, next to a device that must still be found.
+
+Linux's own boot logs on the same laptop add something. In the last 14 boots that had this hub attached from the start, Linux found the hub at once in seven, and about half a second later in the other seven. The first run of our kernel had waited a tenth of a second and had seen no hub at all. This is the best explanation so far for that run, although no experiment has confirmed it.
+
+### 9.6 Lines lost after they had arrived
+
+In runs 11, 13 and 14 the adapter worked, and 38, 15 and 9 lines were missing. It would have been natural to look for the loss in the driver, the adapter or the cable. The place was the receiving computer.
+
+A program that receives UDP packets does not take them from the network itself. The operating system puts each packet into a buffer, and the program fetches it from there. If the buffer is full, the system discards the packet and tells nobody, except by increasing a counter, `RcvbufErrors` in `/proc/net/snmp`. I had read this counter between runs:
+
+| Interval | Increase of the counter, without my own tests | Lines missing |
+|---|---:|---:|
+| Over run 13 | 15 | 15 |
+| Over run 14 | 9 | 9 |
+
+For run 11 there is no reading from before the run. The counter covers all programs on that computer, so it cannot name the packets. But two exact agreements leave little doubt about where those lines were lost.
+
+The reason is the first burst. When the network comes up, the kernel sends the whole log so far, about 300 packets. The buffer has room for 222. This is enough as long as the receiver keeps fetching, and it did in most runs. If it pauses for a moment, the rest is lost. An experiment confirms it: with the receiver stopped during a burst of 300 lines, the old version loses 78 of them each time.
+
+Three changes now work together. The receiver asks for twice the buffer, which holds 444 packets, and loses none in the same experiment. It empties the buffer before it prints anything, and it reports what the system had to discard. The kernel pauses for 5 ms after every 32 lines of the burst.
+
+## 10. What went wrong on the way
 
 - **The first version of the test found no devices at all.** The model updated its ports when the driver looked at the clock, but the driver looks at the ports first. The fault was in the test, not in the driver.
 - **A test ran against the wrong version.** I was dividing the finished code into separate commits. A script that should have removed the later parts failed, and the check after it passed, because it examined the unchanged code. The error message was visible above the passing result.
 - **The test of the test could not compile.** All 24 broken drivers of its first version were reported as failures to build, because a header was missing. A script that counted every failure as "mistake noticed" would have reported success.
-- **An older test turned out to be broken.** A stand-in for the laptop, which tries the complete loop on one computer, refuses to start unless it runs as the administrator. This was already so before this work. With a small substitute for the command that checks this, the loop passes.
+- **A list of mistakes was judged by a test that was failing.** One new check of the model had a wrong expectation, so the test failed with the correct driver too. The script counted this as "34 of 34 mistakes noticed". It now runs the unchanged driver first, and stops if that does not pass.
+- **A first experiment did not reproduce the fault.** Sending 400 packets quickly to the old receiver lost none of them. Only when the receiver was stopped during the burst did the loss appear, and then every time.
+- **An older test turned out to be broken.** A stand-in for the laptop, which tries the complete loop on one computer, refused to start unless it ran as the administrator. This was already so before this work. The stand-in now also replaces the command that checks this, and the loop passes.
 
-## 10. Limits and open questions
+## 11. Limits and open questions
 
-- The model and the driver were written from the same understanding of the specifications. The model finds errors in the code, but not an error in that understanding.
+- The model and the driver were written from the same understanding of the specifications. The model finds errors in the code, but not an error in that understanding, and not an omission that both share. Section 9 describes one.
 - The high-speed path with a translator has never run on real hardware. The laptop's hub had only the SuperSpeed adapter behind it.
 - The kernel searches once or twice at its start. A device that is plugged in later is not noticed.
-- It is not known why the first run saw no devices on controller 0, where the packets change their order, whether the wait of section 8.2 cures the loss of the last line, or whether the adapter falls back to the old wires when it has to.
+- It is not known why the first run saw no devices on controller 0, where the packets change their order, or whether the adapter falls back to the old wires when it has to.
+- The warm reset and the larger buffer have not run on the laptop. The watchdog has never been needed there, so it is not known whether it works.
 
-### 10.1 Working rules
+### 11.1 Working rules
 
 1. Before trusting a passing run, remove a step that must matter, and see whether the run still passes.
 2. A flag that says "finished" does not say what has finished. Clear it before starting the thing it will report.
@@ -390,14 +502,18 @@ The kernel now waits until the controller has reported every packet as sent, for
 4. Distinguish a refusal from silence. They need different reactions and take different amounts of time.
 5. Write the prediction down before the experiment, and support the outcome you do not expect if it is cheap to do so.
 6. "Sent" often means "queued". Before stopping the hardware, wait for its report that the work is done.
+7. If data is missing, ask the receiving side first whether it dropped any. The system keeps a counter.
+8. "Nothing is there" and "nothing is there yet" are different answers. Find out whether the hardware distinguishes them before relying on a waiting time.
+9. Repeat a passing run on real hardware before believing it.
+10. When the real machine finds a fault that the test missed, teach the test first, see it fail, and then correct the code.
 
-### 10.2 An order for building it again
+### 11.2 An order for building it again
 
 1. Compute the place of a device from its parent, without touching hardware, and check it by hand for a tree of three levels.
 2. Give the addressing function its parent, and confirm that nothing changes for devices on root ports.
 3. Add the hub's requests, and run one hub in the simulator, then two.
 4. Write the strict model, and break the driver on purpose until every mistake is noticed.
-5. Only then use the real machine, with a log that shows the state of every port.
+5. Only then use the real machine, with a log that shows the state of every port, and more than once.
 
 ## Sources
 
@@ -405,16 +521,23 @@ In the repository, `/home/manuel/code/wesen/2026-12-24--f12-os`:
 
 | File | Contents |
 |---|---|
-| `book/kern/devloop/kernel/xhci18.c` | The driver: `place()`, `address()`, `hub()`, `xhci_enumerate()` |
+| `book/kern/devloop/kernel/xhci18.c` | The driver: `place()`, `address()`, `hub()`, `hub_scan()`, `hub_settle()`, `xhci_enumerate()` |
 | `book/kern/devloop/kernel/kmain.c` | Starting both controllers, and the second look |
-| `book/kern/devloop/host/hubtest.c` | The model and its 20 checks |
+| `book/kern/devloop/host/hubtest.c` | The model and its 25 checks |
 | `book/kern/devloop/host/logsink.py` | The receiver of the live log |
 | `ttmp/2026/12/24/F12-USB-HUB…/design-doc/` | The design guide, written before the implementation was finished |
 | `ttmp/2026/12/24/F12-USB-HUB…/reference/` | The detailed diary |
-| `ttmp/2026/12/24/F12-USB-HUB…/scripts/` | The simulator runs, the 26 mistakes, and both ways of judging them |
-| `notes/hw-runs/` | The logs of the runs on the laptop |
+| `ttmp/2026/12/24/F12-USB-HUB…/scripts/` | The simulator runs, the 34 mistakes, and both ways of judging them |
+| `ttmp/2026/12/24/F12-USB-HUB…/sources/` | The comparison with Linux, and the results of both ways of judging the mistakes |
+| `notes/hw-runs/` | The logs of the 14 runs on the laptop, Linux's boot times, and the experiment with the receiver |
 
-Specifications: *xHCI* 1.2, section 6.2.2 (slot context); *USB 2.0*, chapter 11 (hubs); *USB 3.2*, chapter 10 (SuperSpeed hubs). The field positions and request numbers were compared with Linux 6.8: `drivers/usb/host/xhci.h` and `include/uapi/linux/usb/ch11.h`.
+Specifications: *xHCI* 1.2, section 6.2.2 (slot context); *USB 2.0*, chapter 11 (hubs); *USB 3.2*, chapter 10 (SuperSpeed hubs). The field positions, request numbers and rules were compared with Linux 6.8:
+
+- [`hub_port_warm_reset_required()`](https://github.com/torvalds/linux/blob/e8f897f4afef0031fe618a8e94127a0934896aba/drivers/usb/core/hub.c#L2854-L2868), [`hub_activate()`](https://github.com/torvalds/linux/blob/e8f897f4afef0031fe618a8e94127a0934896aba/drivers/usb/core/hub.c#L1188-L1197) with the rule for links in training, and [the waiting times](https://github.com/torvalds/linux/blob/e8f897f4afef0031fe618a8e94127a0934896aba/drivers/usb/core/hub.c#L128-L130), in `drivers/usb/core/hub.c`;
+- [the slot context](https://github.com/torvalds/linux/blob/e8f897f4afef0031fe618a8e94127a0934896aba/drivers/usb/host/xhci.h#L609-L647), in `drivers/usb/host/xhci.h`;
+- [the link states](https://github.com/torvalds/linux/blob/e8f897f4afef0031fe618a8e94127a0934896aba/include/uapi/linux/usb/ch11.h#L156-L167), in `include/uapi/linux/usb/ch11.h`.
+
+The functions for waiting and for warm resets are unchanged in Linux 7.3, the version on the laptop. The changes that Ubuntu makes to Linux were not examined. `sources/01-linux.md` in the ticket lists every place and also what our driver does differently; a script beside it fetches the files and checks their hashes.
 
 With this report:
 
