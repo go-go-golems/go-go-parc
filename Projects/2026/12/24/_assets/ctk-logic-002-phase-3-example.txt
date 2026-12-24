@@ -1,0 +1,162 @@
+calls(app, log).  calls(app, web).  calls(log, db).  calls(web, db).  calls(db, web).
+uses(X, Y) :- calls(X, Y).
+uses(X, Z) :- uses(X, Y), calls(Y, Z).
+
+=== Datalog, finished
+at first             1:(app,log)  2:(app,web)  3:(log,db)  4:(web,db)  5:(db,web)  6:(app,db)  7:(log,web)  8:(web,web)  9:(db,db)
+- calls(app,web)     1:(app,log)  3:(log,db)  4:(web,db)  5:(db,web)  6:(app,db)  7:(log,web)  8:(web,web)  9:(db,db)  10:(app,web)
+                     {"matches":2,"searches":3,"searched":10,"out":1,"back":1}  added -  removed -
+- calls(log,db)      1:(app,log)  4:(web,db)  5:(db,web)  8:(web,web)  9:(db,db)
+                     {"matches":6,"searches":8,"searched":27,"out":4,"back":0}  added -  removed (log,db) (app,db) (log,web) (app,web)
+100 services, 200 calls, 40 of them removed one after the other: uses had 7149 rows and has 4581
+  rows taken out 5818, of them back at once 1331, back in any way 3250; rows read for that 63417; wrong rows after 0 of 40 batches, at most 0
+  series rows: 7149 7062 7062 7062 6976 6976 6975 6975 6896 6896 6896 6896 6660 6499 6038 5740 5740 5740 5665 5178 5178 5103 5030 5029 4952 4952 4952 4878 4878 4804 4804 4804 4804 4804 4803 4803 4795 4716 4716 4644 4581
+  series read: 0 2072 2181 2804 4654 5502 5620 8652 9550 10657 12051 15534 20014 22397 30359 32440 32983 36281 37964 45762 45799 46612 47730 48271 49088 49939 50730 52243 52928 53707 57849 58396 58409 59098 59117 59445 60057 61192 62279 62995 63417
+
+=== Datalog, any other match lets a row stay
+at first             1:(app,log)  2:(app,web)  3:(log,db)  4:(web,db)  5:(db,web)  6:(app,db)  7:(log,web)  8:(web,web)  9:(db,db)
+- calls(app,web)     1:(app,log)  2:(app,web)  3:(log,db)  4:(web,db)  5:(db,web)  6:(app,db)  7:(log,web)  8:(web,web)  9:(db,db)
+                     {"matches":1,"searches":1,"searched":4,"out":0,"back":0}  added -  removed -
+- calls(log,db)      1:(app,log)  2:(app,web)  3:(log,db)  4:(web,db)  5:(db,web)  6:(app,db)  7:(log,web)  8:(web,web)  9:(db,db)
+                     {"matches":2,"searches":2,"searched":7,"out":0,"back":0}  added -  removed -
+100 services, 200 calls, 40 of them removed one after the other: uses had 7149 rows and has 6346
+  rows taken out 803, of them back at once 0, back in any way 0; rows read for that 11629; wrong rows after 33 of 40 batches, at most 1789
+  series rows: 7149 7062 7062 7062 6976 6976 6975 6975 6975 6975 6975 6975 6975 6889 6889 6613 6613 6613 6527 6527 6527 6526 6526 6525 6521 6521 6521 6521 6521 6521 6521 6521 6521 6521 6521 6521 6521 6434 6434 6433 6346
+  series read: 0 1175 1179 1525 2177 2523 2539 2800 2804 3065 3325 3669 3931 4747 5009 6676 6680 6939 7599 7859 7866 7878 7888 7899 7936 8197 8459 8719 8979 8983 9242 9588 9595 9856 9863 10125 10386 10954 11299 11312 11629
+
+=== Datalog, no match lets a row stay
+at first             1:(app,log)  2:(app,web)  3:(log,db)  4:(web,db)  5:(db,web)  6:(app,db)  7:(log,web)  8:(web,web)  9:(db,db)
+- calls(app,web)     1:(app,log)  3:(log,db)  4:(web,db)  5:(db,web)  7:(log,web)  8:(web,web)  9:(db,db)  10:(app,db)  11:(app,web)
+                     {"matches":3,"searches":4,"searched":14,"out":2,"back":1}  added -  removed -
+- calls(log,db)      1:(app,log)  4:(web,db)  5:(db,web)  8:(web,web)  9:(db,db)
+                     {"matches":6,"searches":8,"searched":27,"out":4,"back":0}  added -  removed (log,db) (log,web) (app,db) (app,web)
+100 services, 200 calls, 40 of them removed one after the other: uses had 7149 rows and has 4581
+  rows taken out 25269, of them back at once 7151, back in any way 22701; rows read for that 240973; wrong rows after 0 of 40 batches, at most 0
+  series rows: 7149 7062 7062 7062 6976 6976 6975 6975 6896 6896 6896 6896 6660 6499 6038 5740 5740 5740 5665 5178 5178 5103 5030 5029 4952 4952 4952 4878 4878 4804 4804 4804 4804 4804 4803 4803 4795 4716 4716 4644 4581
+  series read: 0 5944 6107 9368 14616 20507 20750 39717 40615 53130 68247 80808 101768 106499 128008 132680 133276 147156 151960 175225 175262 176075 177331 177416 178233 183407 194375 202567 204765 205544 216499 217346 217359 223575 223594 223978 225822 226749 239655 240371 240973
+
+:- dynamic(calls/2).
+calls(app, log).  calls(app, web).  calls(log, db).  calls(web, db).  calls(db, web).
+
+=== Prolog, finished
+   calls(app,log)     born 0   died -
+   calls(app,web)     born 0   died 1
+   calls(log,db)      born 0   died -
+   calls(web,db)      born 0   died -
+   calls(db,web)      born 0   died -
+   free
+   call 0 began at 0; waiting for its end: calls(app,web)
+   behind the last answer: 4 clauses, 0 removed ones
+?- calls(app, S), retractall(calls(app, web)).
+   S = log ; S = web
+?- calls(app, S), retractall(calls(app, web)), assertz(calls(app, cache)).
+   S = log ; S = web
+   the same with a collection at every call: S = log ; S = web
+turn(1): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(10): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(100): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(200): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(300): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(400): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(500): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(600): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(700): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(800): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(900): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(1000): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+
+=== Prolog, every call counts as over
+   calls(app,log)     born 0   died -
+   free
+   calls(log,db)      born 0   died -
+   calls(web,db)      born 0   died -
+   calls(db,web)      born 0   died -
+   free
+   call 0 began at 0; waiting for its end: -
+   behind the last answer: 4 clauses, 0 removed ones
+?- calls(app, S), retractall(calls(app, web)).
+   S = log ; S = web
+?- calls(app, S), retractall(calls(app, web)), assertz(calls(app, cache)).
+   S = log ; S = cache
+   the same with a collection at every call: S = log ; stopped: out of bounds memory access
+turn(1): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(10): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(100): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(200): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(300): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(400): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(500): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(600): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(700): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(800): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(900): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+turn(1000): yes, in the store: {"clauses":5,"removed":0,"bytes":360}
+
+=== Prolog, no call counts as over
+   calls(app,log)     born 0   died -
+   calls(app,web)     born 0   died 1
+   calls(log,db)      born 0   died -
+   calls(web,db)      born 0   died -
+   calls(db,web)      born 0   died -
+   free
+   call 0 began at 0; waiting for its end: calls(app,web)
+   call 1 began at 0; waiting for its end: -
+   behind the last answer: 4 clauses, 1 removed ones
+?- calls(app, S), retractall(calls(app, web)).
+   S = log ; S = web
+?- calls(app, S), retractall(calls(app, web)), assertz(calls(app, cache)).
+   S = log ; S = web
+   the same with a collection at every call: S = log ; S = web
+turn(1): yes, in the store: {"clauses":5,"removed":1,"bytes":432}
+turn(10): yes, in the store: {"clauses":5,"removed":10,"bytes":1080}
+turn(100): yes, in the store: {"clauses":5,"removed":100,"bytes":7560}
+turn(200): yes, in the store: {"clauses":5,"removed":200,"bytes":14760}
+turn(300): yes, in the store: {"clauses":5,"removed":300,"bytes":21960}
+turn(400): yes, in the store: {"clauses":5,"removed":400,"bytes":29160}
+turn(500): yes, in the store: {"clauses":5,"removed":500,"bytes":36360}
+turn(600): yes, in the store: {"clauses":5,"removed":600,"bytes":43560}
+turn(700): yes, in the store: {"clauses":5,"removed":700,"bytes":50760}
+turn(800): yes, in the store: {"clauses":5,"removed":800,"bytes":57960}
+turn(900): yes, in the store: {"clauses":5,"removed":900,"bytes":65160}
+turn(1000): error error(resource_error(memory),_G4128792), in the store: {"clauses":4,"removed":904,"bytes":65384}
+
+=== Linker, finished
+?- calls(app, S).
+   S = log ; S = web
+   27 functions, 6870 bytes of WebAssembly
+?- atom_chars(P, [c, a, l, l, s]), call(P, app, S).
+   P = calls, S = log ; P = calls, S = web
+   654 functions, 170200 bytes of WebAssembly
+
+=== Linker, only what the text names is compiled
+?- calls(app, S).
+   S = log ; S = web
+   27 functions, 6870 bytes of WebAssembly
+?- atom_chars(P, [c, a, l, l, s]), call(P, app, S).
+   uncaught error: existence_error(procedure,calls/2)
+   91 functions, 19601 bytes of WebAssembly
+
+=== Linker, everything is always compiled
+?- calls(app, S).
+   S = log ; S = web
+   653 functions, 169684 bytes of WebAssembly
+?- atom_chars(P, [c, a, l, l, s]), call(P, app, S).
+   P = calls, S = log ; P = calls, S = web
+   654 functions, 170196 bytes of WebAssembly
+
+=== One compiled question that runs three times, finished
+?- atom_concat(calls_, v2, N), G =.. [N, app, cache], catch(( call(G), Before = known ), error(Before, _), true), assertz(G), findall(S, call(N, app, S), After).
+run 1: 312 -> 314 rows of names; Before = existence_error(procedure,calls_v2/2), After = [cache]
+run 2: 314 -> 314 rows of names; Before = existence_error(procedure,calls_v2/2), After = [cache]
+run 3: 314 -> 314 rows of names; Before = existence_error(procedure,calls_v2/2), After = [cache]
+
+=== One compiled question that runs three times, without the zeros
+run 1: 312 -> 314 rows of names; Before = existence_error(procedure,calls_v2/2), After = [cache]
+run 2: 314 -> 314 rows of names; no answer
+run 3: 314 -> 314 rows of names; no answer
+
+=== Terms that contain themselves, with 5 seconds for each goal
+?- X = f(X, a), Y = f(Y, a), X = Y.
+   uncaught error: resource_error(memory)
+?- X = f(X), Y = f(Y), X = Y.
+   stopped after 5 s
