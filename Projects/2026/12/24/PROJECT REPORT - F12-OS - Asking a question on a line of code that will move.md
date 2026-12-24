@@ -29,7 +29,7 @@ The service is about 3,000 lines of Python, JavaScript and CSS without external 
 > - The first version of that rule had a fault. When a common line such as `}` was deleted, the comment usually moved to another `}` without a warning. A measurement written for this report found it, and the rule was changed.
 > - A section number becomes a link only if the surrounding text belongs to that chapter. Among 68 different linked mentions, none was wrong.
 
-**Status.** Everything described here runs. The code is in the working tree of a private repository and was not yet committed when this was written. It has had one day of use, by one reader and one agent. The numbers come from the scripts named at the end and from one desktop computer.
+**Status.** Everything described here runs. The code is in a private repository. Sections 1 to 8 describe the first version, which was not yet committed when they were written; section 9 lists what changed later the same day. It has had one day of use, by one reader and one agent. The numbers come from the scripts named at the end and from one desktop computer.
 
 ![](_assets/source-reader-code-thread.png)
 *A question under the two lines it is about, with the answer. The green bars mark lines changed since the last commit. The question was written for this picture; it is the example used throughout this report.*
@@ -384,7 +384,21 @@ This changed 821 files, too many to review by reading. The check used a property
 
 All 481 files were identical. One allowance was necessary: the UEFI loaders contain the time of the build, so two builds of the same source already differ. The comparison sets this field to zero. One kit, `ch19`, could not be compared, because it did not build before the change either.
 
-## 9. What went wrong
+## 9. Later the same day
+
+The sections above describe the first version. Several parts changed within hours, because the reader used it and asked for more. The descriptions above were left as they were; this section says what is different now.
+
+**Storage.** Comments moved from the file of JSON events into a SQLite database. The log had been the right start: it needed no design. But private notes were added, which can be edited and deleted, and an append-only file can express a deletion only by one more event that every program has to respect. The database has two tables, one for threads and one for messages. A thread is either a comment or a note. The derived value `waiting` is still computed from the messages and not stored.
+
+**Private notes.** The reader can write notes to themselves and set bookmarks, on the same places that accept comments. The agent's command-line tool asks the database for comments only, so that notes do not enter the agent's conversation by accident. This is a convention of the tool and not a barrier: the agent runs with the same rights as the reader and could open the file.
+
+**Tiles.** Code, diary and textbook can be open next to each other. A link from one opens in another tile, so that the reader does not lose the place from which they came.
+
+**Updates without reloading.** The server now sends an event to each open page when something changes, instead of waiting to be asked every two seconds. Before, each of these requests made Git compare all changed files again, which took about a quarter of a second with several hundred of them. The result of that comparison is now kept until a file changes.
+
+**One place for the project.** An overview shows the state of the work, the runs on the laptop, open tasks and commits. The documents of the project's tickets are readable there too, and so are the Linux files that the code was compared with. Selected words in any of them accept a comment from the context menu, including those in the textbook.
+
+## 10. What went wrong
 
 Apart from the fault in section 3.3, these errors are worth recording, because in most cases the first result looked like an answer.
 
@@ -395,7 +409,7 @@ Apart from the fault in section 3.3, these errors are worth recording, because i
 
 The first three have the same structure. The tool that checks was wrong, not the thing being checked. In each case it helped to ask what the check would print if it had not run at all.
 
-## 10. Limits and open questions
+## 11. Limits and open questions
 
 - **Long tasks delay answers.** A question interrupts nothing. If the agent works for ten minutes without a pause, the reader waits. A second agent could answer sooner, but it would not know the reasons behind the code.
 - **The listener has to be started again.** After each batch of questions the agent must run `wait` once more. If it forgets, the page says that nobody is watching, but no component corrects it.
@@ -403,7 +417,7 @@ The first three have the same structure. The tool that checks was wrong, not the
 - **Real edits have not been measured.** The repository's history will eventually contain comments and the edits that followed them. Repeating section 3.2 with that data would show whether the random model is realistic.
 - **There is one reader.** An event stores only whether it came from the reader or the agent. Several people would need names and some form of login.
 
-### 10.1 Working rules
+### 11.1 Working rules
 
 1. Store what identifies a thing, and treat its position as a hint.
 2. When a search fails, say so. A wrong place that looks right is worse than no place.
@@ -411,7 +425,7 @@ The first three have the same structure. The tool that checks was wrong, not the
 4. Let a check print how many items it examined.
 5. Treat every channel into an agent as a channel that can issue commands.
 
-### 10.2 An order for building it again
+### 11.2 An order for building it again
 
 1. Write the event file and the two functions that append to it and read it.
 2. Add `wait` and `reply`, and test the whole cycle from a terminal. No web page is needed for this.

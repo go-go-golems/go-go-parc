@@ -29,9 +29,10 @@ This report explains what it took to search behind the hub. Finding a device the
 > - A test that runs the same driver against a strict model of a controller noticed all 34. It also found a real fault: a flag left over from one attempt was taken for the success of the next.
 > - On the laptop, the kernel found the adapter on its first try, but not where it was expected. The log then arrived out of order, and on the next run without its last line.
 > - A run that passed every check was followed by one that found no adapter. Its connection was still being set up, and the driver had read "not yet" as "nothing". The strict model had not caught this, because it did not know that state either.
-> - Only repeated runs showed the remaining faults. Of 14 runs, six passed every check. In three, the log had reached the receiving computer, which then discarded part of it.
+> - Only repeated runs showed the remaining faults. Of the first 14 runs, six passed every check. In three, the log had reached the receiving computer, which then discarded part of it.
+> - With all corrections in place, the next eight runs passed, one after the other.
 
-**Status.** The kernel has made 14 runs on the laptop, 13 of them with hub support, and six passed every check. Five different reasons made the others fail (sections 7 to 9). The corrections for the first three have been confirmed there: hubs, the order of the lines, and the last line. The corrections for the last two, a failed link and a full receive buffer, pass every test on the development computer and have not run on the laptop yet. The code is in a private repository; short excerpts are shown here. All measurements come from one laptop and one desktop computer, on one day.
+**Status.** The kernel has made 22 ordinary runs on the laptop, 21 of them with hub support. Of the first 14, six passed every check, and five different reasons made the others fail (sections 7 to 9). Runs 15 to 22, with all corrections, passed without exception (section 9.7). One correction has still not been needed there: the warm reset for a failed link has run only against the model. The code is in a private repository; short excerpts are shown here. All measurements come from one laptop and one desktop computer, on one day.
 
 ## 1. A log that has to leave the machine
 
@@ -40,7 +41,7 @@ A kernel that fails usually cannot tell anyone. There is no operating system ben
 - The **saved log** is written into variables of the laptop's firmware near the end of a run. After the reset, Linux starts on the laptop and reads it back. This copy exists only if the kernel reached the point of saving.
 - The **live log** is sent line by line while the kernel runs, one UDP packet for each line. Its last line is the last thing that happened before a hang.
 
-One command on the development computer builds the kernel, copies it to the laptop, restarts the laptop into it, listens for the live log, waits for Linux to return, and compares the two copies. This takes about 50 seconds. A timer in the laptop's chipset resets the machine if the kernel stops responding, so that a failed run costs a minute and not a visit to the power button.
+One command on the development computer builds the kernel, copies it to the laptop, restarts the laptop into it, listens for the live log, waits for Linux to return, and compares the two copies. This takes about 50 seconds. A timer in the laptop's chipset resets the machine if the kernel stops responding, so that a failed run costs a minute and not a visit to the power button. This is how it was meant to work. A later test showed that the timer does not run on this laptop, which is the subject of [[PROJECT REPORT - F12-OS - A timer that accepts every setting and does not count]].
 
 ```mermaid
 flowchart LR
@@ -477,6 +478,17 @@ The reason is the first burst. When the network comes up, the kernel sends the w
 
 Three changes now work together. The receiver asks for twice the buffer, which holds 444 packets, and loses none in the same experiment. It empties the buffer before it prints anything, and it reports what the system had to discard. The kernel pauses for 5 ms after every 32 lines of the burst.
 
+### 9.7 Eight runs with every correction
+
+The corrected kernel and receiver then ran eight times in a row, runs 15 to 22. All eight passed every check. The receiver got between 296 and 300 lines each time, and none was missing.
+
+How much does this show? Before the corrections, four of eight runs had failed. If nothing had changed, eight passes in a row would have a probability of 0.5⁸, or about 0.4 %. So the corrections as a whole had an effect. The runs do not show that each of them works:
+
+- **The larger buffer** and the pauses in the burst were in use every time, and no packet was discarded.
+- **The warm reset** was never needed. The adapter's port was working at the first look in all eight runs. Whether the reset repairs a failed link on the real hub is still unknown.
+
+A rare state cannot be confirmed by waiting for it in a few runs. The log prints the state of every port, so the first run in which a link fails again will show what the driver did about it.
+
 ## 10. What went wrong on the way
 
 - **The first version of the test found no devices at all.** The model updated its ports when the driver looked at the clock, but the driver looks at the ports first. The fault was in the test, not in the driver.
@@ -492,7 +504,8 @@ Three changes now work together. The receiver asks for twice the buffer, which h
 - The high-speed path with a translator has never run on real hardware. The laptop's hub had only the SuperSpeed adapter behind it.
 - The kernel searches once or twice at its start. A device that is plugged in later is not noticed.
 - It is not known why the first run saw no devices on controller 0, where the packets change their order, or whether the adapter falls back to the old wires when it has to.
-- The warm reset and the larger buffer have not run on the laptop. The watchdog has never been needed there, so it is not known whether it works.
+- The warm reset has not been needed on the laptop since it was added.
+- The watchdog was tested later by a deliberate hang, and it does not work on this laptop: see [[PROJECT REPORT - F12-OS - A timer that accepts every setting and does not count]].
 
 ### 11.1 Working rules
 
@@ -529,7 +542,7 @@ In the repository, `/home/manuel/code/wesen/2026-12-24--f12-os`:
 | `ttmp/2026/12/24/F12-USB-HUB…/reference/` | The detailed diary |
 | `ttmp/2026/12/24/F12-USB-HUB…/scripts/` | The simulator runs, the 34 mistakes, and both ways of judging them |
 | `ttmp/2026/12/24/F12-USB-HUB…/sources/` | The comparison with Linux, and the results of both ways of judging the mistakes |
-| `notes/hw-runs/` | The logs of the 14 runs on the laptop, Linux's boot times, and the experiment with the receiver |
+| `notes/hw-runs/` | The logs of all runs on the laptop, Linux's boot times, and the experiment with the receiver |
 
 Specifications: *xHCI* 1.2, section 6.2.2 (slot context); *USB 2.0*, chapter 11 (hubs); *USB 3.2*, chapter 10 (SuperSpeed hubs). The field positions, request numbers and rules were compared with Linux 6.8:
 
