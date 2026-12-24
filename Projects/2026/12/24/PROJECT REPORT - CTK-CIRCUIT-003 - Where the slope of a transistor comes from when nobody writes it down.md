@@ -10,6 +10,8 @@ created: 2026-12-24
 project: compiler-toolkit
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit
 branch: ctk/circuit-syntax
+pr:
+  - https://github.com/go-go-golems/compiler-toolkit/pull/142
 tickets: [CTK-CIRCUIT-003, CTK-CIRCUIT-002, CTK-CIRCUIT-001]
 revision: "38784cc"
 ---
@@ -34,7 +36,7 @@ This report is about replacing those lines by the formula. It covers two syntaxe
 > - Derived slopes cost 2 to 12 % more operations at first. After two changes to the derivation it is 0 to 5 %, with the same number of iterations. Time has not been measured.
 > - Breaking the code on purpose in 43 places showed two gaps in the tests. The first run hid one of them, because it counted a timeout as a success.
 
-The work is in ticket `CTK-CIRCUIT-003`, on the local branch `ctk/circuit-syntax` at `38784cc`, on top of PR #140. It is not pushed yet. You need to be able to read JavaScript. No knowledge of electronics is assumed beyond Ohm's law.
+The work is ticket `CTK-CIRCUIT-003`, in [PR #142](https://github.com/go-go-golems/compiler-toolkit/pull/142) on top of PR #140, with the code at [38784cc](https://github.com/go-go-golems/compiler-toolkit/commit/38784cc). You need to be able to read JavaScript. No knowledge of electronics is assumed beyond Ohm's law.
 
 ## 1. One transistor and one resistor
 
