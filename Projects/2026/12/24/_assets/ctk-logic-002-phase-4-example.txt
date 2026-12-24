@@ -1,0 +1,102 @@
+
+=== 1. a test behind the goals   ?- reach(S)
+the merge  S = app ; S = log ; S = web
+finished   S = app ; S = log ; S = web
+
+=== 1. a condition in front of them   ?- reach(S)
+the merge  S = app ; S = log ; S = web ; S = db
+finished   S = app ; S = log ; S = web
+
+=== 2. a condition on the variable of the caller   ?- dif(S, db), uses(app, S)
+the merge  S = '$cut' ; yes ; yes
+finished   S = log ; S = web
+
+=== 2. and the table that it leaves behind   ?- findall(S, ( dif(S, db), uses(app, S) ), L), findall(S, uses(app, S), M)
+the merge  L = ['$cut',_A,_B], M = [log,web,db]
+finished   L = [log,web], M = [log,web,db]
+
+=== 3. an answer with a condition   ?- apart(X, Y)
+the merge  yes
+finished   error: uncaught error: conditional_answer(apart(_A,_B),dif(_A,_B))
+
+=== 3. an answer with a condition, used   ?- apart(X, Y), X = Y
+the merge  Y = X
+finished   error: uncaught error: conditional_answer(apart(_A,_B),dif(_A,_B))
+
+=== 3. a decided condition   ?- apart(log, db)
+the merge  yes
+finished   yes
+
+=== 4. the ball of shift/1 has a condition   ?- dif(S, log), first(S)
+the merge  S = log
+finished   S = none
+
+=== 5. a table and a predicate on texts, no condition   ?- t(X)
+the merge  error: verify-mid: atom_codes/2 2.2: 1 problem | %6 (call) in entry: 0 arguments, the callee takes 1
+finished   X = [97,98,99]
+
+=== 6. what a goal that waits for a table has in the store: reach/1 of example 1, at the first call of look/0
+block of 104 bytes
++20   0231012a  list at +32
++24   02310132  list at +40
++28   0231013a  list at +48
++32   02310128  variable at +32
++36   00000093  atom []
++40   02310141  structure at +56
++44   00000093  atom []
++48   02310154  variable at +76
++52   00000093  atom []
++56   0003203b  functor $frame/3
++60   00000037  integer 3
++64   02310154  variable at +76
++68   02310128  variable at +32
++72   0001c03b  functor $woken/3
++76   08c4055f  own(+76)
++80   02310161  structure at +88
++84   00000093  atom []
++88   0001403b  functor $dif/3
++92   02310164  variable at +92
++96   02310154  variable at +76
++100  00000053  atom db
+
+=== 7. one line of the finished compiler changed
+finished
+   ?- reach(S)           S = app ; S = log ; S = web
+   ?- uses(S)            S = app ; S = log ; S = web ; S = db
+   ?- add, uses(S)       S = app ; S = log ; S = web ; S = db ; S = cache
+   ?- apart(X, Y), X = Y error: uncaught error: conditional_answer(apart(_A,_B),dif(_A,_B))
+the goals of a variable stay behind
+   ?- reach(S)           S = app ; S = log ; S = web ; S = db
+   ?- uses(S)            S = app ; S = log ; S = web ; S = db
+   ?- add, uses(S)       S = app ; S = log ; S = web ; S = db ; S = cache
+   ?- apart(X, Y), X = Y error: uncaught error: conditional_answer(apart(_A,_B),dif(_A,_B))
+values and frames in one clause
+   ?- reach(S)           S = app ; S = log ; S = web
+   ?- uses(S)            error: unreachable
+   ?- add, uses(S)       S = app ; S = log ; S = web ; S = db ; S = cache
+   ?- apart(X, Y), X = Y error: uncaught error: conditional_answer(apart(_A,_B),dif(_A,_B))
+no frame behind woken goals
+   ?- reach(S)           S = app ; S = log ; S = web
+   ?- uses(S)            error: uncaught error: type_error(continuation,[uses('$frame'(13,[]),[],uses),'$frame'(13,[])])
+   ?- add, uses(S)       error: uncaught error: incomplete_table(uses(app),uses(_A))
+   ?- apart(X, Y), X = Y error: uncaught error: conditional_answer(apart(_A,_B),dif(_A,_B))
+a plain frame for a stored clause
+   ?- reach(S)           S = app ; S = log ; S = web
+   ?- uses(S)            S = app ; S = log ; S = web ; S = db
+   ?- add, uses(S)       error: uncaught error: incomplete_table(uses(app),uses(_A))
+   ?- apart(X, Y), X = Y error: uncaught error: conditional_answer(apart(_A,_B),dif(_A,_B))
+no question about conditions
+   ?- reach(S)           S = app ; S = log ; S = web
+   ?- uses(S)            S = app ; S = log ; S = web ; S = db
+   ?- add, uses(S)       S = app ; S = log ; S = web ; S = db ; S = cache
+   ?- apart(X, Y), X = Y Y = X
+
+=== 8. rules with a sum and a minimum, given to apps/sqlite
+total(X, sum(W)) :- road(X, Y, W).
+   apps/datalog                      (a,17) (b,1)
+   apps/sqlite before the correction error: has takes * args and the attrs {on}; got undefined after the args
+   apps/sqlite after it              error: apps/sqlite compiles positive rules only, and total has the sum of its last column
+total(X, min(W)) :- road(X, Y, W).
+   apps/datalog                      (a,5) (b,1)
+   apps/sqlite before the correction error: has takes * args and the attrs {on}; got undefined after the args
+   apps/sqlite after it              error: apps/sqlite compiles positive rules only, and total has the min of its last column
