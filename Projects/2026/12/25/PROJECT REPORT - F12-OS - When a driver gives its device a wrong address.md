@@ -190,7 +190,16 @@ The NVMe specification foresees that a controller does not recover, and names st
 | of the link | Secondary Bus Reset in the bridge above | everything behind this bridge |
 | of the subsystem | the register `NSSR`, if the drive has it | all controllers of the drive |
 
-The kernel now does the second one itself after a refused read, before the next owner gets the device. It takes 100 ms, inside the pause of 200 ms. This has been tried only in the simulator, and the simulator's drive never had the fault.
+We let the kernel do the second one itself after a refused read, before the next owner got the device. In the simulator it worked, but the simulator's drive never had the fault. On the laptop it made things worse. The drive now read as ones everywhere, in its PCI registers and in its own, while the bridge above it said that the link was up. Again a restart brought it back.
+
+Linux knows this picture from a Samsung drive. A comment in `drivers/pci/quirks.c` says that the controller can "enter a fatal state after FLR where config space reads from the device return -1", and that this seems to be avoided if the controller is disabled first. So Linux clears `CC.EN`, waits until `CSTS.RDY` is 0, and only then resets the function. Our drive is not in Linux's list. That it behaves alike is a guess.
+
+The run showed two more mistakes of ours:
+
+- The kernel's function for writing to PCI configuration space reads back after each write. For the write that begins a reset, this asks the device something at the very moment from which nobody may ask for 100 ms.
+- Ones have a meaning in every register. The kernel read the power state of the missing drive, found 3, took it for asleep, and "woke" it for each new driver. The vendor number has to be read first: ffffh means that nobody answers.
+
+The kernel now goes in three steps. It stops the controller while the drive can still reach its own pages. Then it resets the function. If nobody answers for a second, it resets the link, but only if the drive is alone behind the bridge and no program owns it, and puts back the settings of both ends. A model on the workstation has a drive with several bad habits, and 20 mistakes planted into the code were all noticed. **On the laptop this order has not run yet.**
 
 For a drive that is written to, every one of these resets is an event for the file system above it. A command without an answer may have been executed, partly executed, or not. A write that was answered may still be in the drive's own cache, unless a flush has confirmed it. The safe assumption is that a reset is a loss of power: only what a flush has confirmed is certain. Glimmung does not write to the SSD, so today nothing is lost. A file system will need this rule before it needs speed.
 
@@ -290,6 +299,8 @@ What remains: in no state was the drive slower than in the slower of the two mea
 | a test that called a success a failure, because it counted its waiting time from the wrong moment | comparing its verdict with the log |
 | "each device worked in its own domain" | asking of each device whether it had used memory at all |
 | "the drive waits for an answer" | bit 13 of its status register |
+| a reset of the function while its controller was on | the laptop: the drive vanished. The warning had been in our own book |
+| a missing device taken for a sleeping one | a log line that repeated itself for ever |
 | a rule for speed that could show an effect without a cause | using it |
 
 ## 12. What holds elsewhere
@@ -302,7 +313,7 @@ What remains: in no state was the drive slower than in the slower of the two mea
 
 ## 13. Limits and open questions
 
-- Does a Function Level Reset bring the drive back after a refused read? This is the next run. If not, the reset of the link follows, and the two registers `CC` and `CSTS` are read first.
+- A Function Level Reset alone did not bring the drive back after a refused read. Whether it does after the controller has been stopped, or whether the reset of the link is needed, is the next run. If both fail, only the drive's power is left, and the kernel cannot switch it yet.
 - Own domains have to work in five kernels in a row before they become the usual state, with Wi-Fi, sound, camera and a person at the touch screen. One refusal that nobody provoked begins the count again.
 - Lending eight pages took seven times as long with the unit *off*. The kernel does the same work in both cases. The reason is unknown.
 - That vector ffh stopped the kernel is very probable. Nobody has seen the register that would prove it.
