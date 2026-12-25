@@ -209,7 +209,7 @@ One detail in step 4 concerns the *translation lookaside buffer*, TLB, in which 
 
 ### 6.2 The crash
 
-In the simulator, 20 kernels in a row started their successors. On the laptop, the first attempt ended without a word: the new kernel never reported, and Ubuntu was back after 86 seconds. Nothing was left to read. So the kernel was first taught to save its log also while it crashes, in the small memory that holds the firmware's settings. The second attempt left this:
+In the simulator, 20 kernels in a row started their successors. On the laptop, the first handover ended without a word: the new kernel never reported, and Ubuntu was back after 86 seconds. Nothing was left to read. So the kernel was first taught to save its log also while it crashes, in the small memory that holds the firmware's settings. In the next run that got as far as a handover, the first handover worked. The second one crashed and left this:
 
 ```
 devloop: DMA switched off in 2 functions
@@ -248,7 +248,7 @@ All faults had the error code 10. Each occurred once, and the second attempt suc
 
 The two rows differ in how many writes are ahead of the entry. In the first, a new table of 512 entries has just been filled with zeros. That this queue decides the frequency is a plausible explanation and was not tested by varying its length. The rate also differs between builds of the kernel for a reason that is not known. In one, a round of 1,000 pages had 33 to 283 faults, and in a later one, over 161 rounds, 2 to 33.
 
-The simulator could not have shown this. Its emulated processor executes one instruction after the other and had 0 faults. With hardware virtualization on the development machine, a different processor model, there were 1 to 6 faults in 3,000. Twenty successful handovers there were twenty trials of an event with a probability of about one in a thousand.
+The simulator could not have shown this. Its emulated processor executes one instruction after the other and had 0 faults. With hardware virtualization on the development machine, a different processor model, the test that maps the page in the order of the handover found 0 faults in 3,000 in its first version and 6 in 3,000 in its second. Twenty successful handovers there were twenty trials of an event with a probability of about one in a thousand.
 
 Linux has a handler for page faults that turn out to be nobody's error, which it calls spurious. The comment above it in version 6.8 says that they only occur when the TLB holds an outdated entry, and ["Non-present (P = 0) and reserved bit (R = 1) faults are never spurious"](https://github.com/torvalds/linux/blob/e8f897f4afef0031fe618a8e94127a0934896aba/arch/x86/mm/fault.c#L989-L992). The faults counted here were for entries that were not present, and a second attempt succeeded. For the first instruction fetch from a page that has just been mapped, the statement does not hold on this processor. Whether any path in Linux can meet the case was not investigated.
 
@@ -270,11 +270,11 @@ The episode was also the first use of the prompt for its purpose. The log could 
 
 ## 9. What the tests notice
 
-The tests run the kernel in a virtual machine and operate it from outside through its network connections. Their number says little about their quality. To find out what they notice, 39 deliberate mistakes were put into the kernel one after the other, and the matching group of tests was run against each.
+The tests run the kernel in a virtual machine and operate it from outside through its network connections. Their number says little about their quality. To find out what they notice, 40 deliberate mistakes were put into the kernel one after the other, and the matching group of tests was run against each.
 
 | Result | Number | Examples |
 |---|---:|---|
-| Noticed | 32 | pointers of 47 bits; global pages kept in the TLB; an arena not given back; no hard time limit |
+| Noticed | 33 | pointers of 47 bits; global pages kept in the TLB; an arena not given back; no hard time limit |
 | Not noticed | 3 | the new kernel's file not kept for a restart after a crash; USB controllers left running at a handover; a missing guard against re-entry in the network driver |
 | Could not be planted | 3 | the source text had changed since the mistake was described |
 | Aborted | 1 | bus mastering left on: the test program ended with an error of its own |
