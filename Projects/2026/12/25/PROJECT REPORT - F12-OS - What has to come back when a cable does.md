@@ -341,6 +341,38 @@ The third step had been removed from the first version of this list, because it 
 - Forget the number of tries only when the thing works, or is gone.
 - End a connection before resetting what carries it.
 
+## 13. Added on 25 December, 15:00: plugs that move while no kernel is there
+
+Everything so far had a kernel that was running. In S3, suspend to RAM, the USB controller loses its power, and with it the change bits. After waking, every port with a device says "connected, changed", whether somebody has touched it or not. Glimmung starts a new kernel after S3, so its search for devices is right about *now*. It knows nothing about *before*, and that matters in two ways. The results in this part come from the simulator; the laptop has not been tried.
+
+### 13.1 Comparing two lists
+
+A service hands a list of the devices to the next kernel: place, maker and product. The comparison is not a plain difference:
+
+- A device directly in the laptop is known by its place and its identity. With another place it *moved*.
+- A device behind a hub is known by its identity only. The network adapter of this laptop hangs behind both halves of its hub, the USB 2.0 one and the SuperSpeed one, and may come up at either after a sleep, although nobody has touched it.
+- What went or came with its hub is not told by itself.
+- The list is compared 2.5 s after the services have begun, because the slowest device was found up to 1.8 s after the search began. The first version took its time from the processor's clock. S3 begins that clock again, but a change of kernel without a sleep does not, so there it did not wait at all. A device that is found later is first told as gone, and then as back.
+
+A card that was exchanged in the same reader cannot be seen this way. Linux's documentation of USB-persist warns of just that case. Only the content tells, so the kernel reads a mark from the card at each start.
+
+### 13.2 A rule has to live as long as what it protects
+
+One service keeps the blocks of a small database, on a card, or in memory if there is no card. It refused everything while its card was out, by a rule that was written down: without the card there is an error, and not an empty database. The rule was held in a variable of the program. A new kernel starts a new program, so after a sleep without the card reader the service offered its empty memory. The first row that was written there made the memory the current database, and the card with all earlier rows was refused as another one when it came back.
+
+The name of the card is now stored in the memory that goes from one kernel to the next, beside the blocks themselves. A kernel without the card refuses, says why, and names the call by which a person goes on without it.
+
+### 13.3 A value that a format leaves out
+
+The list itself was lost at first, without an error. A service declares its variables with their first values, and the declaration travels as JSON. A variable that begins as `undefined` is left out by JSON, so the kernel never learned its name, and did not give it back. The state of the lid had the same fault since it was written. The grammar now refuses such a declaration with a sentence that says what to write.
+
+### 13.4 Working rules, continued
+
+- For every service, ask what it does if its device is gone when it *begins*, and not only when it goes.
+- Store what a program must not do for at least as long as the data that this protects.
+- Let a grammar refuse what its transport cannot carry.
+- "It is kept" is a claim. Change the kernel in a test, and look.
+
 ## Sources
 
 - Universal Serial Bus Specification, Revision 2.0: sections 9.1.2, 9.4.5, 11.1.2.1, 11.11 and 11.12; Table 7-13 for the times.
@@ -349,5 +381,6 @@ The third step had been removed from the first version of this list, because it 
 - Linux 6.8, `drivers/usb/core/hub.c`: `hub_port_connect()`, `hub_event()`, and the lock `address0_mutex`.
 - QEMU 8.2.2, `hw/usb/hcd-xhci.c`, `xhci_address_slot()`; `hw/scsi/scsi-disk.c`, `scsi_write_data()`.
 - RFC 2131, Dynamic Host Configuration Protocol, sections 3.2 and 4.3.2.
+- Linux 6.8, `Documentation/driver-api/usb/persist.rst`.
 - Chrome EC as published by Framework, `include/ec_commands.h`: host events.
 - In the private repository: ticket F12-HOTPLUG with its guide and diary, sections 13.6 and 14.4 of the book, and the logs of runs 34 to 42.
