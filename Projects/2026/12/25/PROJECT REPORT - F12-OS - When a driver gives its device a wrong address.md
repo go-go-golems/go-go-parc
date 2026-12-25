@@ -31,7 +31,7 @@ F12-OS is a set of small kernels, written for the Framework Laptop 12 and explai
 > - After a refused *read* the memory was safe as well, but no new driver could start the drive until the laptop was restarted. "Is the memory safe?" and "Can the device be used again?" are two questions. The unit answers the first.
 > - The simulator could not show four of the things that mattered: a cache that nobody flushed, two of the three false interrupts, a masked interrupt that arrives all the same, and a drive that does not come back.
 
-**Status.** Everything except one repair has run on the laptop, most of it in a single kernel. The repair is a reset of the device after a refused read. It works in the simulator, where the fault that it repairs never occurred. Whether it is enough for the real drive is open. The protection is switched on by tests and is not yet the usual state of the system.
+**Status.** All parts have run on the laptop, most of them in a single kernel. One problem is not solved: after a refused read the drive needs a restart of the laptop, and three kinds of resets did not help. The last change, more patience with the drive's controller, has run only in the simulator. The protection is switched on by tests and is not yet the usual state of the system.
 
 ## 1. Two ways into memory
 
