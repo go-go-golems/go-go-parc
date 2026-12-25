@@ -21,7 +21,7 @@ repo: /home/manuel/code/wesen/2026-12-24--f12-os
 
 # What a unit that multiplies waits for
 
-The processor of a Framework Laptop 12 has a small unit that can do one thing: multiply matrices of whole numbers and add up the products. Intel calls it the *Gaussian and Neural Accelerator*, GNA. It appears in the list of devices as PCI function 00:08.0. Linux has no driver for it, no public manual describes it, and Intel has stopped the line. On 25 December 2026 it calculated Intel's published example for a driver written in JavaScript, and all 32 numbers were right.
+The processor of a Framework Laptop 12 has a small unit that can do one thing: multiply matrices of whole numbers and add up the products. Intel calls it the *Gaussian and Neural Accelerator*, GNA. It appears in the list of devices as PCI function 00:08.0. Linux has no driver for it, no public manual describes it, and Intel no longer maintains the software for it. On 25 December 2026 it calculated Intel's published example for a driver written in JavaScript, and all 32 numbers were right.
 
 F12-OS is a set of small kernels for this laptop, with a textbook that explains them. One of the kernels, Glimmung, has a core in C and its drivers in JavaScript. This report explains how such a unit is used, how one can work safely with a device that has no manual, how fast it is and why, and how sure one can be about the energy that it saves. It ends with three test failures in which the unit was right each time.
 
@@ -191,7 +191,8 @@ Each repair therefore began with the model. It was changed until the *old* drive
 
 ## 9. What holds elsewhere
 
-- **The unit is gone from newer processors.** Generation 3.0 is in the 12th and 13th generation of Intel's Core processors, and Meteor Lake was announced as the last with a GNA. Its successors are the neural processing unit and instructions such as `VPDPWSSD`.
+- **The software has ended before the hardware.** Generation 3.0 is in the 12th and 13th generation of Intel's Core processors. Meteor Lake was announced as the last with a GNA, but the datasheet of the later Core Ultra 200H and 200U still lists one. OpenVINO 2023.3 was the last version that supported it. The successors are the neural processing unit and instructions such as `VPDPWSSD`.
+- **Real uses are few and hard to find.** The most instructive one is a microphone filter for Linux on a GNA 3.5, `gna-poconetlike`. Its measurements agree with ours in kind: 58 ms for a piece of sound instead of 10 ms on the processor, 2.0 W beyond rest instead of 3.7, and values that vary from 1.1 to 5.8 W.
 - **The pattern remains.** A description in memory, one address in a register, one bit to start, an interrupt, a status with reasons, and an abort whose end must be proved: NVMe drives, graphics processors and neural processing units are used in the same way.
 - **An arithmetic unit is as fast as the memory that feeds it.** Two counters, all cycles and waiting cycles, are enough to see on which side the limit is.
 - **Page tables in a device need a defined answer for "nothing here".** If the format has none, map everything, and let the unused part lead to a page that can be checked.
@@ -224,6 +225,8 @@ Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-
 - Intel's driver for Linux, version 5: <https://lore.kernel.org/dri-devel/20221020175334.1820519-1-maciej.kwapulinski@linux.intel.com/>
 - Intel's library: <https://github.com/intel/gna>, among others `src/gna-lib/LayerDescriptor.cpp`, `HardwareCapabilities.cpp` and `samples/src/sample01`.
 - Intel, *13th Generation Core datasheet, volume 2* (743846), chapter 9.
+- Intel, *Core Ultra 200H and 200U datasheet, volume 1* (842704, revision 002), chapter 8.
+- The noise filter: <https://github.com/Ravino/gna-poconetlike>, `docs/power.txt`.
 - OpenVINO 2023.3, *GNA Device*: <https://docs.openvino.ai/2023.3/openvino_docs_OV_UG_supported_plugins_GNA.html>
 
 ## Related notes
