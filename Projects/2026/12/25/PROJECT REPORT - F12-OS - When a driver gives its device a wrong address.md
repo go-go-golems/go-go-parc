@@ -1,0 +1,339 @@
+---
+title: "F12-OS: When a driver gives its device a wrong address"
+aliases:
+  - F12-DRIVER report
+  - F12-OS IOMMU, interrupt remapping and driver restart
+  - DMA protection for drivers in ring 3 on a small kernel
+tags:
+  - project
+  - operating-systems
+  - hardware
+  - x86
+  - iommu
+  - device-drivers
+  - interrupts
+  - fault-isolation
+status: active
+type: project
+created: 2026-12-25
+repo: /home/manuel/code/wesen/2026-12-24--f12-os
+---
+
+# When a driver gives its device a wrong address
+
+The driver of an SSD writes 64 bytes into a ring in memory. They are a command: read this block and put it at that physical address. The drive reads the command and does what it says. If the address is wrong by one page, the drive overwrites whatever is there, perhaps the kernel. No page table is asked, because the write does not come from a program. It comes from the device.
+
+F12-OS is a set of small kernels, written for the Framework Laptop 12 and explained in a textbook. In one of them, Glimmung, the drivers of the SSD, the sound and the touch devices are programs in ring 3. If one fails, the kernel ends it and starts it again. This report is about the part that was missing until 25 December 2026: what it takes to keep such a driver's mistakes away from everybody else's memory, how to switch that on in a running machine, and what was still broken when the memory was safe.
+
+> [!summary]
+> - Intel's remapping unit (VT-d) judges each request of a device by its sender and by the page. Every device that a program owns gets a table of its own, with only the pages that it was lent. A wrong write was refused on the laptop, the driver was ended, and 238 ms later a new instance had read its first block.
+> - An interrupt is a memory write too, and the same tables do not check it. Before the second table was on, a program could make the drive send the processor a message that the kernel had never allowed. With the table, three kinds of false interrupts were refused.
+> - After a refused *read* the memory was safe as well, but no new driver could start the drive until the laptop was restarted. "Is the memory safe?" and "Can the device be used again?" are two questions. The unit answers the first.
+> - The simulator could not show four of the things that mattered: a cache that nobody flushed, two of the three false interrupts, a masked interrupt that arrives all the same, and a drive that does not come back.
+
+**Status.** Everything except one repair has run on the laptop, most of it in a single kernel. The repair is a reset of the device after a refused read. It works in the simulator, where the fault that it repairs never occurred. Whether it is enough for the real drive is open. The protection is switched on by tests and is not yet the usual state of the system.
+
+## 1. Two ways into memory
+
+A program in ring 3 reaches memory through the page tables that the kernel wrote for it. A device reaches memory by itself, which is called direct memory access, DMA. It uses the addresses that its driver gave it.
+
+```mermaid
+flowchart LR
+  D[driver, a program] -->|load, store| P[page tables of the processor]
+  P -->|allowed| M[(memory)]
+  P -->|forbidden: page fault| K[kernel]
+  D -->|a command with an address| S[SSD]
+  S -->|read, write| U[remapping unit]
+  U -->|allowed| M
+  U -->|forbidden: a record| K
+  style U fill:#f6d5d5,stroke:#b00
+```
+
+Without the unit in the lower path, a driver outside the kernel is confined for about half of its mistakes.
+
+| Mistake | Driver in the kernel | Program, no unit | Program, unit on |
+|---|---|---|---|
+| its own wrong pointer | may destroy anything | page fault, the program ends | the same |
+| a wrong address for the device | may destroy anything | may destroy anything | refused, the program ends |
+| an endless loop | the kernel stands still | others get their turns | the same |
+| a wrong block number | wrong data are read or destroyed | the same | the same |
+
+The last row does not change. The unit knows pages and senders. It does not know what a block is.
+
+Could the kernel check each address before the device hears it? It would have to understand every command of every device, which is the work of a driver. So the check has to stand where all requests pass, whatever their reason was.
+
+## 2. How the unit decides
+
+A request on PCI Express carries the number of its sender: bus, device and function, 16 bits. The unit uses it to find a table, and the address to find an entry in it.
+
+1. The bus number chooses an entry of the *root table*. It names a *context table*.
+2. Device and function choose an entry there. It names a *domain*, that is, a tree of page tables.
+3. The address goes down this tree, nine bits at each level. The last entry says whether the page may be read and written.
+
+One example from the simulator shows every step. The driver, on purpose, told the drive at 00:04.0 to write to `0675c000`:
+
+```text
+0x4d2000   root table, bus 0      0x0 0x4d3001     context table 0x4d3000
+0x4d3200   context table, 4.0     0x301 0x385c001  domain 3, 3 levels, the first at 0x385c000
+0x385c000  level 3, entry 0       0x385d003        table 0x385d000
+0x385d198  level 2, entry 51      0x0              nothing
+```
+
+The function 04.0 is 20h, or 32, and an entry has 16 bytes, so its entry stands at 4d3000 + 200h. Bits 29:21 of the address are 51, which leads to 385d000 + 51 · 8 = 385d198. This entry is empty. Nothing within 2 MiB of that address belongs to the drive.
+
+The write is thrown away, and the unit fills a record of 128 bits: `80ffff0500000020 000000000675c000`. It says: a fault, reason 5 (this device may not write there), sender 0020h, page 675c. The record names the page and not the byte.
+
+The laptop has two units. One serves only the graphics, the other one everything else. This helps, because the firmware asks for one region that must stay reachable, and it is the picture of the graphics. The kernel uses the second unit and leaves the first one off. The price is stated in section 9.
+
+## 3. Lending a page and taking it back
+
+When the driver asks for memory for its device, the kernel takes pages, clears them, and enters them in the device's domain. When a page is to have another owner, its entry has to go. Neither is one store:
+
+```text
+lend(domain, page):                    take_back(domain, page):
+    entry = page | read | write            entry = 0
+    flush the entry's cache line           flush the entry's cache line
+                                           tell the unit to forget the page, with drain
+                                           wait until the unit has confirmed it
+                                           only now may the page get a new owner
+```
+
+**The flush** is needed because this unit does not look into the processor's caches when it reads its own tables. A bit in its registers says so. Without the flush it may read an old entry from memory. In QEMU there is no cache between the processor and the memory, so a kernel without the flush works there every time. In an earlier version of the project's textbook the text asked for the flush, and nine programs that went with it left it out. Every one of them had passed its test.
+
+**The wait** is needed because two old things can still be on their way: a translation that the unit remembers, and a write that it has already let through. The drain bits in the request cover the second. Lending needs no wait, because this unit does not remember that something was absent.
+
+On the laptop, lending one page took 146 ns and taking it back 1,804 ns. With the unit off the same two calls took 169 and 199 ns. The difference in the second case, about 1.6 µs, is the wait.
+
+This is why Linux does not wait by default for its own drivers. It collects the pages and lets the unit forget many at once, and until then a device keeps rights that it should have lost. Glimmung avoids the question: a driver asks for its pages once, uses the same ones until it ends, and copies the data from there. For a fast drive the copy costs a part of one processor.
+
+### 3.1 A harder machine than a simulator
+
+Because the simulator forgives these mistakes, the code runs first against a model written for the purpose. The kernel's own file `iommu.c`, 1,017 lines, is compiled as an ordinary Linux program. Around it stands a machine that is worse than a real one:
+
+- The processor's cache and the memory are two arrays. A store reaches the second only by a flush.
+- The unit remembers every entry that it has ever used.
+- Devices send requests at every moment, also between two stores of one function.
+
+A script then plants one mistake after the other into a copy of `iommu.c`, 72 in all, and expects the model to complain about each. It does. The interesting ones were those that it did not find at first, because each of them showed something that the model had not described.
+
+## 4. Switching it on in a running machine
+
+Most systems switch their units on before any device works. Here the controller that carries the kernel's log over the network sits behind the same unit. If the tables are wrong for it, the log ends, and nobody learns why. So the kernel starts without the unit, and a test switches it on, with a person beside the laptop.
+
+Two decisions made this possible.
+
+**Every page keeps its address.** A domain could give each page a new address, and that would have advantages: buffers could be put together from pages anywhere in memory. Here the address that a device uses is the physical one, with the unit on and off. So at the moment of the change every ring and every list in every device stays right.
+
+**There is a state in the middle.** From "off" to "each device in its own domain", two questions would be asked at once: are our tables right for this unit, and does the kernel know every page that a device needs? If the network stopped, nobody could say which answer was no. In the state between them all devices share one domain that contains everything. It protects nothing and answers the first question alone.
+
+After each change there is a trial of 200 ms. The kernel asks the USB devices questions whose answers it knows. If one answer is missing, or a driver's request is refused, the unit goes off again.
+
+The unit was switched seven times in that kernel. Each change took 15 to 267 µs. The 243 questions of a trial had 243 right answers, and nothing was refused.
+
+### 4.1 What this did not prove
+
+A first report said that SSD, card reader, Bluetooth and touch had each worked in a domain of their own. That was wrong, and the way it was wrong is typical:
+
+- The card reader and Bluetooth are USB devices. The unit does not see them. It sees the USB controller.
+- The touch devices' controller sends no requests at all. Its driver reads every byte from a register. It works under any tables.
+- The sound had a domain and did not play.
+- Wi-Fi was not in use.
+
+What had been shown was the SSD and two USB controllers. "It still works with the protection on" is evidence only for a device that used memory in that time.
+
+## 5. One wrong address, and 238 milliseconds
+
+What should happen after a refusal? The drive noticed nothing. A memory write on PCI Express is *posted*: it is sent and nobody answers. The drive reports the command as done, in the simulator and on the laptop.
+
+The kernel knows device, page and kind of access. It does not know whose mistake it was. One thing is certain, though: from now on the driver's picture of its device is wrong. A driver with a mistake is the last one to ask about it, so the kernel ends it. The way to end a program at any instruction and to begin again exists already for other reasons.
+
+The order in which things are taken away matters:
+
+1. Bus Master off: the function may send no more requests.
+2. Its interrupts off, then one read from the function. The answer cannot overtake what the function has sent before.
+3. The domain's context entry is emptied, the unit forgets it, and the kernel waits.
+4. Only then the pages of the tables are free. The unit reads tables, and a table that has become somebody's data is a domain with random pages in it.
+5. The pages that were lent stay with the device. Its next owner gets the same ones, cleared.
+
+On the laptop:
+
+| After the call with the wrong address | |
+|---|---|
+| the kernel has seen the refusal | 1.2 ms |
+| the caller has its error, with the reason | 5.7 ms |
+| the new instance of the driver runs | 236.2 ms |
+| the first block is there, with the same bytes as before | 238.8 ms |
+
+200 ms are a pause that the kernel makes on purpose, so that a driver that fails at once does not use up the machine. About 30 ms are the start of the program. The drive's reset, its rings, 262 pages and one block take 2.6 ms. The limit was fixed before the run: 1,000 ms. During this time another service had to answer each question within 50 ms, and did.
+
+A second test asked the same of a USB controller. It was told to write 18 bytes into a page of the kernel. None arrived, and the controller reported success. With everything allowed, the same request changed 18 bytes. Without this second half the test would have proved little, since a request that is never sent also changes nothing.
+
+## 6. The drive that did not come back
+
+The other direction is a read. The drive gets a command whose list of pages lies at an address that was not lent. It has to read there. On the laptop the unit refused this after 1.5 ms, the memory was safe, and the driver was ended as before. Then came the difference:
+
+```text
+devloop: service ssd: ended: its start() was not done after 10 s
+devloop: service ssd: ended: its start() was not done after 10 s
+```
+
+Six instances tried and failed. A restart of the laptop cured it.
+
+My first explanation was that the drive waits for data that never came. It was plausible and wrong. The drive's configuration space, read a minute later, told something else: bit 13 of the status register was set, *received master abort*, and no request was open. A refused read does get an answer, "unsupported request", and the drive had received it. What a device makes of such an answer is its own affair, and this one could not be started again by the ordinary way, clearing the bit `CC.EN`. At which step the new driver waited is not known. Nobody had read the two registers that say it, and the kernel's limit of ten seconds had cut off the error that would have named one.
+
+The NVMe specification foresees that a controller does not recover, and names stronger resets.
+
+| Reset | How | What it reaches |
+|---|---|---|
+| of the controller | `CC.EN` = 0 | the controller; its PCI registers stay |
+| of the function (FLR) | a bit in the PCI Express Device Control register | the function with its PCI registers; settings of the firmware have to be put back |
+| of the link | Secondary Bus Reset in the bridge above | everything behind this bridge |
+| of the subsystem | the register `NSSR`, if the drive has it | all controllers of the drive |
+
+The kernel now does the second one itself after a refused read, before the next owner gets the device. It takes 100 ms, inside the pause of 200 ms. This has been tried only in the simulator, and the simulator's drive never had the fault.
+
+For a drive that is written to, every one of these resets is an event for the file system above it. A command without an answer may have been executed, partly executed, or not. A write that was answered may still be in the drive's own cache, unless a flush has confirmed it. The safe assumption is that a reset is a loss of power: only what a flush has confirmed is certain. Glimmung does not write to the SSD, so today nothing is lost. A file system will need this rule before it needs speed.
+
+## 7. An interrupt is a write, too
+
+A PCI Express device interrupts by writing four bytes to an address that begins with `fee`. In the old format the four bytes contain the interrupt's vector, and the address chooses the processor. The unit lets a write to this range pass without a look into the domain. So a driver that controls four bytes of what its device writes can call any handler of the kernel.
+
+The remedy is a second table, *interrupt remapping*. A message names an entry of the table, and the kernel's entry names the vector, the processor and the only sender that may use it. The old format is refused.
+
+The difficulty is the change while devices are working. If the old format were refused at once, all interrupts would be lost until each source had been changed. The unit has a switch for this time:
+
+```text
+fill the table with empty entries, tell the unit, wait
+let the old format pass (CFI)
+switch the table on, wait              both formats pass from here
+for each source:
+    fill its entry                     it must exist before it is used
+    change the source                  now it names the entry
+    read a register of the source      its last old message has arrived when the answer is here
+stop letting the old format pass       from here it is refused
+```
+
+Three details:
+
+- The message of an MSI source stands in three registers, and an interrupt may be sent between two writes. In the new format the unit ignores the data, so the address goes first on the way there. On the way back it goes last.
+- The unit does not track messages in the old format. The read from the source is what makes sure that none is under way.
+- The status bit of CFI means something only while the table is on. A first version waited for it earlier, and the model refused the next command.
+
+Six sources were changed while the network carried the log, the SSD with MSI-X among them, and two inputs of the I/O APIC. Both formats passed for 160 µs. Nothing was lost.
+
+Then the drive was told to send false interrupts. A harmless one exists: vectors below 16 are not allowed for such messages, so the processor's interrupt controller throws them away and sets an error bit, which shows that the message arrived.
+
+| The drive sends | Laptop | QEMU 8.2.2 |
+|---|---|---|
+| the old format, before the table is on | arrives | arrives |
+| the old format, with the table on | refused, reason 25h | **arrives** |
+| an entry that is empty | refused, 22h | refused, 22h |
+| an entry that belongs to another device | refused, 26h | **arrives** |
+
+The first row is the hole on a real machine. The two marked fields are places where the simulator is kinder than the hardware. Whoever tests this protection only there will either miss that it works, or, worse, believe that something was shown which was not.
+
+## 8. The freeze that had nothing to do with it
+
+Between the two runs a kernel stopped in the middle of a download. The screen stood still, and the watchdog restarted the laptop a minute later. The unit was off. The suspicion fell on the changes of that morning, and one of them was mine.
+
+The test of the false interrupts needs an error bit that stays 0 when nothing happens. The kernel masked its timer after each use by writing the entry with vector 0, which on real hardware sets that very bit. So the entry needed a legal vector while it was masked. I took ffh, the one for spurious interrupts. A masked entry delivers nothing, I thought, so the choice is free. The manual forbids it in one sentence. The handler for spurious interrupts does not acknowledge. If a real interrupt arrives with this vector, it stays "in service", and all others wait behind it for ever.
+
+Do masked entries deliver? No document gave a number. The repaired kernel gave each masked entry a vector of its own, with a handler that acknowledges and counts. The laptop counted three in seven and a half minutes.
+
+Three are too few to choose between two orders of writes, so a test aimed at the moment. It started the timer for 3,746 ns and stopped it again, 20,000 times for each way of stopping, each time 0.09 ns later:
+
+| How the timer is stopped | Interrupts from the masked entry | These were stopped |
+|---|---|---|
+| masked, then the count to 0 | 33 | 3,709 to 3,770 ns after the start |
+| the count to 0, then masked | 0 | |
+| only masked | 41 | 3,718 to 3,766 ns after the start |
+
+A mask has a window of about 60 ns in which the interrupt still comes, and it comes with the vector that stands in the entry *now*. With the count set to 0 first, the entry still has its old vector while the last interrupt gets away, and the timer's handler ignores it. None in 20,000 does not mean never, so both remain: the better order, and a vector whose handler acknowledges.
+
+Linux masks first. It is safe for another reason: the masked entry keeps the timer's own vector, and that handler acknowledges at once.
+
+The simulator could not have shown this either. KVM looks at the mask in the moment in which it delivers.
+
+## 9. What a driver can still do
+
+The list is the most useful part of such a design, because it says where the next wall would have to stand.
+
+- Read, change or lose all data that pass through its device. Checksums and encryption help the clients; the kernel cannot.
+- Give a valid command with a wrong meaning. A small driver that can do little is the best protection. In this one a single function makes the commands for data, and its number for the command is the constant for reading.
+- Interrupt without an end. The kernel limits this for its USB controllers, not yet for the devices of programs.
+- Keep the device and do nothing.
+- Use the graphics: its unit is off. The graphics can reach all memory, and its driver is therefore part of the kernel. No program may touch the device.
+
+The mechanism should be named by what it does. It keeps a driver's mistakes away from the memory of everybody else, and says who made them. A hostile driver is a different and larger problem. Linux, for example, hands out devices only in groups that the hardware promises to keep apart, and this kernel does not follow that rule for the sound.
+
+## 10. What it costs
+
+Before the measurement we calculated: if the unit read all its tables from memory for every address of a command, this would add less than 2 µs to a command of about 74 µs. We expected to see nothing.
+
+| Reading from the SSD, MiB/s | Unit off, first | Everything allowed | Own domains | Own, and the interrupts' table | Unit off, last |
+|---|---|---|---|---|---|
+| 4 KiB, one at a time | 49.8 | 51.3 | 50.0 | 50.2 | 49.2 |
+| 4 KiB, eight at a time | 78.3 | 76.3 | 79.8 | 77.6 | 74.7 |
+| 128 KiB, eight at a time | 2,468.9 | 2,514.3 | 2,470.6 | 2,541.8 | 2,455.2 |
+
+The rule for judging was also fixed beforehand: a difference counts if it is larger than the one between the two measurements with the unit off. By this rule three differences count, and all three say that the drive is *faster* with the unit on. There is no reason for that. The rule was bad. Two measurements do not show how much a number varies by itself. A better plan alternates the states at least five times and compares the spread within a state with the distance between the states.
+
+What remains: in no state was the drive slower than in the slower of the two measurements without the unit. A cost of one or two percent could hide in these numbers.
+
+## 11. Mistakes, and what found them
+
+| Mistake | Found by |
+|---|---|
+| nine programs without the flush that their text asked for | comparing the text with the code, line by line |
+| the kernel left interrupts of two USB controllers on for its successor | writing down the way back in a document |
+| vector ffh in masked entries | a freeze on the laptop, then one sentence in the manual |
+| a test that called a success a failure, because it counted its waiting time from the wrong moment | comparing its verdict with the log |
+| "each device worked in its own domain" | asking of each device whether it had used memory at all |
+| "the drive waits for an answer" | bit 13 of its status register |
+| a rule for speed that could show an effect without a cause | using it |
+
+## 12. What holds elsewhere
+
+- **AMD-Vi and Arm's SMMU** do the same work with other registers. The sender's number chooses the tables, and a change is done only when the unit has confirmed it.
+- **A refused write is silent for the device.** Somebody has to read the record and act. In seL4 the driver is expected to correct the cause and try again. Linux writes a line into its log and does not tell the driver. Fuchsia's units go into a fault state, until the driver has silenced its device.
+- **A place for one record is too few to count with.** This laptop's unit has one. It can say that something was refused, not how often.
+- **Pages that a device has been told about need an owner after their program.** Fuchsia keeps them in quarantine; Glimmung leaves them with the device.
+- **Masked entries of a local APIC** need a vector whose handler acknowledges. This holds for every x86 kernel.
+
+## 13. Limits and open questions
+
+- Does a Function Level Reset bring the drive back after a refused read? This is the next run. If not, the reset of the link follows, and the two registers `CC` and `CSTS` are read first.
+- Own domains have to work in five kernels in a row before they become the usual state, with Wi-Fi, sound, camera and a person at the touch screen. One refusal that nobody provoked begins the count again.
+- Lending eight pages took seven times as long with the unit *off*. The kernel does the same work in both cases. The reason is unknown.
+- That vector ffh stopped the kernel is very probable. Nobody has seen the register that would prove it.
+- All numbers come from one laptop, and most from one kernel.
+
+### 13.1 Working rules
+
+- Ask of every protection test: what would it show if the protected request was never sent?
+- Ask of every device that "still works": did it use the protected way in this time?
+- Between "off" and "fully on", build a state that answers one question alone.
+- Write down what the simulator forgives, and build a model that does not.
+- After an error, treat "nothing was damaged" and "it can be used again" as two results, and test both.
+- A timeout should say what it was waiting for, and what it saw last.
+- Fix the rule for judging before the measurement. If the rule turns out bad, say so and leave the numbers.
+
+## Sources
+
+Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-os`.
+
+- **Design and diary**: ticket F12-DRIVER in `ttmp/2026/12/24/`. The guide is in `design-doc/`; section 16 has the design as built, the results and the four resets. `reference/01-diary.md` has eleven steps.
+- **Code**, in `book/kern/devloop/`: `kernel/iommu.c`, `kernel/devices.c`, `kernel/refusals.c`, `kernel/apic.c`, `js/tests/iommu.js`; the model `host/iommutest.c`; the planted mistakes, `scripts/02-break-the-iommu.py` in the ticket.
+- **Logs**, in `notes/hw-runs/`: `2026-12-25-run34-gen31-log.txt`, `2026-12-25-run34-gen32-why-reset.txt`, `2026-12-25-cycle35-gen0-masked-interrupt.txt`, `2026-12-25-cycle36-bench1.txt`, `2026-12-25-cycle36-kernel.txt`.
+- **The book**: chapter 21; sections 6.4 for masked interrupts, 11.6 to 11.9 for the unit, the flush and the return of a device.
+- Intel, *Virtualization Technology for Directed I/O, Architecture Specification*, revision 4.1: sections 3.14 and 3.15 for posted writes and interrupts, 5.1.4 for both formats at once, 6.5 for invalidation and drain, 11.4.7.6 for the record.
+- Intel, *Software Developer's Manual*, volume 3A: sections 13.5 and 13.9.
+- *NVM Express Base Specification*, revision 2.4: sections 3.7.2 and 9.5.
+- Linux 7.3: `Documentation/driver-api/vfio.rst`, `drivers/iommu/intel/dmar.c`, `arch/x86/kernel/apic/apic.c`, `drivers/pci/pci.c`. Linux 6.8: `arch/x86/kvm/lapic.c`. QEMU 8.2.2: `hw/i386/intel_iommu.c`, `hw/nvme/ctrl.c`.
+- *seL4 Reference Manual* 17.0.0, section 8.2.3; Fuchsia's documentation of `bus_transaction_initiator`.
+
+## Related notes
+
+- [[PROJECT REPORT - F12-OS - Glimmung, a kernel that runs JavaScript and starts its own successor]]
+- [[PROJECT REPORT - F12-OS - When a display engine reads the picture]]
+- [[PROJECT REPORT - Framework Laptop - A GPU Hang That Froze the Kernel Through the IOMMU - A Technical Deep Dive]]
