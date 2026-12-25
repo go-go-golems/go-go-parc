@@ -199,7 +199,25 @@ The run showed two more mistakes of ours:
 - The kernel's function for writing to PCI configuration space reads back after each write. For the write that begins a reset, this asks the device something at the very moment from which nobody may ask for 100 ms.
 - Ones have a meaning in every register. The kernel read the power state of the missing drive, found 3, took it for asleep, and "woke" it for each new driver. The vendor number has to be read first: ffffh means that nobody answers.
 
-The kernel now goes in three steps. It stops the controller while the drive can still reach its own pages. Then it resets the function. If nobody answers for a second, it resets the link, but only if the drive is alone behind the bridge and no program owns it, and puts back the settings of both ends. A model on the workstation has a drive with several bad habits, and 20 mistakes planted into the code were all noticed. **On the laptop this order has not run yet.**
+The kernel then went in three steps. It stopped the controller while the drive could still reach its own pages. Then it reset the function. If nobody answered for a second, it reset the link, but only if the drive was alone behind the bridge and no program owned it, and put back the settings of both ends.
+
+The laptop's answer has two parts. With a *healthy* drive the reset of the link works: the controller stopped after 0.44 ms, the drive answered after 153 ms, and all settings came back. After a *refused read* nothing helped:
+
+| Step | What the kernel saw |
+|---|---|
+| `CC.EN` = 0 | `RDY` still 1 after 10 ms, and after 400 ms |
+| reset of the function | no answer for a second |
+| reset of the link | the link did not come up |
+
+The memory was safe, the other services went on, and the drive needed a restart.
+
+It would be easy to write that the controller was dead from the refused read on. The run does not show that. The drive says in its register `CAP` that it may take 30 s to stop, and the limit of 400 ms was mine, taken from a healthy drive. So the function was reset with the controller on, once more. The kernel now waits as long as the drive allows itself. Whether this helps is not known, and to try it may cost another restart.
+
+Linux 7.3 has the same parts, by its source. The IOMMU's fault becomes a line in the log, and no driver hears of it. If the command does not end by itself, its time is up after 30 s, an Abort follows, and after 60 s the controller is switched off. If `RDY` does not change within the drive's own limit, Linux resets the function and tries again, and then gives the drive up.
+
+One stronger reset is left: the slot's own reset line, `PERST#`. The processor's port has no power controller for the slot. But coreboot's list for this board names a pin of the chipset, `GPP_F20`, as the SSD's reset. Nobody has tried it here.
+
+What a system should learn from it: the unit protects the memory from the device, and not the device from its driver. The lists that such a drive reads must be right before the doorbell rings. The refusal is the last net below that.
 
 For a drive that is written to, every one of these resets is an event for the file system above it. A command without an answer may have been executed, partly executed, or not. A write that was answered may still be in the drive's own cache, unless a flush has confirmed it. The safe assumption is that a reset is a loss of power: only what a flush has confirmed is certain. Glimmung does not write to the SSD, so today nothing is lost. A file system will need this rule before it needs speed.
 
@@ -301,6 +319,7 @@ What remains: in no state was the drive slower than in the slower of the two mea
 | "the drive waits for an answer" | bit 13 of its status register |
 | a reset of the function while its controller was on | the laptop: the drive vanished. The warning had been in our own book |
 | a missing device taken for a sleeping one | a log line that repeated itself for ever |
+| a healthy drive's time taken as the limit for a sick one | reading the drive's own register while writing the report |
 | a rule for speed that could show an effect without a cause | using it |
 
 ## 12. What holds elsewhere
@@ -313,7 +332,7 @@ What remains: in no state was the drive slower than in the slower of the two mea
 
 ## 13. Limits and open questions
 
-- A Function Level Reset alone did not bring the drive back after a refused read. Whether it does after the controller has been stopped, or whether the reset of the link is needed, is the next run. If both fail, only the drive's power is left, and the kernel cannot switch it yet.
+- After a refused read neither the reset of the function nor the reset of the link brought the drive back. Whether its controller would stop if it got the 30 s that it allows itself is unknown. So is whether the pin `GPP_F20` reaches the slot's reset.
 - Own domains have to work in five kernels in a row before they become the usual state, with Wi-Fi, sound, camera and a person at the touch screen. One refusal that nobody provoked begins the count again.
 - Lending eight pages took seven times as long with the unit *off*. The kernel does the same work in both cases. The reason is unknown.
 - That vector ffh stopped the kernel is very probable. Nobody has seen the register that would prove it.
