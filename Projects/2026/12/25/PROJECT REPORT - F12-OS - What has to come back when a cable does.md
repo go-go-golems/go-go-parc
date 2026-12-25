@@ -373,6 +373,46 @@ The list itself was lost at first, without an error. A service declares its vari
 - Let a grammar refuse what its transport cannot carry.
 - "It is kept" is a claim. Change the kernel in a test, and look.
 
+## 14. Added on 25 December, 16:15: a device that comes back without its program
+
+The laptop's two radios, Wi-Fi and Bluetooth, sit on one card, and each has processors of its own. Their programs, the *firmware*, are lost when the card has no power. Until this afternoon a script on another computer sent 2.5 MB after each start. A service of the laptop does it now. It keeps the files in the database, on the memory card or in memory, and gives them to the radio that says it needs them.
+
+### 14.1 Ask for the state, and let events only say when
+
+The service hears that something has changed at a radio, and then asks the radio for its state. It never acts on the contents of the event. An event can be missed: the service may begin after the radio has spoken. A question gets the truth at any time. Linux makes the file available early instead: it reads all firmware that drivers have asked for into memory before a sleep, because the disk may not answer yet when the drivers wake.
+
+### 14.2 Automatic help needs a mark
+
+If the loading stops the whole machine, a person would not try it again. A service that begins with the kernel does, at every start, and the machine can no longer be used. So a mark is written before the first byte goes to the device, and deleted when the loading has ended, well or badly. The next kernel that finds a mark of another kernel leaves the device alone until a person asks.
+
+```
+if a mark of another kernel is there: say so, and stop
+write the mark, and wait until it is stored
+load
+delete the mark
+```
+
+Three details decide whether this works. The write must be complete before the loading begins. An orderly end in the middle, such as a change of the kernel, has to delete the mark, or it accuses the loading wrongly. And a loading without a request must have a limit for each start of the driver, or a device that forgets its program at once is loaded in a circle.
+
+### 14.3 A checksum is a bad name for something that is still arriving
+
+The pieces of a file were first stored under the checksum of the whole. The test sent a damaged file and found the good one untouched, but it had sent a *different* file. The same file, sent again and damaged on the way, writes its pieces over the good ones, and the checksum fails only after the last piece. Each sending now has a number of its own, and the name of the file moves to the new number in one step at the end.
+
+### 14.4 "It has none" does not mean "it has lost it"
+
+Our book said that both radios lose their firmware in S3, the sleep in which only the memory keeps its power. For Bluetooth the logs show only that the radio had none after each sleep. They show the same line before each sleep. Nobody had loaded it. The statement is withdrawn until a run begins with a loaded radio.
+
+### 14.5 Measured
+
+On the laptop, once, without a memory card: Wi-Fi had its firmware after 408 ms, Bluetooth after 2,184 ms. No scan was started and no frame was received. In the simulator, with models in the place of the radios, the files went through two changes of the kernel and one loss of power. Fourteen mistakes, planted on purpose in the service, were all found by its tests. A change of the kernel, a sleep and a start from the card have not been tried on the laptop yet.
+
+### 14.6 Working rules, continued
+
+- Whatever helps by itself at each start needs a memory of its last try that outlives the machine's stop.
+- Name what is arriving by its arrival, and what is complete by its content.
+- A test of a damaged copy has to damage the *same* thing that is stored already.
+- To say that a sleep destroyed something, look first whether it was there before.
+
 ## Sources
 
 - Universal Serial Bus Specification, Revision 2.0: sections 9.1.2, 9.4.5, 11.1.2.1, 11.11 and 11.12; Table 7-13 for the times.
@@ -383,4 +423,6 @@ The list itself was lost at first, without an error. A service declares its vari
 - RFC 2131, Dynamic Host Configuration Protocol, sections 3.2 and 4.3.2.
 - Linux 6.8, `Documentation/driver-api/usb/persist.rst`.
 - Chrome EC as published by Framework, `include/ec_commands.h`: host events.
+- Linux 7.3, `drivers/base/firmware_loader/main.c` (the firmware cache around a sleep) and `Documentation/driver-api/firmware/firmware_cache.rst`.
+- In the private repository: ticket F12-FIRMWARE with its guide, section 18.7 of the book, and the log of run 49.
 - In the private repository: ticket F12-HOTPLUG with its guide and diary, sections 13.6 and 14.4 of the book, and the logs of runs 34 to 42.
