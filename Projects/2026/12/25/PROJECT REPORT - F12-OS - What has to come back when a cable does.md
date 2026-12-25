@@ -293,13 +293,61 @@ Some failures of tests were not what they seemed:
 5. The network: the interface stays, address, clocks, then the log with its numbers.
 6. Programs that wait, and only then other things that come and go, such as a charger.
 
+## 12. Added on 25 December, 13:00: a link that is dead from the start
+
+The first eleven sections treat a device that a person takes away and gives back. On the same day the laptop showed another case, three times in seven starts, after twice in about a hundred: nobody had touched anything, and the adapter's SuperSpeed link did not work when a new kernel looked at it for the first time.
+
+### 12.1 How long a state needs says what caused it
+
+A SuperSpeed port names the state of its link in four bits of its status word. *Inactive* means that a device is there and the link has failed. The usual way into it is training that fails three times in a row, and with the times of USB 3.2 that takes more than one second; on this laptop 1.39 s. But the new kernel had looked about 0.1 s after it had reset the controller. In this time no training can have failed three times.
+
+There is a shorter way. A controller's reset is passed on to its SuperSpeed ports, and a hub passes it on to the links below it. A link in use gets a *hot reset*, a message over the link itself, and the device has 12 ms for it. If it needs longer, the port goes to Inactive (USB 3.2, section 7.5.12.3.2). That this is what happened is a conclusion from the times. No register reports it, and why it became so frequent on that day is not known.
+
+### 12.2 Ending a link before the controller stops
+
+If a link in use is what breaks, the old kernel can see to it that none is in use when the new one resets the controller:
+
+```c
+/* before the controllers stop, and only for a change of kernel */
+port_link_state(hub, port, SS_DISABLED);   /* allowed in every state */
+wait_ms(300);                              /* the device goes over to USB 2 */
+port_link_state(hub, port, RX_DETECT);     /* allowed only from SS_DISABLED */
+```
+
+A USB 3 device that finds no partner on the fast pair must connect itself over the USB 2 pair, because old sockets have nothing else. The new kernel finds it there and resets it, as every USB 2 device. At this reset the device looks for SuperSpeed again, finds it, and moves back; its link is trained from the beginning. The first change of kernel done in this way went as predicted. Nine more are to follow, and one dead link among them would refute the explanation.
+
+### 12.3 A repair needs an end
+
+The driver's answer to a dead link had been a warm reset, which starts the training again. It waited 0.8 s, a limit taken from Linux, and looked. In Linux this limit only decides whether to send another reset. After 0.8 s the third training was about to begin, and between two trainings a port reports that nobody is there. The driver believed it and deleted its record of the port, together with the number of its tries. Half a second later the port reported Inactive, and the count began at one. It did so 137 times, until a person pulled the hub.
+
+The new driver goes from the smallest step to the largest, gives each the time that it needs, and forgets what it has tried only when a device works there or the hub is gone:
+
+| Step | What is known about it on this laptop |
+|---|---|
+| wait for the training, 2 s | helped once |
+| the link off for 200 ms, and on | tested on a model only |
+| the power of the hub's ports off for 1 s, at both halves of the hub | in its older form (one half, 0.5 s) it failed three times and helped once |
+| a warm reset | about 160 tries, none of them any use |
+| the link off for good: the device may come over the USB 2 pair | tested on a model only |
+| both halves of the hub off the laptop for 1 s | tested on a model only |
+| one line that asks a person to pull the hub, and silence | pulling the hub has always helped |
+
+The third step had been removed from the first version of this list, because it had never helped. Twenty minutes later it did. Three failures of a rare repair say little about it, and the list now keeps what costs only a second.
+
+### 12.4 Working rules, continued
+
+- Ask how long a state takes to reach before asking what has caused it.
+- Do not take a limit from another system without the decision that belongs to it.
+- Forget the number of tries only when the thing works, or is gone.
+- End a connection before resetting what carries it.
+
 ## Sources
 
 - Universal Serial Bus Specification, Revision 2.0: sections 9.1.2, 9.4.5, 11.1.2.1, 11.11 and 11.12; Table 7-13 for the times.
-- Universal Serial Bus 3.2 Specification: sections 7.5, 8.9 and 10.13.
+- Universal Serial Bus 3.2 Specification: sections 7.4.2, 7.5, 8.9, 10.3.1, 10.13, 10.16.2.10 and 10.18.1.
 - eXtensible Host Controller Interface for USB, Revision 1.2c: sections 4.3, 4.5.3, 4.6.4 and 4.19.2.
 - Linux 6.8, `drivers/usb/core/hub.c`: `hub_port_connect()`, `hub_event()`, and the lock `address0_mutex`.
 - QEMU 8.2.2, `hw/usb/hcd-xhci.c`, `xhci_address_slot()`; `hw/scsi/scsi-disk.c`, `scsi_write_data()`.
 - RFC 2131, Dynamic Host Configuration Protocol, sections 3.2 and 4.3.2.
 - Chrome EC as published by Framework, `include/ec_commands.h`: host events.
-- In the private repository: ticket F12-HOTPLUG with its guide and diary, sections 13.6 and 14.4 of the book, and the logs of runs 34 to 36.
+- In the private repository: ticket F12-HOTPLUG with its guide and diary, sections 13.6 and 14.4 of the book, and the logs of runs 34 to 42.
