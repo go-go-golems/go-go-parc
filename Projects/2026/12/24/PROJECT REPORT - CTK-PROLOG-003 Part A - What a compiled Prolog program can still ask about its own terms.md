@@ -307,6 +307,38 @@ A program that uses no built-in predicate should not become slower. Seven classi
 
 Both programs execute fewer instructions than before and need more time. What did change is the order of the functions in the module, because the functions behind them were written anew. My explanation is that their place in memory is less favourable now. The previous report has an experiment in which the place of a function alone changed the time of native code by 3%. For a difference of 20% this is a guess, and I have not tested it. The two tables together say something that is certain: the program does not do more work. So this time is no argument for or against the design of the built-in predicates.
 
+### 9.5 A mark of the library that a program could write
+
+*Added after the merge.* The review of [pull request #144](https://github.com/go-go-golems/compiler-toolkit/pull/144) found a mistake in `bagof/3` that all four sources of truth had missed. Here two facts have different keys. In the first key, the first argument is unknown and the second is the term `'$v'(0)`. In the second key, both arguments are the same unknown value:
+
+```prolog
+key(1, f(_, '$v'(0))).
+key(2, f(A, A)).
+
+?- bagof(X, key(X, K), L).
+```
+
+```text
+before:  K = f('$v'(0),'$v'(0)), L = [1,2]
+after:   K = f(_A,'$v'(0)), L = [1] ; K = f(_A,_A), L = [2]
+```
+
+The old answer put both facts into one group, with a key that no fact has. If the program writes `v(0)` in place of `'$v'(0)`, the old code gives two groups, as it should.
+
+Two solutions belong to the same group if their keys are equal up to the names of their variables. To find that out, the library gave the variables of both keys marks, in the order in which they occur: `'$v'(0)`, `'$v'(1)` and so on. If the marked keys were equal, the keys were the same. This is right as long as nobody else uses these marks. The first key became `f('$v'(0), '$v'(0))`, because its variable got a mark that already stood beside it. The second became the same.
+
+By Section 8, the helpers of the library have names that begin with `$`, and a program cannot define them. That rule protects the names of predicates. The marks are data, and data comes from the program. A quoted name may contain any character.
+
+The correction needs no marks. It binds the variables of one key to those of the other, in pairs, and then asks whether the keys are identical:
+
+```prolog
+'$renamed'(U, V) :- term_variables(U, X), term_variables(V, Y), X = Y, U == V.
+```
+
+If the lists of variables have different lengths, `X = Y` fails, and the keys are different. The binding is undone afterwards, because the call stands under a double negation. This works only because the two keys never share a variable, and `findall/3` guarantees that, since it copies every solution by itself.
+
+The random programs could not find the mistake. They never contained `'$v'`, because their generator knew nothing about the inside of the library. The general question is worth asking for every value with a special meaning: **can the user's data contain it?** The new test has five keys, three of them with the old mark.
+
 ## 10. What is missing
 
 - **Floating-point numbers and modules** are 23 rows of the table and separate packages. The directive `:- use_module(library(lists)).`, with which many programs begin, is refused as well, although the predicates on lists are there without it. Accepting it for the libraries that exist would be a small step.
@@ -321,4 +353,5 @@ Both programs execute fewer instructions than before and need more time. What di
 - The design guide, with the interfaces and the rejected alternatives: [01-built-in-predicates-of-prolog-design-and-implementation-guide.md](https://github.com/go-go-golems/compiler-toolkit/blob/b216989fc2bbb745f275293f9a8d225abbacabc9/ttmp/2026/12/24/CTK-PROLOG-003--prolog-built-in-predicates-and-clauses-that-change/design-doc/01-built-in-predicates-of-prolog-design-and-implementation-guide.md)
 - The library: [library.ts](https://github.com/go-go-golems/compiler-toolkit/blob/b216989fc2bbb745f275293f9a8d225abbacabc9/apps/prolog/src/library.ts). Names: [names.ts](https://github.com/go-go-golems/compiler-toolkit/blob/b216989fc2bbb745f275293f9a8d225abbacabc9/apps/prolog/src/names.ts). Walks through terms: [walk.ts](https://github.com/go-go-golems/compiler-toolkit/blob/b216989fc2bbb745f275293f9a8d225abbacabc9/apps/prolog/src/walk.ts). The table of goals in line: [direct.ts](https://github.com/go-go-golems/compiler-toolkit/blob/b216989fc2bbb745f275293f9a8d225abbacabc9/apps/prolog/src/direct.ts). The host's side of a run: [run.ts](https://github.com/go-go-golems/compiler-toolkit/blob/b216989fc2bbb745f275293f9a8d225abbacabc9/apps/prolog/src/run.ts).
 - The scripts of the ticket, in [scripts/](https://github.com/go-go-golems/compiler-toolkit/tree/b216989fc2bbb745f275293f9a8d225abbacabc9/ttmp/2026/12/24/CTK-PROLOG-003--prolog-built-in-predicates-and-clauses-that-change/scripts): the listings and answers come from `06-report-values.mjs`, the sizes of Section 3 from `03-sizes.mjs`, the planted mistakes from `04-planted-mistakes.mjs`, times and instructions from `05-speed.ts`.
+- Section 9.5: [a script](_assets/ctk-prolog-003-groups.mjs) runs both programs on the compiler before and after [7bd9e46](https://github.com/go-go-golems/compiler-toolkit/commit/7bd9e4601ae1ed3b55b5b37cd5e196720a9d4bca), and [its output](_assets/ctk-prolog-003-groups.txt) is stored beside it.
 - The measured times: `sources/prolog-003-speed.md` and `sources/05-instructions.txt` in the ticket.

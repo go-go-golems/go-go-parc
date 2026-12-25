@@ -1,0 +1,181 @@
+
+=== 1. one cycle, as it is written
+fn step(%a, %b) {
+  entry:
+    %2 = and %a, %b
+    out %2, "left"
+    %3 = and %b, %a
+    out %3, "right"
+    %4 = reg "unused"
+    next %4, %2
+    ret %2
+}
+
+=== 1. after cse
+fn step(%a, %b) {
+  entry:
+    %2 = and %a, %b
+    out %2, "left"
+    out %2, "right"
+    %4 = reg "unused"
+    next %4, %2
+    ret %2
+}
+
+=== 1. after sweep
+fn step(%a, %b) {
+  entry:
+    %2 = and %a, %b
+    out %2, "left"
+    out %2, "right"
+    ret %2
+}
+
+=== 1. what each declaration is worth: operations left after cse, dce and sweep
+commutative and into: and 1, out 2, reg 0, next 0
+without commutative: and 2, out 2, reg 0, next 0
+without into: and 1, out 2, reg 1, next 1
+dce alone: and 2, out 2, reg 1, next 1
+
+=== 2. a decimal counter: gates after each pass
+words: add 1, eq 1, mux 2
+lowered to bits: 67 gates; 32 of 32 cycles agree
+round 1: fold 67, tidy 50, cse 45, sweep 40
+round 2: fold 39, tidy 33, cse 33, sweep 31
+round 3: fold 31, tidy 31, cse 31, sweep 31
+at the end: and 13, xor 15, not 3, reg 4, next 4, output 4; 32 of 32 cycles agree
+
+=== 3. the sum of a prefix
+fn prefix(%n, %t) {
+  entry:
+    %2 = sum %n { (%3):
+      %4 = load %t, %3
+      yield %4
+    }
+    ret %2
+}
+prefix(0, t), prefix(4, t) = 0 9
+
+=== 3. two bodies beside each other: a pass that knows no scopes, and cse
+fn f(%n, %m, %x) {
+  entry:
+    %3 = sum %n { (%4):
+      %5 = mul %x, %x
+      %6 = add %4, %5
+      yield %6
+    }
+    %7 = sum %m { (%8):
+      %10 = mul %8, %5
+      yield %10
+    }
+    %11 = add %3, %7
+    ret %11
+}
+verifySSA: verify-ssa: f: 1 problem
+  %10 (mul) in a region of %7 (sum) uses %5, which is not visible there
+as written: f(3, 3, 5) = 153, f(0, 3, 5) = 75
+the pass without scopes: f(3, 3, 5) = 153, f(0, 3, 5) = TkError: %10 (mul) reads %5 before it is computed
+cse: mul 3; f(3, 3, 5) = 153, f(0, 3, 5) = 75
+hoist and cse: mul 2; f(3, 3, 5) = 153, f(0, 3, 5) = 75
+fn f(%n, %m, %x) {
+  entry:
+    %5 = mul %x, %x
+    %3 = sum %n { (%4):
+      %6 = add %4, %5
+      yield %6
+    }
+    %7 = sum %m { (%8):
+      %10 = mul %8, %5
+      yield %10
+    }
+    %11 = add %3, %7
+    ret %11
+}
+
+=== 3. a loop that never runs, and a division
+sum, as written: f(0, 6, 0) = 0; f(3, 6, 2) = 12
+sum, after hoist: the division is still in the body; f(0, 6, 0) = 0; f(3, 6, 2) = 12
+sum1, as written: f(0, 6, 0) = RangeError: division by zero; f(3, 6, 2) = 12
+sum1, after hoist: the division is in front of the loop; f(0, 6, 0) = RangeError: division by zero; f(3, 6, 2) = 12
+
+=== 3. a write inside a body
+fn step(%on) {
+  entry:
+    %1 = reg "live"
+    %2 = reg "dead"
+    enabled %on { (%3):
+      next %1, %3
+      yield
+    }
+    enabled %on { (%4):
+      next %2, %4
+      yield
+    }
+    ret %1
+}
+fn step(%on) {
+  entry:
+    %1 = reg "live"
+    enabled %on { (%3):
+      next %1, %3
+      yield
+    }
+    ret %1
+}
+
+=== 4. one body, lowered four times, and written as text
+fn prefix(%n, %t) {
+  entry:
+    %2 = const 0
+    %3 = const 0
+    %4 = load %t, %3
+    %5 = add %2, %4
+    %6 = const 1
+    %7 = load %t, %6
+    %8 = add %5, %7
+    %9 = const 2
+    %10 = load %t, %9
+    %11 = add %8, %10
+    %12 = const 3
+    %13 = load %t, %12
+    %14 = add %11, %13
+    ret %14
+}
+prefix(4, t) = 9
+  let sum0 = 0;
+  for (let i0 = 0; i0 < n; ++i0) {
+    const v4 = t[i0];
+    sum0 = (sum0 + v4) | 0;
+  }
+  const v2 = sum0;
+  return v2;
+
+=== 5. the reviews: the same program on two versions of the toolkit
+the target of a branch, copied with .same('br')
+  before b7e86ec8: TkError: branch target [object Object] is not a block of f
+  after: 7
+sweep, on an expression whose last operation writes a register
+  before b7e86ec8: the last operation is erased
+  after: the last operation is there
+cse, attributes 1n and 1n
+  before b7e86ec8: TypeError: Do not know how to serialize a BigInt
+  after: 1 lit
+cse, attributes Symbol(x) and Symbol(y)
+  before b7e86ec8: f() = [Symbol(x),Symbol(x)]
+  after: f() = [Symbol(x),Symbol(y)]
+an analysis of the parameter types, after typed('f64')
+  before 1f606c42: the parameter is f64, the analysis says i32, the addition is i32
+  after: TkError: %x (param) has the type "i32" already: typed("f64") cannot change it
+typed('f64') on a snapshot
+  before 1f606c42: the snapshot says f64
+  after: TkError: snapshot r3 is read-only: .clone() gives an editable copy
+a note on a body, after clone
+  before 1f606c42: undefined
+  after: at most 8 rounds
+a note on a body, after .same('sum', …)
+  before 1f606c42: undefined
+  after: at most 8 rounds
+
+=== 5. what verifySSA says about two of the results before
+a parameter with a second type: %1 (add) has the type i32, its arguments say f64
+a copy that has lost a note: accepted

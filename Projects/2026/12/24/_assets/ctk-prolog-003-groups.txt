@@ -1,0 +1,4 @@
+before, key(1, f(_, '$v'(0))), key(2, f(A, A)):   K = f('$v'(0),'$v'(0)), L = [1,2]
+before, key(1, f(_, v(0))), key(2, f(A, A)):   K = f(_A,v(0)), L = [1] ; K = f(_A,_A), L = [2]
+after, key(1, f(_, '$v'(0))), key(2, f(A, A)):   K = f(_A,'$v'(0)), L = [1] ; K = f(_A,_A), L = [2]
+after, key(1, f(_, v(0))), key(2, f(A, A)):   K = f(_A,v(0)), L = [1] ; K = f(_A,_A), L = [2]

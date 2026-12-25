@@ -42,7 +42,7 @@ Both engines belong to [compiler-toolkit](https://github.com/go-go-golems/compil
 > - A test shows such a defect only if a note is written, becomes false, is used, and changes a visible result. For each defect that the random programs missed, one of these steps was missing.
 > - Programs that use none of the new features pay in one engine and not in the other. The reason is how much the compiler can know before the program runs.
 
-**Status.** Phase 2 is built and merged into the branch `ctk/logic-phase-2` at [8bd2c17](https://github.com/go-go-golems/compiler-toolkit/commit/8bd2c17f6b94fe0892028ddbb7268fb3c8a938ce). It is not in `main`. Phases 2 and 3 will go there as one pull request, and the full check on two machines, one with x86-64 and one with AArch64, runs then. For the code in this report it has not run yet.
+**Status.** Phase 2 is built and merged into the branch `ctk/logic-phase-2` at [8bd2c17](https://github.com/go-go-golems/compiler-toolkit/commit/8bd2c17f6b94fe0892028ddbb7268fb3c8a938ce). Since the evening of 2026-12-24 it is in `main`, together with phase 3, as [#144](https://github.com/go-go-golems/compiler-toolkit/pull/144) (merge [5ab0f24](https://github.com/go-go-golems/compiler-toolkit/commit/5ab0f243f31cbebd26aa480751e087f7f1b016f4)). All test suites that the two phases can affect have passed on the finished code: 153 items on two machines, one with x86-64 and one with AArch64. GitHub's own test job has passed, too. The long random runs found no difference either, 358 of them on x86-64 and 84 as machine code on AArch64. All these runs came after this report, whose other sections are as they were written then.
 
 This is the sequel to the [[PROJECT REPORT - CTK-LOGIC-002 Phase 1 - What two opposite languages share in one compiler and what its checks could see|report on phase 1]]. The two tickets of the phase have reports of their own, on [[PROJECT REPORT - CTK-DATALOG-003 - When a new fact makes an old row wrong|negation and best values]] and on [[PROJECT REPORT - CTK-PROLOG-002 - What a Prolog program still needs when its memory is taken back|garbage collection and errors]]. They explain the algorithms, and this one compares them. It can be read first, by anybody who can read TypeScript. All output of the two examples was printed by [a script](_assets/ctk-logic-002-phase-2-example.mjs), and [its output](_assets/ctk-logic-002-phase-2-example.txt) is stored beside it.
 
@@ -403,7 +403,7 @@ For Prolog, the point is memory. A loop of a million steps runs in a heap of 1 M
 
 These limits belong to the numbers:
 
-- **The full check has not run for this code.** The tests ran on a laptop with x86-64, with internal checks off and on. For the phase, no run on AArch64 and no run of GitHub's checks is recorded.
+- **The full check never ran for exactly this code.** The tests ran on a laptop with x86-64, with internal checks off and on. The check on both machines and GitHub's test job ran later, on phases 2 and 3 together, and passed (see Status at the beginning).
 - **The Prolog times are those of commit 4609b34.** The one correction after it touches only `catch/3` in `findall/3`, and none of the seven programs uses them.
 - **None of the seven programs needs a collection.** They show what the collector costs when it does not run. No large program has been timed with a collector at work.
 - **132 of 210 leaves 78.** They mostly need built-in predicates, floating-point numbers and modules. Of the 18 new ones, 17 are about errors and `findall/3`, and one is about the operator `rem`.
@@ -415,7 +415,7 @@ These limits belong to the numbers:
 - **Built-in predicates** (P5). Each of them can hold a cell while a collection runs. One exit condition of phase 3 is that 180 of the 210 questions are answered correctly.
 - **Removing facts from the Datalog database** (D5) is already built, on the same branch. It uses the order of the rows once more as an order of time. It has [[PROJECT REPORT - CTK-DATALOG-004 - Which rows lose their reason when a fact is removed|its own report]]. Linear memory still accepts no removals.
 - **Speed.** A predicate that calls itself at its end could become a loop, and would then not depend on V8's limit. This is not planned for phase 3.
-- **The full check** of phases 2 and 3 together: long random runs, all planted mistakes, the RISC-V emulator, and both machines.
+- **The full check** of phases 2 and 3 together: long random runs, all planted mistakes, the RISC-V emulator, and both machines. The long runs, the emulator and both machines are done (see Status at the beginning). The planted mistakes were not all run again.
 
 ## 12. What to keep in mind
 
