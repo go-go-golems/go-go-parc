@@ -29,8 +29,10 @@ This report follows the search for the reason. It contains a suspect that was pl
 > - Linux's own driver, started on the same laptop, found the same standstill. The fault is therefore not in our kernel.
 > - Intel's firmware package describes a setting that stops this timer to save power. It fits everything observed. A later run read the corresponding switch: it was off. The kernel turned it on, and the timer counted (section 12).
 > - The test program had reported the failed run as a success, because it never checked how the laptop came back.
+> - When the count does reach zero, the laptop's firmware takes the processor from the kernel and keeps it. The reset follows 2.4 seconds later. So a kernel has one countdown and not two, and our settings had been twice as long as the truth (sections 13 and 14).
+> - Two numbers that fitted well were wrong: a step of the timer is 0.586 s and not 0.6, and one measured time was the difference of two clocks (sections 15 and 16).
 
-**Status.** Updated on the evening of the same day. The cause is found and the timer counts on the laptop. That the laptop resets when the count reaches zero has not been observed yet. Sections 1 to 11 were written before the answer was known, and only two remarks were added to them; section 12 has the result. All observations come from one laptop on one day.
+**Status.** Updated on 25 December 2026. The timer counts on the laptop, it resets a kernel that has stopped, and it is measured what happens in between. Sections 1 to 11 were written before any answer was known, and only a few remarks were added to them. Section 12 is from the evening of the first day and tells why the timer had stood still. Sections 13 to 19 are from the second day and tell what happens at zero. All observations come from one laptop on two days.
 
 ## 1. Why a kernel needs something outside itself
 
@@ -63,6 +65,8 @@ stateDiagram-v2
     SecondRound --> Reset: count reaches 0 again
     Reset --> [*]
 ```
+
+(This is what the simulator does, and what our code assumed. On the laptop the second round is short: section 14.)
 
 The first round exists so that software has a chance to react. The chipset can raise an interrupt at that point, and this detail becomes important in section 4.
 
@@ -284,9 +288,173 @@ The run settles three of the questions in section 11:
 
 One doubt was examined. Linux's driver for the timer had been loaded in the session before. It cannot have left the timer running, because the kernel found the switch in the "off" position. A reset clears this bit, so something set it again during the start. The only program that runs before the kernel, apart from the kit's own loader, is the firmware.
 
-What remains is the last step of the chain. The kernel stopped the timer in an orderly way at the end of the run. Nobody has seen the count reach zero on the laptop, and by working rule 2 the reset is therefore still an assumption. It takes one more run that hangs on purpose.
+What remains is the last step of the chain. The kernel stopped the timer in an orderly way at the end of the run. Nobody has seen the count reach zero on the laptop, and by working rule 2 the reset is therefore still an assumption. It takes one more run that hangs on purpose. (It was made the same evening: section 13.)
 
 The order of events is worth keeping. Two experiments had narrowed the question without answering it, a sentence in a header file named a mechanism, and a few lines of code in an unrelated run confirmed it.
+
+## 13. The first resets, and they came too early
+
+The next deliberate hang ended as it should. The laptop restarted by itself, and nobody touched the button. But the reset came at most 16.8 seconds after the kernel's last line, and the kernel had promised 30.
+
+More resets followed, each after a crash:
+
+| Steps written | The kernel had promised | The reset came after the last line |
+|---|---|---|
+| 25 | 30 s | 16.8 s at the most |
+| 50 | 60 s | 29.5 s, give or take one |
+| 50 | 60 s | 30 s, give or take two |
+
+Twice the steps take twice the time, so the timer did it. And it is always about half of what was promised. The kernel had divided by two because the reset takes two rounds. It looks as if there were only one.
+
+Linux has been through this. Its driver for the same timer changed its mind four times. In April 2017 it began to halve the number, because "all versions count down twice". In September the change was taken back, after a report of early resets. In May 2021 it was tried again, only for machines whose firmware is not called at the first zero. In October that was taken back as well: a reset after twice the time "is still better than a watchdog reset after half the configured value".
+
+The reason for this back and forth is the interrupt of section 4. At the first zero the chipset can call the firmware, and what the firmware does then decides how long the second round lasts:
+
+| At the first zero | The second round | 50 steps mean |
+|---|---|---|
+| nobody is called | as long as the first | 60 s |
+| the firmware loads the smallest number and waits | about two seconds, and the kernel does not run | 31 to 33 s |
+| the firmware resets the machine in its own way | none | 30 s |
+| the firmware clears `TIMEOUT` and returns | the next zero is a first one again | never |
+
+The second row is what Intel asked for in 2002, in its application note AP-725: the handler "is expected to set the TCO_TMR register to its minimum allowable value, write to the TCO_RLD register and then stall". The last row is what coreboot's ordinary handler does. A driver for all machines cannot know which row it is on. A driver for one machine can find out.
+
+The kernel was corrected the next morning. It reads the register that enables these interrupts. If the firmware will be called, it reckons with one countdown, and otherwise with two. This was enough for daily work. It did not say which row was the right one, and a crashed kernel cannot tell.
+
+## 14. A kernel that watches its own end
+
+The deciding test is the opposite of a hang. The kernel stops reloading the timer and stays healthy.
+
+```text
+reload the timer with 50 steps, one last time; t0 = now
+until the machine is reset, or 70 s are over:
+    read count, TCO1_STS, TCO2_STS, number of SMIs
+    if a status or the number of SMIs changed, or a second has passed,
+       or the count is below 3 and has changed:
+        print the time since t0 and all four
+    keep the network running; wait 1 ms
+if 70 s are over: print FAIL, restart in the ordinary way
+```
+
+Before the run it was written down what each explanation predicts:
+
+| Explanation | Last line | Then |
+|---|---|---|
+| A: the firmware keeps the processor | at the first zero | a silence of a second or more, cause "watchdog" |
+| B: the firmware returns, the chipset's second round is short | after the first zero, with a small count going down | reset at the end of that count |
+| C: the firmware resets by a way of its own | at the first zero | reset at once, another cause |
+| D: the first zero is enough | at the first zero | reset at once, cause "watchdog" |
+
+The test ran on the laptop once, with its owner beside it. These are lines of its log:
+
+```text
+watchdog: 0.740 s: count 49, TCO_STS 0000 0000, SMIs 145
+...
+watchdog: 27.850 s: count 2, TCO_STS 0000 0000, SMIs 145
+...
+watchdog: 28.435 s: count 1, TCO_STS 0000 0000, SMIs 145
+...
+watchdog: 28.935 s: count 1, TCO_STS 0000 0000, SMIs 145
+```
+
+The count was due to be zero at 29.02 s. No line about it came, nor any other. The processor began again 2.40 s after that moment, and the chipset named its watchdog as the cause, and nothing else. This is explanation A. B would have printed for two more seconds. C and D have no two seconds.
+
+```mermaid
+sequenceDiagram
+    participant K as Kernel
+    participant T as TCO timer
+    participant F as Firmware (system management mode)
+    K->>T: last reload, 50 steps
+    Note over K,T: 29.0 s: the kernel works on and prints the count
+    T->>F: first zero, TIMEOUT, SMI
+    Note over K: the kernel has lost the processor
+    F->>T: probably: 4 steps, reload
+    Note over F: waits and does not return, 2.3 s
+    T->>K: second zero: the chipset resets the machine
+```
+
+The chipset's name for the cause is "reached zero for the second time". That looks like a contradiction to a log with one countdown. It is none. Both rounds took place, and the kernel was present at the first one only.
+
+One detail stays open. Four steps, the smallest number that Linux's driver accepts, are 2.34 s and leave 0.06 s for the reset itself. This fits a firmware that does what AP-725 asks. It would also fit a chipset whose second round is short by itself, while the firmware only waits. The data sheet of the laptop's own chipset calls the second timer "hard-coded" and gives no length. Seen from the kernel, the two are the same.
+
+The simulator differs from the laptop in one more place. It shows the count 0 for a whole step before it sets `TIMEOUT`. The laptop calls the firmware as soon as the count becomes 0. A program that waits to read "0" works in the simulator and waits in vain on the laptop.
+
+## 15. Measuring two seconds across a reset
+
+The time between the last line and the reset separates A from D. No ordinary clock of the kernel survives a reset, because the processor's own counter, the TSC, starts at zero again. The battery-backed clock goes on, but it shows whole seconds only.
+
+The solution is to look for the moment when that clock *changes*. It can be found to a few milliseconds by reading the clock in a loop. Each side writes this moment down in ticks of its own counter:
+
+```text
+edge():
+    s = seconds of the battery's clock
+    loop: read the seconds until they differ from s
+    return (new time, TSC now / TSC rate)       # "17:07:51 was 43.136 s after my reset"
+
+began = new time - TSC time                     # when this start of the machine began
+```
+
+| Who | The clock changed to | After its own reset | So its counter began at |
+|---|---|---|---|
+| the kernel, before its end | 17:07:51 | 43.136 s | 17:07:07.864 |
+| a program in Linux, afterwards | 17:09:45 | 83.314 s | 17:08:21.686 |
+
+The last reload was 42.397 s after the first of these starts, at 17:07:50.261. The zero 29.021 s later was at 17:08:19.282, and 2.404 s remain until the new start.
+
+### 15.1 The same calculation, done wrongly
+
+Earlier on the same day a kernel had frozen by accident, with 100 steps. I took the arrival of its last line from the clock of the computer that receives the log, and the new start from the laptop's battery-backed clock. The result was 59.9 s. The setting was 60 s, so this looked like a precise confirmation, and it went into the textbook.
+
+The laptop's clock was 0.8 to 1.4 s behind the other one. The true time was 60.7 to 61.3 s. This is one countdown of 58.0 to 58.6 s plus the 2.4 s of the firmware, which nobody had measured at that point. The wrong number agreed better with the wrong expectation than the right one would have.
+
+## 16. A step of 0.586 seconds
+
+The rules for the run said that the last line would come between 29.4 and 30.6 s. It came at 28.935 s. By the letter of the rules, the run decided nothing.
+
+The window had been reckoned with 0.6 s a step. The data sheet says "approximately 0.6 seconds". The log can say it better, although each line contains only a whole number. If the count goes from 50 to 49 at a time *p* and then falls every *s* seconds, a reading of *n* at the time *t* means
+
+> p + (49 − n) · s ≤ t < p + (50 − n) · s
+
+Two readings remove the unknown *p*. A reading *n* at *t* and a later one *m* at *u* give
+
+> (u − t) / (n − m + 1) < s < (u − t) / (n − m − 1)
+
+The upper bound needs readings that are at least two steps apart. The 40 lines form 780 pairs, and together they leave 0.5833 s to 0.5864 s. 0.6 is excluded.
+
+The ACPI timer runs at 3.579545 MHz, and 2²¹ of its ticks take 0.58587 s. This lies inside the bounds, and the two timers stop together (section 12), so the one is probably derived from the other. No document that I found says so.
+
+Changing a rule after the result is known is a way to fool oneself. Here it is defensible for one reason: the length of the step comes from the lines before the zero, and the verdict comes from what happened after it.
+
+The kernel goes on reckoning with 0.6 s. A test that asks for 30 s gets 28.7 to 29.3. The rule for its users, more than the longest wait and never less than 25 s, has room for that.
+
+## 17. Asking the chipset why
+
+A restart destroys the evidence in memory. The chipset's power management controller keeps a note: a register whose bits name the cause of the last reset, among them bit 6, "Host TCO watchdog timer reached zero for the second time". Our kernels now print this register at every start, and a small program for Linux does the same.
+
+The note was right each time, and it was still misread once. After somebody had pressed the power button, the register said "by software". No software of ours had done that. Another bit in the same controller tells whether the memory kept its power through the last restart. After an ordinary restart and after the watchdog it was 1, and this time it was 0. So this had been no plain reset. Switching a machine on is not a reset in the sense of the register, and so it may leave an older note standing.
+
+Three rules follow for reading such registers:
+
+- Read them before arming the watchdog, because arming clears its status bits.
+- Read them in the first system after the reset, because the next reset overwrites them.
+- Read something beside them that tells whether the last start was of a kind that writes a note at all.
+
+The firmware leaves more behind. After each reset by the watchdog there is a record in the ACPI table for boot errors, about 3,300 bytes long. Its identifier is the one that coreboot gives to Intel's CrashLog, the state that the processor and the chipset save from their units in a crash. Linux finds the record and skips it, because it is longer than what Linux prints. Its contents have not been read.
+
+## 18. What is still open
+
+- Whether the firmware or the chipset makes the second round short. No observation from the kernel can separate the two.
+- What the CrashLog of a stopped kernel says, and whether it names the place where it stopped.
+- Whether the timer counts while the processor package is in its deepest idle states. In the two lighter ones, C2 and C3, it does: with all processors resting for three seconds, five and six steps passed.
+- Another version of this laptop's firmware may behave differently, and other laptops certainly do. The test takes half a minute and one restart.
+
+## 19. Working rules, continued
+
+9. To learn what happens after an event that stops a kernel, let a healthy kernel run into it.
+10. A data sheet's "approximately" is a tolerance that somebody has to measure before a rule is built on it.
+11. Subtract two times only if one clock gave both.
+12. Be as careful with a number that fits as with one that does not. The 59.9 s were never questioned, because they were so close to 60.
+13. When a prediction fails on a side issue, say so before drawing the conclusion, and say which part of the evidence the conclusion rests on.
 
 ## Sources
 
@@ -302,13 +470,22 @@ In the repository, `/home/manuel/code/wesen/2026-12-24--f12-os`:
 | `notes/hw-runs/2026-12-24-linux-itco-wdt.txt` | Linux's driver on the same timer |
 | `ttmp/2026/12/24/F12-USB-HUB…/sources/03-tco-timer.md` | The argument of section 8, with line numbers |
 | `ttmp/2026/12/24/F12-USB-HUB…/reference/01-diary.md` | The detailed diary, steps 9 to 13 |
+| `book/kern/devloop/kernel/watchdog.c` | The test of section 14 |
+| `book/kern/devloop/kernel/why.c`, `host/whyreset.c` | The cause of the last reset, in the kernel and in Linux |
+| `notes/hw-runs/2026-12-25-cycle38-*.txt` | The run of section 14 |
+| `ttmp/2026/12/25/F12-WATCHDOG…/design-doc/01-…guide.md` | All observations, the explanations, and the rules fixed before the run |
+| `ttmp/2026/12/25/F12-WATCHDOG…/scripts/02-run-38.py` | Every number of sections 14 to 16, computed from the logs |
 
 Documents:
 
 - Linux 6.8, [`drivers/watchdog/iTCO_wdt.c`](https://github.com/torvalds/linux/blob/e8f897f4afef0031fe618a8e94127a0934896aba/drivers/watchdog/iTCO_wdt.c), with [the SMI option](https://github.com/torvalds/linux/blob/e8f897f4afef0031fe618a8e94127a0934896aba/drivers/watchdog/iTCO_wdt.c#L524-L532).
 - Intel's firmware package for Raptor Lake, [`FspsUpd.h`, `EnableTcoTimer`](https://github.com/coreboot/coreboot/blob/f3f6db9d9a2934e2407db6ea383fdec18be029a2/src/vendorcode/intel/fsp/fsp2_0/raptorlake/FspsUpd.h#L2636-L2642).
 - coreboot, [`fsp_params.c`](https://github.com/coreboot/coreboot/blob/f3f6db9d9a2934e2407db6ea383fdec18be029a2/src/soc/intel/alderlake/fsp_params.c#L948-L959) and [`pmc.h`](https://github.com/coreboot/coreboot/blob/f3f6db9d9a2934e2407db6ea383fdec18be029a2/src/soc/intel/alderlake/include/soc/pmc.h#L107-L108), for the Alder Lake family, to which the laptop's chipset belongs.
-- Intel, [*700 Series Chipset Family Platform Controller Hub Datasheet, Volume 2*](https://cdrdv2.intel.com/v1/dl/getContent/743845), document 743845, sections 4.3.84 and 31.1.
+- Intel, [*700 Series Chipset Family Platform Controller Hub Datasheet, Volume 2*](https://cdrdv2.intel.com/v1/dl/getContent/743845), document 743845, sections 4.3.84 and 31.1; for sections 14 to 17 also 4.3.1 and 4.3.88 to 4.3.90.
+- Intel, [*Using the Intel ICH Family Watchdog Timer (WDT)*](https://www.uefi.org/sites/default/files/resources/Watchdog%20Descriptor%20Table.pdf), application note AP-725, 2002, pages 16 to 20.
+- Intel, [*700 Series Chipset Family On-Package Platform Controller Hub Datasheet, Volume 1*](https://cdrdv2.intel.com/v1/dl/getContent/763122), document 763122, chapter 4: the "hard-coded" second timer.
+- Linux, the four changes of mind: [1fccb73011ea](https://github.com/torvalds/linux/commit/1fccb73011ea), [fc61e83a2930](https://github.com/torvalds/linux/commit/fc61e83a2930), [cb011044e34c](https://github.com/torvalds/linux/commit/cb011044e34c), [6e7733ef0bb9](https://github.com/torvalds/linux/commit/6e7733ef0bb9).
+- coreboot, [`cper.h`](https://github.com/coreboot/coreboot/blob/f3f6db9d9a2934e2407db6ea383fdec18be029a2/src/include/cper.h#L512-L514): the identifier of a CrashLog record.
 
 With this report: the readings in [watchdog-count-simulator.txt](_assets/watchdog-count-simulator.txt) and [watchdog-count-laptop.txt](_assets/watchdog-count-laptop.txt), and [watchdog-figures.py](_assets/watchdog-figures.py), which draws the figure.
 

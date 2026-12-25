@@ -1,0 +1,389 @@
+---
+title: "F12-OS: Who keeps the processor of an idle laptop awake"
+aliases:
+  - F12-POWER report
+  - F12-OS speed, rest, energy and heat
+  - Package C-states and display watermarks in a small kernel
+tags:
+  - project
+  - operating-systems
+  - hardware
+  - x86
+  - power-management
+  - c-states
+  - rapl
+  - display-engine
+status: active
+type: project
+created: 2026-12-25
+repo: /home/manuel/code/wesen/2026-12-24--f12-os
+---
+
+# Who keeps the processor of an idle laptop awake
+
+A Framework Laptop 12 stands on a table. Its screen is lit, nobody touches it, and the small operating system that runs on it has nothing to do. It takes 15.8 W. Its battery holds 50 Wh, so without the charger it would be empty after a little more than three hours. On the same laptop, with its screen lit, Ubuntu let the whole processor rest for about four of its first five minutes. Under our kernel, the counters for that rest still read 0 after hours.
+
+F12-OS is a set of small kernels, written for this laptop and explained in a textbook. One of them, Glimmung, has a core in C and its services in JavaScript. On the morning of 25 December 2026 it learned to read what the machine takes, to ask for a speed, and to put its processors into the states of rest that the firmware offers to Ubuntu. This report follows the watts from the cores outwards: what a core saves, what it cannot save, and which part of the machine, far away from the cores, decides about the rest.
+
+> [!summary]
+> - The processor counts its own energy, and a circuit beside the battery's charger measures the whole laptop. When the first one says that work takes 7.4 W or 17.1 W more, the second one says 1.20 and 1.21 times as much. This is the evidence that both can be believed.
+> - The cores are not the problem. All eight processors together take 1.0 to 1.4 W at rest. What the cores share, the large cache, the memory controller and the regulators, takes 4.2 W and stays on as long as anything keeps the *package* awake.
+> - A core that is asked for 800 MHz runs at 2,084. The reason is a mechanism called Race to Halt. With one bit changed, the same request gives 798 MHz.
+> - The display kept the package awake. The firmware leaves the display's *watermarks* for a sleeping memory switched off, and a kernel that takes over the firmware's picture takes over this as well. With calculated watermarks the package was in the state PC3 for 63 % of three seconds, without them never, and it took 1.15 W less.
+> - The prediction for that run was fixed before it. One of its sentences was wrong, one of its rules would have been fulfilled without any effect, and one check failed although the hardware had done nothing wrong. Section 8.2 is about these three.
+
+**Status.** Speed, rest, energy and the readings of heat and limits were measured on one laptop, in four runs of one morning. The test `package`, which shows the rest of the whole processor, ran once, with a person watching the screens. The comparison with the battery's own current has not run.
+
+## 1. A processor that counts its own energy
+
+Energy is power times time: one watt for one second is one joule. Intel's processors add up the joules that they use, in registers that only the kernel can read, the *model-specific registers* or MSRs. The group of counters is called RAPL. Another register, 606h, gives the unit, which is 1/16,384 J on this laptop.
+
+| Register | What it counts | Where the number comes from |
+|---|---|---|
+| 611h | the *package*, that is, everything on the processor's module | the processor |
+| 639h | the cores | the processor |
+| 641h | the graphics engine | the processor |
+| 64Dh | the *platform*, the whole laptop | a resistor beside the battery's charger |
+
+Two readings of the first one, with the clock beside them, are enough for a power. The clock went on by 5,021,173,946 ticks, which are 2.012 s, and register 611h by 317,263 steps, which are 19.36 J. So the package had taken 9.6 W.
+
+A counter that a processor keeps about itself needs a witness. The usual one is the current of the battery, but this laptop was on its charger, where that current is 0. The fourth counter does the job, because it is made elsewhere. A charger chip, an ISL9241, measures the current through a resistor and hands the value to the processor as an analogue signal called Psys. If the package takes 10 W more, the laptop has to draw at least 10 W more, and a little beyond that, since the regulators between the two lose a part. The rule for passing was fixed before the measurement: from rest to work, the laptop's growth is between 1.0 and 1.5 times the package's.
+
+| From rest to work | The package grows by | The laptop grows by | Factor |
+|---|---|---|---|
+| one large core | 7.36 W | 8.81 W | 1.20 |
+| all eight processors | 17.06 W | 20.66 W | 1.21 |
+
+In the second run, with a monitor on a USB-C port, the factors were 1.21 and 1.22. A counter that was wrong would hardly give the same factor four times.
+
+The same run shows what the fourth counter sees and the first one does not. With the monitor the idle laptop took 6.7 W more, and the package 0.9 W more. The monitor gets its supply from the port. This is a conclusion from two runs. Pulling the cable while the counter is watched would prove it.
+
+### 1.1 The number that was a picture
+
+The first reading of the morning said 19.4 W for a laptop that nobody touched. As a value for an idle laptop it was wrong. The output of the same program also said that the first processor had been awake for 29 % of the time. That was written down and not questioned.
+
+An hour later a list of the services' work had the answer. The screen saver had used 19.6 % of a processor, all other services together 2.8 %. The saver begins after five minutes without a key, and the first reading had begun ten seconds after that. The picture was computed twenty times a second and cost 2.9 W.
+
+The rule that came out of it is short: whoever measures an idle machine has to show that it was idle. The service that reads the counters now shows, beside the watts, the share of time in which the first processor was awake.
+
+## 2. Four ways to wait
+
+A processor without work could run round in a loop. Kernels do better and execute `HLT`, which stops the core until an interrupt comes. That is the shallowest of several states, the *C-states*. In C1 the core's clock stops. In C6 the core has also emptied its own caches, stored its registers in a small memory and given up its supply. A deeper state takes less, and the core needs longer until it can go on.
+
+`HLT` leads to C1. For the others there is a pair of instructions. `MONITOR` names an address, and `MWAIT` waits until somebody writes there, or until an interrupt comes. A number in a register, the *hint*, says how deep the core may go. The firmware's table for this laptop has three entries, with the hints 0x00, 0x21 and 0x60, and promises that a core is back after 1, 127 and 1,048 µs.
+
+The test `rest` lets one processor rest while another one waits a moment, reads the clock and wakes it. The one that was woken reads the clock before it does anything else. Each core also has counters for its time in C6 and C7, so the test learns whether it got the state that it had asked for.
+
+| Way to wait | A large core goes on after | It had been in |
+|---|---|---|
+| `HLT` | 3.1 µs | C1, for 99 % of the time |
+| `MWAIT` with 0x00 | 1.3 µs | C1, for 99 % |
+| `MWAIT` with 0x21 | 65 µs | C6, for 98 % |
+| `MWAIT` with 0x60 | 65 µs | C7 or deeper, for 98 % |
+
+*Middle values of ten wake-ups each, one run.*
+
+Two checks failed in the first run, both for `HLT`: it took 3 µs, and the rule had allowed 2, from the firmware's 1 µs and one for the measurement. The rule was wrong. The firmware's table says which instruction its number belongs to, and that is `MWAIT` with 0x00, where the promise holds. `HLT` reaches the same state and leaves it by a longer way. An interrupt has to arrive, and its handler has to run, before the program goes on. `MWAIT` simply ends when the watched line of memory is written.
+
+The last line needs a remark. The firmware allows 1,048 µs for 0x60, and the core needed 65. The package never rested in this test, because the processor that did the waking was awake. When the whole package rested too (section 8), the first processor was back 118 µs after its time in one rest and 102 in another. That is more than 65 and still far from 1,048, which may cover deeper states than the ones reached here.
+
+## 3. Where the watts are
+
+The test `energy` held six situations for a quarter of a second each. The package's own number is divided here into the cores and what they share, and the last part is the laptop without its processor.
+
+![The power of the cores, of what they share, and of the rest of the laptop, in six situations](_assets/idle-laptop-watts.png)
+
+| What the eight processors do | Cores | Shared parts | Rest of the laptop | Together |
+|---|---|---|---|---|
+| all wait in `HLT` | 1.4 W | 4.2 W | 8.4 W | 14.0 W |
+| seven in the deepest state, one in `HLT` | 1.0 W | 4.2 W | 8.1 W | 13.2 W |
+| the same, but one wakes every ms from `HLT` | 1.7 W | 4.1 W | 8.8 W | 14.6 W |
+| the same, but it wakes from C6 | 1.1 W | 4.2 W | 8.3 W | 13.6 W |
+| one large core computes | 8.5 W | 4.5 W | 9.9 W | 22.8 W |
+| all eight compute | 18.1 W | 4.5 W | 12.0 W | 34.7 W |
+
+*One run on the laptop, without a monitor, on the charger, 250 ms for each line. The figure is drawn from `_assets/idle-laptop-watts.txt`.*
+
+The second line is the important one. Seven of eight processors are as deep in rest as they can be, and the package takes 0.4 W less. The cores are down to 1.0 W, and 4.2 W are left. They feed what the cores share: the last cache, the ring that connects the cores to it, the memory controller, clocks and regulators.
+
+These parts have states of rest of their own, the *package C-states*, PC2 to PC10. A kernel cannot ask for one. It asks for core states, and the processor works out the rest. The package goes no deeper than the least deeply resting core, and then only as deep as the graphics, the display and the devices allow. Seven counters say how long it was in each state. After hours under our kernel, all seven read 0.
+
+The third and fourth lines are about a habit. Our kernel looks round a thousand times a second. Waiting in `HLT` in between costs the laptop 1.4 W more than not waking at all. Waiting in C6 costs 0.3 W, and it delays the answer to an interrupt by some 60 µs.
+
+## 4. A request that was not obeyed
+
+There is a second way to save energy in a core: work more slowly. A core needs less voltage at a lower speed, so every step takes less energy. A kernel asks for a speed with a number in register 199h, in steps of 100 MHz. The first run asked for 8, which is 800 MHz, and a large core ran at 2,069.
+
+The same run also tried six numbers, and the laptop knew only two answers. A later run set one more bit:
+
+| Number in 199h | As the firmware left the machine | With bit 20 of 1FCh set |
+|---|---|---|
+| 4 | 1,833 MHz | 399 MHz |
+| 8 | 1,895 MHz | 798 MHz |
+| 11 | 1,895 MHz | 1,097 MHz |
+| 12 | 4,489 MHz | 4,489 MHz |
+| 20 | 4,489 MHz | 4,489 MHz |
+| 45 | 4,489 MHz | 4,489 MHz |
+
+*A large core. A small one gave 1,901 to 1,951 MHz for the first three numbers without the bit, and 399, 797 and 1,096 with it. For the last three it gave 3,230 to 3,281 in both cases.*
+
+**The upper half is Race to Halt.** Intel's description of its firmware's settings for this generation says it in two sentences: "RTH will dynamically increase CPU frequency in order to enter pkg C-State faster to reduce overall power. (RTH is controlled through MSR 1FC bit 20)". Below a certain speed the processor runs faster than asked, so that everything can rest sooner. The bit was 0 here, which leaves the mechanism on. The rule for the proof was fixed before the scene existed: with the bit set, 800 MHz to one percent. The answer was 798 MHz on both kinds of core.
+
+**The step from 11 to 12 is the border of turbo.** Register 64Ch holds the *turbo activation ratio*, the highest number that still means a speed. It reads 11 here. Every larger number means "as fast as heat and power allow", which is 4.5 GHz for one large core. The firmware asks for 12. By the data sheet 12 is this processor's base frequency, 1.2 GHz, and a reader of the register would expect a slow machine. Between 1.1 GHz and everything there is no request at all in this register. The manual describes the field and does not say what a request above it does. Linux has it in code: it takes 64Ch as the end of its range without turbo.
+
+### 4.1 The newer way of asking
+
+Newer Intel processors can choose their speed themselves. The kernel names a range of *levels* and a preference, and the processor does the rest: hardware-controlled performance states, or HWP. Only a reset switches it off again, so its test came last in a session. It gave each core one level as both ends of the range:
+
+| Level | 5 | 10 | 15 | 20 | 30 | 40 |
+|---|---|---|---|---|---|---|
+| a large core, level × 78.741 MHz | 394 | 787 | 1,181 | 1,575 | 2,362 | 3,150 |
+| it ran at, in MHz | 399 | 698 | 1,097 | 1,496 | 2,294 | 3,092 |
+
+Here the speeds between 1.1 and 4.5 GHz exist, and no Race to Halt raises a request: the processor keeps to the maximum. The factor 78.741 comes from Linux. The test had expected 787 MHz for level 10, give or take 60, and two of its 16 checks failed. A core runs only at whole multiples of its 100 MHz clock, and between two of them a large core takes the lower one. Whoever needs at least 800 MHz has to ask for level 11.
+
+## 5. Is it better to hurry?
+
+Slow work takes less energy for each step but lasts longer, and everything that must stay awake is paid for longer. The opposite plan is to hurry and then rest. The comparison needs a core that is really slow, so it became possible only with the bit from the last section. The same 20 million steps of work, each time followed by rest until 150 ms have passed:
+
+| Speed | Work | Energy of the work | Rest | Energy in 150 ms |
+|---|---|---|---|---|
+| 798 MHz, as asked | 150.3 ms | 1,012 mJ | none | 1,012 mJ |
+| 2,084 MHz, the processor's own choice | 57.6 ms | 439 mJ | 92.8 ms | 1,033 mJ |
+| 4,489 MHz | 26.7 ms | 361 mJ | 123.6 ms | 1,152 mJ |
+
+*One run. Work and its energy are measured. The last column adds the rest at the 6.4 W that the idle package took in the same run.*
+
+The energy of the work alone favours the fastest run, and that is where a careless comparison would end. But the package goes on taking 6.4 W afterwards, and so hurrying loses here.
+
+The result depends only on the power of that rest. Two of the lines cross at 2.5 W and at 6.2 W. If the package took less than 2.5 W between two pieces of work, the fastest run would be the cheapest. Above 6.2 W the slowest one is. Between the two it is the speed that the processor had chosen by itself. The name of the mechanism says which case it is made for: Race to Halt pays when the halt is deep. Under our kernel it is not.
+
+Both ways of saving, resting and working slowly, end at the same place. The package has to rest.
+
+## 6. The same laptop, another kernel
+
+It was possible that this laptop's package could not rest at all with a lit screen. Then Ubuntu ran on it, with the panel and a monitor lit, the same two screens on which Glimmung had shown its pictures. About five minutes after its start, its counters said:
+
+| State | Ubuntu | Glimmung |
+|---|---|---|
+| PC2 | 41.5 s | 0 |
+| PC3 | 21.1 s | 0 |
+| PC6 | 188.0 s | 0 |
+| PC7 to PC10 | 0 | 0 |
+
+So a lit laptop can rest for most of the time. This comparison is worth more than any single measurement here. It takes the hardware, the processor's generation and the screens out of the list of possible reasons, and leaves the kernel.
+
+What does the package wait for? Each state needs the next part of the machine to be ready:
+
+```mermaid
+flowchart TD
+  C["cores: all eight in C6 or deeper"] --> P["package: PC2, then PC3 and deeper"]
+  P --> M["memory: refreshes itself, nobody can read it"]
+  M --> B["display buffer: enough points until the memory is awake"]
+  B --> W["watermarks: how many points are enough"]
+  C -.- c1["Glimmung: the first processor waits in HLT, C1"]
+  W -.- w1["Glimmung: levels 1 to 5 off, as the firmware left them"]
+  style c1 fill:#f7d9dc,stroke:#c0392b
+  style w1 fill:#f7d9dc,stroke:#c0392b
+```
+
+The first link is known from section 3. The graphics engine is not in the way: a status register says that it is in its own state of rest, although our kernel has no driver for it. The memory is the interesting one. In PC3 it refreshes itself, and nobody can read it. And one part of a resting laptop reads it all day.
+
+## 7. What a lit screen needs
+
+The display engine sends the panel 162 million points in a second, four bytes each, also when the picture has not changed for an hour. It does not fetch them one by one. It has a buffer of 1 MiB for the panel, enough for 137 rows. Another part of the project has watched how it is filled, by painting single rows at a chosen moment of a frame and looking whether the panel still got the old ones. Rows 0 to 140 were fetched within 40 µs of the frame's beginning, the next ones after 2.79 ms, row 540 after 6.83 ms. The engine fills its buffer in a burst about every 2 ms, and in between it does not need the memory.
+
+In these pauses the memory could sleep. But it needs 54 to 158 µs to wake up, depending on how deeply it slept, and the panel does not wait. So the engine has to be told how much must be left in the buffer at the moment when it calls for more. That number is a **watermark**. There is one for each depth of the memory's sleep, called a *level*. Level 0 belongs to a memory that is awake, levels 1 to 5 to a sleeping one. A level can be switched off, and then the memory may not sleep that deeply. It must be on for every picture on every screen, or it does not count.
+
+The firmware writes level 0 and leaves the others off. Intel's manual asks for that, as simple settings for the time before the operating system, and adds: "This will not allow package power saving states". A driver for the display calculates the levels. A kernel without one, which paints into the firmware's picture, gets a working screen for nothing and pays for it all day. Glimmung had even read and logged these registers, hours before, and nobody had asked what they meant.
+
+Intel has published no such manual for the graphics of this processor. The one used here is for Alchemist, a graphics card. Linux gives both the same display version, 13, and that is the reason to trust it. The next two sections show how the trust was tested.
+
+### 7.1 Calculating a level
+
+Take level 1. The memory needs 54 µs, the picture has 1,920 points of four bytes in a line, and the panel gets 2,140 points for a line, pause included, at 161.79 MHz.
+
+```text
+a line on the panel     2140 / 161.79 MHz     = 13.23 µs
+lines in 54 µs          54 / 13.23 = 4.08       rounded up: 5
+a line in the buffer    1920 x 4 / 512        = 15 blocks, and one more,
+                                                since it may begin inside a block: 16
+level 1                 5 x 16 + 1            = 81 blocks, 5 lines
+the register            on | 5 << 14 | 81     = 80014051h
+```
+
+A level needs a tenth more than it says, and it must fit into the picture's share of the buffer, 2,048 blocks here. There is one more condition. In the pause between two pictures, 794 µs on this panel, the engine has to fill the buffer from the beginning. A line for the start, the time of the memory and the lines of level 0 must fit into the pause. If a level does not fit, it stays off, and so do all deeper ones.
+
+This is the core of the function, simplified for a picture that is not stored in tiles:
+
+```c
+for (u32 i = 0; i < WM_LEVELS; i++) {
+    /* what happens in this time, in points */
+    u64 points = up((u64)us[i] * s->khz, 1000);
+    u32 lines = up((u64)us[i] * s->khz, s->line * 1000);
+    u32 blocks = lines * (up(s->width * s->bytes, 512) + 1) + 1;
+    if (!i) first = lines;
+    fits = lines <= 255 && blocks + up(blocks, 10) < s->share &&
+           (!i || (1 + first) * s->line + points <= s->pause * s->line);
+    if (!fits) break;
+    values[i] = 1u << 31 | lines << 14 | blocks;
+}
+```
+
+The times cannot be calculated. They belong to the memory and the board, and Linux asks the processor's power controller for them. We took the ones that Linux had printed on this laptop.
+
+### 7.2 Three witnesses before the first write
+
+A level that is too low lets the buffer run empty in the middle of a line, and the panel gets a wrong point. So the function was compared with three independent results before anything was written:
+
+- With Ubuntu's kind of picture it returns the four values that Linux had written into this laptop's registers, two for the panel and two for the monitor.
+- With our picture it returns the level 0 that the firmware had set, 80004011h.
+- With 38 µs it returns 8000C031h. The firmware keeps that value in a register behind level 5. It is the firmware's own watermark for the moments in which the memory changes its speed.
+
+The third one had not been looked for. It turned up when the registers behind the levels were read to make sure that nothing there was in the way.
+
+### 7.3 The next holder
+
+By the data sheet, Glimmung will not reach PC6 even with the right watermarks. It has a table for the USB-C controller inside the processor: while that is switched on, in the state D0, the package goes to PC3 at most. Under our kernel it is switched on, and in the run of section 8 the package did stop there. This line corrected a prediction that had already been sent out, "Ubuntu's C6 will come as soon as all cores rest". It had been made before the display's manual and this table had been read.
+
+## 8. A test that may show wrong points
+
+The test `package` does two things that no other test does. It lets all eight processors rest at once, without a guard among them, and it writes the watermarks. Both can go wrong in ways that a program does not notice, so most of the design is about the way back.
+
+**Who wakes the machine?** The first processor's own timer should. A bit in the processor says that it goes on counting in deep states, but nobody had tried it here with a resting package. Behind it is a second alarm, a timer in the chipset, whose interrupt comes from outside. Behind that is the watchdog, which resets the laptop. The test reads the watchdog's count before and after the rest, and so it also answers a question from another part of the project: does the watchdog go on counting while the package rests?
+
+**In which order are the registers written?** The engine stores the written values and uses them only from the next frame on, after the picture's address has been written once more.
+
+```text
+1  compare: our own level 0 and the time of a line must be what the firmware set,
+   and the buffer must be shared as the calculation assumes; otherwise stop
+2  Intel's repair: four bits in register 46434h
+3  erase the engine's old notes about an empty buffer
+4  levels 1 to 5, from the lowest up, for every screen that is on
+5  the address, with the value that it has already
+6  if a screen stands still after that: the way back at once
+
+back: levels 5 to 1 off, the address, one frame of waiting on every screen;
+      the four bits stay until the next reset
+```
+
+The second step was missing at first. Intel publishes a list of known mistakes in its display engines, and one entry concerns the moments in which the memory changes its speed: an addition there does not work, and software shall switch it off with four bits when it starts the display. The program had only checked for these bits and would have refused without them. On the laptop they were not set. The firmware leaves the memory awake, so nobody had noticed. Linux sets them at every start. The bits are the one thing that the test does not put back. Until every screen has begun a new frame the old levels still count, so clearing the bits would need the right moment, also after a crash; and Linux never clears them. Whoever copies the watermarks from another system has to look for what that system wrote before them.
+
+The way back is also taken at the end of the kernel, when a screen is unplugged, and as the first act after a crash. The function that guards the display's registers accepts exactly two values for a level, the one that was found and the one that was calculated, and only while the test runs.
+
+**What counts as a success?** The rules were written down before the first run on any machine:
+
+- With the firmware's watermarks, the package is never in PC3 or deeper. The prediction beside this rule said: moments of PC2 at most.
+- With ours, it rests for at least half of three seconds, in PC2 and PC3 together.
+- The engine notes no empty buffer. The checksum of the picture is the same before, after, and in each frame of one second, in which the first processor wakes every millisecond to collect them.
+- The watchdog's count falls by four to six steps of 0.6 s in both rests.
+
+A person beside the laptop looks for flicker, because the checksum is calculated in the engine and not on the glass.
+
+In the simulator, 22 of the 23 checks pass. The levels were written into an imitation of the display engine, 59 frames had the same checksum, the firmware's values came back, and the watchdog's count fell by five steps both times. The check that fails there is the rest itself, because a virtual processor has no package states. That is exactly the one that matters.
+
+### 8.1 What the laptop answered
+
+The test ran once, with the panel and a monitor lit:
+
+| The first processor; the other seven rest in `0x60` | Watermarks | PC2 | PC3 | Package | Laptop |
+|---|---|---|---|---|---|
+| rests for 3 s | the firmware's | 99.9 % | 0 | 5.16 W | 19.71 W |
+| rests for 3 s | ours | 37.0 % | 62.9 % | 4.01 W | 17.65 W |
+| is up every millisecond, for 1 s | ours | 47.7 % | 33.4 % | 5.47 W | 19.00 W |
+| is up every 10 ms, for 0.5 s | ours | 38.6 % | 59.2 % | 4.14 W | 17.84 W |
+
+The conclusion was right. Between the first two lines only the watermarks and the four bits of Intel's repair have changed, and PC3 went from nothing to 63 % of the time. The checksum was the same in 59 frames, no buffer had run empty, and the person beside the laptop saw no flicker. The watchdog went on counting in both rests.
+
+The memory has to wake up whenever a buffer is filled. The panel's part of the buffer holds 137 rows of 13.23 µs and the monitor's 68 rows of 14.81, so there are 1.54 fillings in a millisecond. The 37 % in PC2 are then 0.24 ms for each. This is a calculation from one number, and nobody has measured a single filling.
+
+The last two lines show what a kernel pays for looking round. A hundred times a second costs 0.13 W more than resting, a thousand times 1.45 W: 1.3 and 1.5 mJ for each time. A kernel with a tick of a millisecond loses more by it than the watermarks save.
+
+The laptop's own numbers cannot be split further. It took 2.06 W less with the watermarks, and the regulators explain only 1.2 times the package's 1.15. The memory chips, which the package's counter does not see, may explain a part of the rest. But from the second line to the third the package takes 1.45 W more and the laptop only 1.35, so something else changed by some tenths of a watt in the meantime. To separate the two, the first two lines would have to be measured in turn, several times.
+
+### 8.2 Three things that were wrong with the test
+
+**The prediction.** PC2 was not a matter of moments. The data sheet describes three ways into this state, and the second is a stay: everything rests, but "constraints" forbid every deeper state. The prediction had been built on the first one alone.
+
+**A rule that both sides pass.** "In PC2 and PC3 together for at least half of the time" was the rule for our watermarks. The rest with the firmware's would have passed it as well, with 99.9 %. If the watermarks had had no effect at all, the test would have reported success. What proves the effect is PC3 alone, and the test asks for that now. The question to ask of each rule in advance is which result of the comparison would break it.
+
+**A check that asked who rang.** 22 of 23 checks passed. The one that failed said that the first processor's own timer had not woken it. It had counted the interrupts on the line of the second alarm, the HPET, and found at least one. But the processor was back 0.1 ms after its time in both rests, and the HPET was set to 300 ms after it. So the timer had worked, and something else had used the line. An input of the I/O APIC is a wire that several devices can share, and the chipset's data sheet advises against an edge-triggered HPET there. What rang is not known: the test had written down neither how often nor when. It asks for the delay now, and logs the rest.
+
+The search for the reason showed something worse. The function that switches the second alarm off also closes its input, and nobody opened it again for the next scene. So three of the four scenes had no second alarm, only the watchdog. No simulator run had shown it, because the alarm is needed only if the first one fails. So the first timer was broken on purpose, in a copy of the kernel in the simulator, and the repaired alarm failed again: it rings once, but a scene has more than one rest. Now the processor stays awake after it was needed, and the broken copy comes through. A second alarm has to be tested by itself, with the first one switched off.
+
+## 9. Mistakes, and what found them
+
+| The mistake | What found it |
+|---|---|
+| 19.4 W for an "idle" laptop, with a screen saver at work | a list of the services' work, an hour later; the proof had been in the first output |
+| the firmware's 1 µs applied to `HLT` | the failed check, and then the firmware's own words beside the number |
+| "asked for 800 MHz, it runs at 800 MHz" as a rule | the failed check; a second scene with one bit changed turned the guess about the reason into a result |
+| "moments of PC2 at most", and a rule for success that the comparison would have passed too | the run on the laptop, and reading the data sheet's table to its end |
+| three of four scenes without the second alarm | reading the code for the reason of another failed check |
+| level 10 of a large core expected at 787 MHz | the failed check, and the other five levels of the same run |
+| "the package will reach C6 when all cores rest" | the display's manual and one line of the data sheet, both read after the sentence had been sent |
+| after the way back, the guard still let the watermark values pass | the full form of a test on the development computer, which tries all values for each register; its quick form had passed |
+| "a screen that stops after the writes leads back" had a check that stopped the screen before the first write, so nothing was tested | a new expectation in the same check, which failed |
+| the pixel clock came out wrongly on a loaded computer, because the program took six frames for four | the simulator; the kernel refused to write, as it should when its own numbers do not fit the firmware's |
+
+Several were found by a check or a rule that was itself wrong. In each case the old rule stands in the design document beside the new one, with the measurement that changed it. A rule that is changed silently after a failure would be worth nothing.
+
+## 10. Heat, limits and other people's tables
+
+The same ticket read what the machine says about its limits. The processor's registers say 20 W for a long time, 55 W for a short one, and 100 °C, and Ubuntu reads the same. A PCI device inside the processor repeats these limits in its memory, for software that must not read registers of the processor. Under Glimmung both places agree. Under Ubuntu the device says 15 and 40 W, and the registers still 20 and 55. So these are two places and not one with two addresses. Which of them the processor obeys when they differ, none of the sources says.
+
+A second device gives access to telemetry, thousands of bytes of counters. No description of their layout was found for this processor; Intel publishes one for later ones. Three words could be named by comparison: a register was read, then the area, then the register again, and the word had to lie in between. Two of them are the laptop's and the package's energy. The same method could name more of them.
+
+The processor can also describe its own cores. The *hardware feedback interface* writes a table into memory with a speed and an efficiency for each processor, for four kinds of programs. For code without vectors the large cores have 58 and the small ones 33. Two of Intel's kernel developers have shown the arithmetic behind such numbers for an earlier processor, and with this laptop's highest clock it gives the four speeds of our large cores exactly.
+
+## 11. What holds elsewhere
+
+- **RAPL** is not Intel's alone. AMD's processors have counters for the package and for the cores with register numbers of their own; Linux reads both kinds in one driver, `intel_rapl_msr.c`. The platform counter works only if the board supplies the signal, so compare it with the package before trusting it.
+- **A request for a speed is a wish.** Race to Halt, the turbo activation ratio and hardware-controlled speeds all come between the request and the clock. The actual speed has to be measured, with the pair of counters APERF and MPERF.
+- **Package states need everybody.** The question "why does it not rest" is answered by going through the list of the parts that may object. The counters of the package say how far it gets.
+- **Watermarks are not Intel's alone either.** The blocks and levels described here are those of Intel's processors since Skylake; that is how far back this file of Linux goes. AMD's display engines have, by the names of their registers, a watermark for entering the memory's self-refresh and one for leaving it. The numbers differ, the reason does not.
+- **A firmware's simple settings are made for the time before an operating system.** Whoever keeps using a device as the firmware left it should read what the firmware was told to leave out.
+
+## 12. Limits and open questions
+
+- All numbers come from one laptop and one or two runs, with 250 ms for each situation in the table of watts. They are good enough to tell 4 W from 1 W, and not for small differences.
+- What Ubuntu takes at rest was not measured. Its package rests, but how many watts that saves on this laptop is unknown. A script for it is ready and needs the owner's password.
+- `package` ran once, with two screens and in one order of its scenes. What rang on the second alarm's line is unexplained.
+- HWP was tried with fixed levels only. How the processor chooses inside a range, and what the preference changes, was not measured.
+- The comparison of the platform's counter with the battery's own current needs the charger's cable pulled for half a minute.
+
+### 12.1 What should follow
+
+The kernel's way of waiting can change in four steps, each with its own proof. First, the first processor waits for its next millisecond in C6 and not in C1. Second, the processors that have no work rest in the deepest state and not in `HLT`. By the measurements of the second run these two together would save 0.7 W in the package and 1.5 W in the laptop. Third, the watermarks stay on and are calculated again whenever a screen comes or goes, and the USB-C controller is switched off while nothing is plugged in. Fourth, the kernel gives up its thousand looks round in a second and sleeps until the next timer or interrupt. That saves the most, but only after the other three, and everything that the kernel notices by looking has to get an interrupt first.
+
+### 12.2 Working rules
+
+- Show that a machine is idle before writing down what it takes at idle.
+- Give every counter a witness that does not come from the same circuit.
+- When hardware does not obey a request, collect candidates for the reason, choose the one that can be switched off, and fix the expected result before switching it.
+- Compare with another system on the same machine. It excludes more possible reasons than any test of one's own.
+- Before writing a calculated value into a device, let the calculation reproduce values that somebody else has written there.
+- Write a prediction down before the run, and leave it there when it was wrong.
+- Ask of each rule for success whether the comparison would fail it. If not, the rule shows nothing.
+- A check that counts events should also write down when they came.
+
+## Sources
+
+Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-os`.
+
+- **Design and diary**: ticket F12-POWER in `ttmp/2026/12/25/`, the guide in `design-doc/`, with the rules in section 8, and `reference/01-diary.md`.
+- **Code**, in `book/kern/devloop/kernel/`: `rest.c` (`rest`, `energy`, `package`), `speed.c` (`speed`, `hwp`, `feedback`), `watermark.c`, `display.c`; the readings in `js/tests/power.js` and the service in `js/services/power/`.
+- **Logs**, in `notes/hw-runs/`: `2026-12-25-run33-gen10-power.txt`, `2026-12-25-run34-gen1-power.txt`, `2026-12-25-run34-gen2-power-iommu.txt`, `2026-12-25-run34-gen2-when-rows-are-read.txt`, `2026-12-25-run34-gen29-package.txt`, `2026-12-25-ubuntu-root.txt`, `2026-12-25-ubuntu-power.txt`.
+- **The book**, chapter 19: 19.2 for speeds, 19.3 for core states, 19.4 for the package and the watermarks, 19.5 for energy; section 3.6 for the feedback table.
+- Intel, *Software Developer's Manual*, order number 325462, version 093US: volume 3, chapter 17, and volume 4 for the registers.
+- Intel, *13th Generation Core Processors, Datasheet, Volume 1*, revision 015: section 3.2.5 for package states, tables 8 to 10 for what they need, 4.1.1.2 for Psys.
+- Intel, *700 Series Chipset Family On-Package Platform Controller Hub, Datasheet, Volume 1*, 763122, revision 001: section 5.1.3 for the HPET's interrupts.
+- Intel, *Programmer's Reference Manual for Alchemist (Arc A series)*, March 2023: volume 12, page 248 for the firmware's simple settings, pages 118 and 361 to 364 for the calculation; volume 2c, part 2, for the registers.
+- Linux 7.3: `skl_watermark.c`, `intel_pstate.c`, `intel_hfi.c`, `intel_rapl_msr.c`, `dcn10_hubbub.h`.
+- Intel, the same manual, volume 14, page 3, and the one for DG1, volume 14, page 18: the display's mistake 14011508470. Linux 7.3, `intel_display_power.c`, line 1887.
+- Intel's firmware interface for Raptor Lake, `FspsUpd.h`, line 3778, for Race to Halt.
+
+## Related notes
+
+- [[PROJECT REPORT - F12-OS - Where the right answer comes from when a kernel tests its processor]]
+- [[PROJECT REPORT - F12-OS - When a display engine reads the picture]]

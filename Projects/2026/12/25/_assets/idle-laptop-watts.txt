@@ -1,0 +1,9 @@
+# What a Framework Laptop 12 takes, in mW: test "energy" of F12-OS, 25 December
+# 2026, run 33, without a monitor, on the charger, 250 ms for each situation.
+# package | of it the cores | the whole laptop | what the eight processors do
+5595 | 1393 | 13997 | all wait in HLT
+5160 | 968 | 13230 | seven in the deepest state, one in HLT
+5780 | 1702 | 14597 | the same, but one wakes every ms from HLT
+5249 | 1080 | 13568 | the same, but it wakes from C6
+12951 | 8495 | 22805 | one large core computes
+22653 | 18124 | 34654 | all eight compute

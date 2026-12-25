@@ -1,0 +1,17 @@
+# What one use of each ability costs on the laptop: a P-core of a Core i3-1315U,
+# 25 December 2026. The clock is the TSC, 2,496 MHz, so 2.496 ticks are 1 ns.
+# The values are those of the first of three rounds; the other rounds differ by
+# less than 2 percent. The two rows about turns are averages of four rounds.
+#
+# kind: ability, or yardstick for a comparison; ns; name | how it was measured
+ability   0.20    second stack: check one return            | 1,000 calls and returns, 1,149 ticks with it, 650 without
+ability   1.16    AES: 16 bytes, eight blocks at a time     | 64 KiB, 13,815 MB/s
+ability   7.60    AES: 16 bytes, each waits for the last    | 64 KiB, 2,104 MB/s
+ability   22.4    page keys: close a page and open it       | two changes of the register PKRU, 56 ticks
+line      45.7    a system call that does nothing           | 114 ticks
+yardstick 109     AES: 16 bytes in plain C with a table     | 64 KiB, 16.99 ticks a byte
+ability   201     guest: out of it and in again             | median of 1,000 exits, 503 ticks
+ability   335     RDRAND: 8 random bytes                    | 100,000 values, 837 ticks each
+ability   893     second stack: its part of such a turn     | ten turns given away: 389,586 ns with it, 380,651 without
+ability   1949    RDSEED: 8 bytes for a seed                | 10,000 values, 4,866 ticks each, refusals included
+yardstick 38065   a turn given away and got back            | ten in a row, 380,651 ns
