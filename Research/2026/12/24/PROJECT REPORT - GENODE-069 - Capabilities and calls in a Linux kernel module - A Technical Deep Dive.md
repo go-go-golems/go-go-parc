@@ -17,6 +17,9 @@ This report describes a kernel module, `gcap`, that gives Linux such permissions
 
 Everything ran in a virtual machine. Genode does not use the module yet.
 
+> [!warning] Corrected later
+> Three statements in this report are wrong: that the cost of two processors cannot be avoided (section 5), that `TASK_KILLABLE` is a suitable way to wait (section 8), and that CapRPC is by another author. See [[PROJECT REPORT - GENODE-070 - Handing the processor from caller to server - A Technical Deep Dive]], section 9.
+
 > [!summary]
 > - **10,000 permissions need no open file.** With sockets, every object that a process creates costs it two.
 > - **A call takes 1.8 µs instead of 4.9 µs** when both processes share a processor, and 6.0 µs instead of 10.1 µs when they do not. This counts only the work of the kernel. A complete Genode call took about 15 µs.
