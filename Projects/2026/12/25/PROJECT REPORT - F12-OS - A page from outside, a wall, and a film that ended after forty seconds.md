@@ -264,3 +264,191 @@ The one patch is for WebSocket connections: Blink asks a frame for an object tha
 - [[PROJECT REPORT - F12-OS - A desktop drawn by a browser engine without a network]]
 - [[PROJECT REPORT - F12-OS - Who owns a picture that several programs paint]]
 - [[PROJECT REPORT - F12-OS - A key that is used and never given away]]
+
+---
+
+## Later: a shop, storage that lasts, and ten pages (25 December 22:00 to 26 December 2026)
+
+*Added on 26 December 2026. The text above is as it was written on the evening before. A newer program than the one described there has been on the laptop since 11:20 on 26 December. What this part tells of the 26th ran on Linux and in the simulator, and not yet on the laptop.*
+
+The first evening ended with a program that shows articles and films. The next question was larger: can somebody buy something with it? This part follows the front page of a large shop to its cart, and then compares ten named pages with those of an ordinary Chromium. Most of what was missing had one form. Blink asks its surroundings, and where we had not written an answer, a default answered for us.
+
+### 7. The answer that was already there
+
+#### 7.1 A line that ended the program
+
+At 21:50 the shop's front page ended the program. There was no message on the page and no error for its script. This is enough to do it:
+
+```js
+crypto.subtle.importKey("raw", new Uint8Array(16), "AES-GCM", false, ["encrypt"])
+```
+
+`importKey` turns bytes into a key for encryption. Blink does not encrypt. It asks its *platform*, a C++ class through which it reaches everything outside of itself, and which whoever embeds Blink has to write:
+
+```c++
+Platform::Current()->Crypto()->ImportKey(...)          // Blink, subtle_crypto.cc:462
+virtual WebCrypto* Crypto() { return nullptr; }        // the platform's default, platform.h:679
+```
+
+We had not written `Crypto()`, so the default gave the address 0, and Blink used it. The repair was small, because Chromium has the finished part and we only had to return it. The useful question was how many more such lines there are. A script now calls every function that a page can see, one after the other, and writes down after which one the program is gone. It found one more.
+
+#### 7.2 A default that refuses quietly
+
+A default that ends the program is found on the first day. The next one had been there since the first day, and nobody had seen it.
+
+A server may answer a request with "it is there now", the status 302 and another address. The network code follows such a *redirect* by itself, but first asks Blink, and Blink asks the platform (`platform.h:274`):
+
+```c++
+virtual bool IsRedirectSafe(const GURL& from_url, const GURL& to_url) {
+  return false;
+}
+```
+
+So each picture, script and style sheet that was reached by a redirect had failed, on every page. The page itself was free of it, because our own code loads the document. A page that lacks one picture looks nearly right, and we had looked at pages.
+
+It came to light when a page of our own asked for 74 ordinary things in a row, once in our program and once in Chromium. 48 of them worked. One of the others was a `fetch` with a redirect, and its message was only "Failed to fetch".
+
+| The default | What it does | When it was found |
+|---|---|---|
+| no object | the program ends | the first page that asks |
+| "no" | something is missing | when a list was walked through |
+| never answers | the page waits (section 2) | when a page stayed white |
+
+*What holds elsewhere:* the defaults of an embedding interface are written so that tests compile. Go through them as a list when you embed something, and decide each one. Looking at pages does not find the ones that say no.
+
+#### 7.3 An answer that was too friendly
+
+The third answer was a yes. Before a film begins, its page asks which formats the browser can play. Chromium's engine says yes to AV1, a newer format, because it contains a decoder that calculates with the processor. The laptop's processor also has a *video engine*, a unit of its own that takes this work over, and the page cannot know which of the two will do it.
+
+YouTube began a film in the format VP9, which the engine decoded, and changed to AV1 after 1,266 pictures. AV1 went to the processor. Our `yes` was true and had an expensive consequence. Now `page` asks the service `video` which formats the hardware decodes, and while a film is to be decoded there, it says no to the rest. The page then stays with VP9.
+
+The question is asked in four places of Chromium: in three functions that a page can call, and once more when a file is opened. The fourth was missing in my plan, and somebody who read the plan found it. An answer about what a program can do has to be the same everywhere, or the page chooses by the one and fails at the other.
+
+### 8. Storage that outlives the program
+
+#### 8.1 What has to be kept
+
+A page can leave things behind. A *cookie* is a small text that the server gives and that goes back with each request; if it has a date, it lives until then, and otherwise until the browser ends. `localStorage` is a list of names and texts for one site, without an end. `page` begins anew with every new kernel, so until then everything had ended several times a day.
+
+Our store for `localStorage` also had a mistake. It had been written for the desktop, whose pages all come from one place, and said so in a comment. In the program for outside pages the same code gave all sites one common store. Each could read what another had written. Nothing had failed, so no test had spoken.
+
+#### 8.2 Who may write to the card
+
+The items have to get to the storage card, and `page` is the program that is trusted least. Three ways were open:
+
+1. `page` gets the right to write files. Then a page that takes over the program can put a kernel onto the card.
+2. `page` gets the right to use the database. Then it can read every table that is not private.
+3. A small service stands between them. It accepts items from `page` and from nobody else, hands them back to `page` only, and keeps them in a table that belongs to it alone.
+
+The third was built. It adds three names to the list of section 3.2 and no right to anything that other programs have.
+
+```mermaid
+flowchart LR
+    B["Blink and the network service, in page"] -->|"localStorage, cookies"| K["a list in memory"]
+    K -->|"after 3 s: name and bytes"| C["service cookies: takes items from page only"]
+    C -->|"rows of a private table"| D["service db"]
+    D --> S["the card"]
+    style C fill:#dfe8c9
+    style D fill:#dde6f0
+    style S fill:#dde6f0
+```
+
+Two rules decide what happens when something goes wrong:
+
+- **Nothing is written before the old items have come.** If the service does not answer after a start, `page` begins empty and writes nothing until the next start. Otherwise the empty list would replace the full one.
+- **Forgetting is not collected.** Changes wait for up to three seconds, so that a page which writes often does not write to the card often. The first version of "Forget" waited in the same way. Whoever pressed the button and switched the laptop off had forgotten nothing.
+
+The first rule proved itself before the work was finished. The database gives bytes in another form than the one we had expected, so the first three tries in the simulator read nothing back. The items on the card were still there after each of them.
+
+#### 8.3 What is not protected
+
+The items lie on the card as they are. A cookie of a site where somebody is signed in is worth as much as the password. As long as nobody signs in with this engine, there is none. For signing in there is a design and no code: the service that holds secrets *types* the password as keys, after a person has pressed a button outside of the page, and only for the address for which the password was entered. Another way, in which the page never sees the password, fails at the many pages that change a password by script before they send it.
+
+### 9. From the search to the cart
+
+#### 9.1 How it was tried
+
+A script imitates a hand: it moves the pointer, presses, and gives letters as keys. JavaScript is used only to read where things are. It has six rules, written down before the first look, from the field for the search to a cart that shows a product and a sum. The visitor is not signed in. Nothing was ordered, no address and no payment was entered, and the walk ends at the cart. If the shop had asked whether a person is there, it would have ended at that place, too.
+
+All six rules pass, on Linux: a search with 22 products, a product with its price, "Add to Cart", the number at the cart changes from 0 to 1 after a second, and the cart lists the product with its sum. The longest piece of work in one go was 0.7 s on a busy computer. In that time the page does not react.
+
+The program of the evening before had reached the cart as well, before any of the repairs. That was no reason to stop. The log of that walk had lines about parts of the page that had failed, and following them led to the redirects, to a history that loaded pages again instead of going back, and to six smaller things.
+
+#### 9.2 A cart that is empty the next time
+
+After "Add to Cart" the program ended and started again, and the cart was empty. The cookies were compared before and after, by a hash with a random number, so that no value is shown. The shop's number for the visitor was the same, and its number for the session was new.
+
+The explanation seemed clear. A cookie without a date ends with the browser, so the shop had lost the one that names the cart. A program was built that keeps these cookies, too, for one try. The cart was still empty. The explanation was wrong.
+
+Two more comparisons followed:
+
+| Try | The shop's session |
+|---|---|
+| front page again, same program | the same, the cart shows 1 |
+| three new starts with nothing in the cart | the same |
+| new start with something in the cart | new, the cart shows 0 |
+| the first request before and after a new start, at a server of our own | every line is the same, and all cookies are there |
+
+So nothing is missing in what we send, as far as a server of ours can see it. What else the shop looks at is not known, and whether an ordinary Chromium keeps the cart was not tried. The search ended here, because the next step would have been to examine the shop's own checks.
+
+### 10. Ten pages beside Chromium
+
+#### 10.1 The rule
+
+"It looks right" had been wrong before, for the article of section 2. So ten pages were named before any but two of them had been opened, and the rule was fixed:
+
+- Each page is taken three times in a row: in Chromium, in ours, and in Chromium again. Where the two pictures of Chromium differ, the page changes by itself, and that place does not count.
+- At least 98 % of the elements that stand still in Chromium are at the same place in ours, within one point.
+- At most 1 % of the squares of 8 × 8 points have another colour.
+- A page that asks whether a person is there is not judged, and no other page takes its place.
+
+#### 10.2 What came out
+
+| Result | Pages |
+|---|---|
+| as in Chromium | example.com, news.ycombinator.com, debian.org, openstreetmap.org, nasa.gov |
+| different | docs.python.org, github.com, developer.mozilla.org |
+| not judged | Wikipedia, w3.org |
+
+Five of ten. The reasons for the others have names:
+
+- **docs.python.org**: each line of code is 1/64 of a point lower than in Chromium 139. After 64 lines this is 1.02 points, and the rule allows 1.
+- **github.com**: a menu that is laid out and not visible has another height, because of a property that Chromium has since version 133. The visible points are equal.
+- **developer.mozilla.org**: an advertisement, a new one at each visit. An hour before it had been the same by chance, and the page had passed.
+- **Wikipedia**: a banner for donations came at one of Chromium's two visits, so more than half of the picture changes by itself.
+- **w3.org**: its protection asked whether a person is there, in both browsers. The script had first counted this page as passed, because the two pictures of the question were equal.
+
+Four differences were repaired, because each needed only a few lines. Two are functions of newer style sheets, `light-dark()` and `round()`, which are finished in version 122 under another name or switched off. One is a rule of the HTML standard for lists within lists. The fourth is a number that the engine remembers too long: the width of a box whose columns depend on its height. The map had no height when it was calculated first, so seven buttons got seven columns, and stood 240 points beside their place. A comment in the engine's source says that this is wrong and why it was left so.
+
+#### 10.3 What the rule could not see
+
+`page` had two fonts. Neither had bold letters, and Russian or Arabic text consisted of empty squares. The rule did not notice, because Chromium had been given the same two fonts, to make the comparison fair. Both pictures had the same empty squares.
+
+A comparison finds what the reference has and we lack. What was given to both sides cannot be found by it. This one was found by looking at a page with Russian and Arabic text, so looking has its place, too.
+
+### 11. A design that was not built: WebGL
+
+*WebGL* is the interface with which a page draws by the graphics unit. The design for it exists, and it recommends to wait. The shop and YouTube ask for WebGL, get "no", and go on. For a page that needs it, the design uses ANGLE, Chromium's own translator from WebGL to Vulkan, and below it a driver that can be exchanged: first one that calculates with the processor, later the one for the graphics unit.
+
+One measurement for it is worth telling. While an article scrolled, our counter said 23 ms for each picture, and the four parts of the work added up to 5. The counter measured time on the wall, and the parts measured the processor's time. The other 18 ms were waiting, because the computer was busy with other work. Linux counts this for each thread (`/proc/PID/task/*/schedstat`). A *compositor*, a part that keeps finished pieces of a page and only moves them, would have saved at most the 3 to 5 ms of drawing, and not the 23. It has since become a project of its own, and this is the number to compare it with.
+
+### 12. Numbers of this part
+
+| What | Value | Where |
+|---|---|---|
+| Ordinary things that work, of 74 | 48, then 55 | Linux |
+| Forms: letters, lists, a date, sending, going back | 21 of 21 | Linux |
+| Storage: rules for keeping, wall and forgetting | all | Linux and simulator, not yet laptop |
+| The walk through the shop | 6 of 6 rules | Linux |
+| Ten pages | 5 as in Chromium, 3 different, 2 not judged | Linux |
+| Changes to the engine's own files for this part | 2 | |
+
+**What still cannot be done**, and is refused so that a page can notice it: IndexedDB, the large database of a page; a request for which a script stands still; choosing a file; calls with camera and microphone; WebGL. And everything that is newer than February 2024, except four things that were cheap to add.
+
+### 13. What to keep from it
+
+- Walk through the defaults of an interface as a list. A default that says no is found by nobody.
+- Read the log of a test that has passed.
+- Code that was right for one user carries its assumption to the next one. "Our pages have one origin" was a comment, and true, and a hole on the evening of the same day.
+- Fix the rule and the names before the first look. With names chosen afterwards, ten of ten would have been easy.
+- Ask of a comparison what both sides have in common.
