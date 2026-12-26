@@ -412,7 +412,7 @@ Two rules come out of it. A difference needs both of its numbers from the same c
 
 ### 13.3 Waiting for microseconds without the kernel
 
-*Built on 26 December, switched off, not run on the laptop. The numbers for the trip are measured; everything about the three instructions is a prediction.*
+*Built on 26 December, and switched off. This section was written before the first run on the laptop; section 13.7 has the measurements.*
 
 Sections 2 and 6 are about processors that have nothing to do for milliseconds. Programs also wait for much shorter times. A thread wants a lock that a thread on another processor holds, and gets it back after a microsecond or two. It can read the lock's word in a loop, at full speed. Or it can ask the kernel to be woken. In Glimmung the kernel runs on the first processor only, so a thread elsewhere needs a trip for each question: 5.2 µs from a small core, 3.3 µs from a large one.
 
@@ -485,13 +485,57 @@ Section 5 can now be answered as well. Over the same 150 ms the slow run took 89
 
 A reader of the log can be misled here, and one was. It has two rows "asked for 800" for each kind of core, one with 2,239 MHz and one with 798. Between them the test switches Race to Halt off, and the rows did not say so. Now they do.
 
+### 13.7 Waiting without the kernel, measured (26 December, noon)
+
+The three instructions of section 13.3 have run on the laptop. They wake a thread 25 to 50 times as fast as the kernel does. For as long as the wait lasts, they cost 1.4 W on a small core and 3.8 W on a large one. They are a price for speed, and right for waits of a few microseconds only.
+
+The table has two measurements. "Later" is how long after the write the waiting thread went on, the median of 2,000 waits. The watts are the package's while a thread waits for a word that another thread writes once a millisecond, the mean of two phases of twelve seconds:
+
+| Way to wait | small core: later | small core: package | large core: later | large core: package |
+|---|---|---|---|---|
+| a loop | 108 ns | 10.02 W | 19 ns | 14.59 W |
+| a loop with `PAUSE` | 122 ns | 9.95 W | 44 ns | 12.92 W |
+| `UMWAIT`, state C0.1 | 107 ns | 9.26 W | 89 ns | 12.94 W |
+| `UMWAIT`, state C0.2 | 104 ns | 9.27 W | 190 ns | 11.78 W |
+| the kernel | 5,437 ns | 7.84 W | 4,490 ns | 7.97 W |
+
+Intel's manual says that C0.2 saves more than C0.1 and takes longer to leave, and gives no numbers. On this laptop that is true for the large core only. There C0.1 takes as much as a loop with `PAUSE` and wakes later, so it has no use, and C0.2 saves 1.1 W for a tenth of a microsecond. On the small core the two states are equal in both respects. The kernel's way takes least, because a core that sleeps in the kernel leaves C0 altogether. The limit in register E1h works as described: a rest without an end of its own lasted 40.09 µs on a small core and 40.17 on a large one, and the carry flag said that the limit had ended it.
+
+**One rule failed, and it was a useful result.** Two threads handed a word to each other 100,000 times. The prediction was that a turn takes half the time when the waiting thread does not go to the kernel. It took 2.4 µs with the waits in place, and 2.4 µs without them.
+
+The explanation is in the program and not in the processor. After its turn a thread writes the word and then calls the kernel to wake the other one:
+
+```text
+A:  word = B;  wake(word) ---- 5 us, to the first processor and back ---->  the word says A: go on
+B:      sees it;  word = A;  wake(word) ---- 5 us ---->                      the word says B: go on
+```
+
+The call is a trip, and it is made whether the other thread sleeps or not. While A is on its trip, B sees the word, has its turn, and gives the word back. When A returns, its next turn is there already. So neither of them sleeps, with or without the new instructions, and there was nothing to save. The number had said so from the beginning: 2.4 µs is less than half of what a real wake-up through the kernel costs in the table above. This explanation is read from the program and fits the times. The number of calls for each turn, which would prove it, is counted in the next run.
+
+The consequence is a change in how a thread wakes another one. The kernel counts the threads that sleep at a word, in a page that the program can read and not write. A thread that has written the word reads the counter and calls the kernel only if it is not zero:
+
+```text
+wait, in the kernel:                    in the program, whoever writes the word:
+  count += 1                              word = new
+  if word is still old: sleep             fence
+  count -= 1                              if count != 0: wake(word)
+```
+
+No wake-up is lost, because each side writes first and reads afterwards. Either the writer of the word sees the counter, or the kernel sees the new word when it compares, and then the thread does not sleep. The fence is necessary. An x86 processor may complete a load while an older store to another address still waits in its store buffer, and without the fence both sides could read the old value. A test with Linux's threads made three million turns on each side and lost no wake-up. It does lose one when the counter is read before the word is written, when the sleeper is counted after the comparison, and when a sleeper is not counted at all.
+
+In the first version each thread counted itself. A review found that this holds only as long as every thread does it: one that calls the kernel in its own way would sleep for good. The same review found two more weak places. The kernel ends a thread that calculates for two seconds without a pause, and a wait in place is no pause, so each thread must go to the kernel now and then. The program noted for each thread when it had slept last, and told threads apart by six bits of the address of their stack. Two stacks at a distance of 4 MiB shared one note, and a thread that never slept could look rested. And a thread that did ask the kernel for a sleep, but found the word changed each time because its partner was quick, had not paused either. All three have the same cause: the program guessed what only the kernel sees. Now the kernel writes both facts down, and the question for a sleep counts as a pause. None of the three was seen on the laptop; they were found by reading.
+
+**A second rule failed because of an address.** One test hands over addresses that no kernel may accept, and expects an error for each. With waiting in place the program was ended by a page fault instead. The wait reads the word before the kernel is asked, and so it was the first to touch an address that is not the program's. The protection of memory held; what was broken was the contract of the call, under which a wrong address is an error and not the end. There were three ways to repair it. The contract could be changed. The program could compare the address with the limits of its own memory, which it does not know exactly. Or the program waits in place only at words that the kernel has accepted before. The third one is built: the first wait at each word goes to the kernel, which checks the address as always, and its answer is remembered. It costs one trip for each word, and the contract stays as it was.
+
+A last measurement says less than it seems. While one half of a large core waited in any of the five ways, the other half did at least 99.5 % of its usual work, even beside a loop. But the calculation in this test is a single chain in which each step needs the result of the one before it. It leaves most of the core's units idle, so a neighbour can take nothing from it. A second calculation, which fills the core, has been written and has not run yet.
+
 ## Sources
 
 Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-os`.
 
 - **Design and diary**: ticket F12-POWER in `ttmp/2026/12/25/`, the guide in `design-doc/`, with the rules in section 8, and `reference/01-diary.md`.
 - **Code**, in `book/kern/devloop/kernel/`: `rest.c` (`rest`, `energy`, `package`), `speed.c` (`speed`, `hwp`, `feedback`), `watermark.c`, `display.c`; the readings in `js/tests/power.js` and the service in `js/services/power/`.
-- **Logs**, in `notes/hw-runs/`: `2026-12-25-run33-gen10-power.txt`, `2026-12-25-run34-gen1-power.txt`, `2026-12-25-run34-gen2-power-iommu.txt`, `2026-12-25-run34-gen2-when-rows-are-read.txt`, `2026-12-25-run34-gen29-package.txt`, `2026-12-25-ubuntu-root.txt`, `2026-12-25-ubuntu-power.txt`. For section 13: `2026-12-25-cycle42-gen4-speed-timers.txt` and `2026-12-26-0558-f12-heat-E0-E1-E2-E3.txt` and `2026-12-26-cycle50-gen131-starts.txt`, and for 13.6 `2026-12-26-cycle50-gen133-speed-with-rest-measured-each-time.txt`.
+- **Logs**, in `notes/hw-runs/`: `2026-12-25-run33-gen10-power.txt`, `2026-12-25-run34-gen1-power.txt`, `2026-12-25-run34-gen2-power-iommu.txt`, `2026-12-25-run34-gen2-when-rows-are-read.txt`, `2026-12-25-run34-gen29-package.txt`, `2026-12-25-ubuntu-root.txt`, `2026-12-25-ubuntu-power.txt`. For section 13: `2026-12-25-cycle42-gen4-speed-timers.txt` and `2026-12-26-0558-f12-heat-E0-E1-E2-E3.txt` and `2026-12-26-cycle50-gen131-starts.txt`, for 13.6 `2026-12-26-cycle50-gen133-speed-with-rest-measured-each-time.txt`, and for 13.7 the three of 26 December that end in `-f12-low-power-wait-in-place.txt`.
 - **For sections 13.3 and 13.4**: ticket F12-LOW-POWER, guide 03 with all rules; `kernel/inplace.c`, `user/inplace.h`, `user/waits.c`, `kernel/cool.c`, `host/cooltest.c`; Intel, *Software Developer's Manual*, volume 2B, `TPAUSE`, `UMONITOR` and `UMWAIT`; Linux 7.3, `arch/x86/kernel/cpu/umwait.c`.
 - **The book**, chapter 19: 19.2 for speeds, 19.3 for core states, 19.4 for the package and the watermarks, 19.5 for energy; section 3.6 for the feedback table.
 - Intel, *Software Developer's Manual*, order number 325462, version 093US: volume 3, chapter 17, and volume 4 for the registers.
