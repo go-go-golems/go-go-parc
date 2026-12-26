@@ -1,0 +1,255 @@
+---
+title: "F12-OS: How to ask a chip what it refuses"
+aliases:
+  - "F12-OS audio processor: a ROM without a manual"
+  - "Forty-five starts with files that were wrong on purpose"
+  - "Finding the fields that a parser reads from outside"
+tags:
+  - project
+  - operating-systems
+  - firmware
+  - reverse-engineering
+  - audio
+  - experiment-design
+  - f12-os
+status: active
+type: project
+created: 2026-12-26
+repo: /home/manuel/code/wesen/2026-12-24--f12-os
+---
+
+# How to ask a chip what it refuses
+
+A Framework Laptop 12 has a processor for sound beside its eight cores. It takes a program from the driver, has its signature checked, and runs it. On 26 December 2026 our driver sent it such a program for the first time: 704,512 bytes, signed by Intel, from the same release that Ubuntu ships. The processor answered with one word, `80000003h`, and stopped. A second word, which is meant for the number of an error, was zero. There is no public manual for the program that refused, and we found no report of this refusal from this laptop.
+
+This report is about what can still be found out in such a case, and how. Two scripts made 45 starts, most of them with files that were wrong on purpose. They showed to the byte what the chip reads before it stops, and that the reason is not in the file. They also showed two mistakes in the way we had asked. The question itself, why it stops, is still open; the last sections say what is inferred, and which two experiments can decide it.
+
+> [!summary]
+> 1. A program that reads a structure and stops at the first thing that it dislikes can be measured from outside. Send input that is good up to byte n and zero from there on, and look for the n at which the end changes.
+> 2. Two such borders, at 2019h/201Ah and 2032h/2033h, fall on the two fields after which Linux names the states. Nothing after byte 2033h of 704,512 changes the result.
+> 3. An error number of zero meant nothing. One file with a known fault showed that this ROM gives no number for a plain refusal.
+> 4. Comparing only the ends of the starts led to an answer that did not fit. The way to the end held the information.
+> 5. The most useful lines had been in every record from the beginning: what the ROM asks for *before* the place where it fails.
+
+**Status.** The driver and the two scripts are built and have run on the laptop (kernel generations 133 and 135). The audio processor has not started. The numbers are measured on the laptop where the text does not say otherwise. Logs and source are in a private repository.
+
+## 1. What refuses, and what it says
+
+F12-OS is a set of small kernels, written for one laptop and explained in a textbook. In the newest one, Glimmung, drivers are programs in JavaScript. One of them plays sound the plain way: a DMA engine, a part of the device that reads memory by itself, takes samples and sends them to the codec, the chip with the converters. The *audio signal processor* sits in the same PCI device and can stand between memory and codec. With it, seconds of sound could be buffered and mixed while the laptop's cores rest.
+
+Its first core begins in a **ROM**, a program that was made with the chip and cannot be changed. The ROM's task is short: get a file from the driver, let a security engine check the signature, jump into the file's program. It reports where it is in one word of 32 bits, in a memory window of the device:
+
+```text
+bit  31      1: it has stopped
+bits 30..28  who speaks. 0: the ROM
+bits 27..24  what it waits for. 1: a message, 5: data, 6: the security engine
+bits 23..0   the state
+```
+
+So `05000001h` is the ROM, in state 1, "ready to load", waiting for data. The names are in a header file of Linux's driver, where they mostly serve for messages in the log. For the ROM's states that list is all the documentation that we have:
+
+| State | Name in Linux |
+|---|---|
+| 1 | INIT_DONE: ready to load |
+| 6 | VERIFY_FEATURE_MASK |
+| 7 | GET_LOAD_OFFSET |
+| 2 | CSE_MANIFEST_LOADED |
+| 3 | FW_MANIFEST_LOADED |
+| 12h | CSE_VALIDATE_IMAGE_REQUEST: the signature is being checked |
+| 5 | FW_ENTERED: the program runs |
+
+A start costs little. The driver switches the core on, waits about 80 ms for "ready", starts the DMA engine, and watches the word. After a refusal it takes the power away, and nothing remains. This is what makes the method possible: an experiment takes 0.1 to 0.3 seconds, and a file that is wrong is never run.
+
+```text
+start(file):
+    power on; let the core run
+    wait until state == 1                          about 80 ms
+    engine.run(file)
+    repeat: keep (time, state, bytes read)         as often as possible, then every 1.25 ms
+    until bit 31 is set, or the state is 5, or the time is over
+    power off
+    return everything that was kept
+```
+
+## 2. The first script compared the wrong thing
+
+After the first failures the obvious step was to change what surrounds the transfer. The first script made ten starts. Four of them varied the driver: the engine's interrupts on, a pause before the first byte, the file written out of the processor's caches, power saving left alone. All four ended in `80000003h`.
+
+A row of equal results is weak evidence. It says that none of these things was the reason, and nothing about what is. So the script also contained six controls: a start without the engine, a file of zeros, two files with a damaged marker, a file that ends early, and one with wrong bytes far behind the start. Its rules, written before the run, said what each pattern would mean. One of them was: *if zeros end like the good file, the ROM has not judged our file at all.*
+
+The result was that zeros ended in `80000006h`, the start without the engine waited in `05000001h`, and everything else ended in `80000003h`. The rules compared ends with ends, and had no line for "zeros stop earlier than all others". The script printed an answer that said less than the data did.
+
+The data was better than the rules. The driver had kept each state with its time, not only the last one. In milliseconds after the engine's start, from the second run:
+
+```text
+good file:            0.09  05000001    0.12  7    0.21  2    0.44  80000003
+zero feature mask:    0.07  05000001    0.13  80000006
+```
+
+Read this way, the ROM passes through a fixed list of steps. Zeros fail at an early step, our file at a later one. This also answered the most important question of all. Our bytes arrive, and the ROM looks at them.
+
+The second script therefore prints the whole way of every start, and its rules speak about ways as well as ends.
+
+## 3. Cutting the file at growing places
+
+### 3.1 The idea
+
+Assume that a program P reads an input from outside, field after field, and stops at the first field that it does not like. We see only the step at which it stopped. Take an input that gets as far as step s, and replace everything from byte n on by zeros. Call the end E(n).
+
+- For n = 0 everything is zero. P stops at its first check that does not accept zeros.
+- For n = the full length, P stops at s.
+- When n grows by one, exactly one more byte is right. If E(n) differs from E(n−1), the byte at place n−1 has decided it. P has read this byte, and its value matters.
+
+So each border of E names one byte that P uses. Between two places with different ends a border can be found by halving, in about as many starts as the distance has binary digits:
+
+```python
+def boundary(end_low, low, high, probe):
+    """the first n after low whose end differs from the end at low"""
+    while high - low > 1:
+        middle = (low + high) // 2
+        if probe(middle) == end_low:
+            low = middle
+        else:
+            high = middle
+    return high
+```
+
+It helps to begin at places where the format has borders of its own. The script first tried 13 places, the beginnings and ends of the known parts of the file, and halved only between neighbours with different ends.
+
+### 3.2 Zeros are not the same as a shorter file
+
+There are two ways of cutting something off: to send fewer bytes, or to send as many bytes and make the rest zero. They ask different questions. The ROM waits until its buffer of 32 KiB is full. A file of 16 KiB ends in `05000001h`, not stopped but waiting. That says something about the transfer, and nothing about the content. With zeros in place of the rest, the transfer is always complete, and only the content differs. The two controls "16 KiB are sent" and "32 KiB are sent" were in the script to keep these apart. The first waited; the second stopped at the same place as the whole file.
+
+### 3.3 What came out
+
+The 35 starts of the second script took five seconds.
+
+| Good up to byte | Ends in |
+|---|---|
+| 0, 5Ch, 4C0h, 540h, 2000h, 2010h, 2018h, 2019h | `80000006h` |
+| 201Ah, 201Bh, 201Eh, 2024h, 202Ch, 2030h, 2032h | `80000007h` |
+| 2033h, 2034h, 20A8h, 2B88h, 3A99h, everything | `80000003h` |
+
+These are the bytes of the file at that place:
+
+```text
+2010   ac 00 00 00  00 00 00 00  ff ff 00 00  02 00 0c 00
+2020   00 00 01 00  19 00 00 00  00 00 00 00  00 00 00 00
+2030   00 00 03 00  …
+```
+
+And this is the structure, shortened, from the public source of the tool that makes such files:
+
+```c
+struct sof_man_fw_header {          /* at 2000h */
+    uint8_t  header_id[4];          /* 2000h  "$AM1" */
+    uint32_t header_len;
+    uint8_t  name[8];
+    uint32_t preload_page_count;    /* 2010h  ACh = 172 */
+    uint32_t fw_image_flags;
+    uint32_t feature_mask;          /* 2018h  0000FFFFh */
+    uint16_t major_version, minor_version, hotfix_version, build_version;
+    uint32_t num_module_entries;
+    uint32_t fw_compat;
+    uint32_t hw_buf_length;
+    uint32_t load_offset;           /* 2030h  00030000h */
+};
+```
+
+"Good up to 2019h" contains the first byte of the feature mask, `ff`, and not the second. That is refused. With both bytes the ROM goes on. In the load offset, 30000h with its lowest byte first, only the third byte is not zero. It is at 2032h, and "good up to 2033h" is the first file that has it.
+
+The two borders were found by a search that knew nothing about these fields. The names of the states come from Linux, the structure from another project, and the borders from the chip. All three agree to the byte. This is stronger than any single one of them, because each could be wrong in its own way: names can be old, a structure can have changed, and a border can have another reason than the one that comes to mind.
+
+```mermaid
+flowchart LR
+  A["32 KiB have come"] --> B["6: feature mask<br/>at 2018h"]
+  B -->|"0 or 00FFh"| X["80000006h"]
+  B --> C["7: load offset<br/>at 2030h"]
+  C -->|"0"| Y["80000007h"]
+  C --> D["2, 3: the two<br/>headers are there"]
+  D -->|"every file of ours"| Z["80000003h"]
+  D -.-> E["12h: signature"]
+  E -.-> F["5: the program runs"]
+  style Z fill:#f6d5d5,color:#000
+```
+
+## 4. Controls that ask about the instrument
+
+A search like this rests on assumptions about the instrument, which here is the ROM. Several starts were there to test them.
+
+**Does the absence of an error mean anything?** Up to here the zero in the error word had counted as "nothing was refused; something is missing". One start set the feature mask to zero and left everything else right. That is certainly a refusal. It ended in `80000006h`, and the error word was zero as well. On a related chip a public report shows a number in a similar situation. This ROM does not give one, so its silence has no meaning. One start of a tenth of a second removed an argument on which several ideas had rested.
+
+**Are there parts that the cut cannot show?** Cutting finds only a byte whose *absence* changes the end. A part whose zeros are accepted stays unseen. So six more starts had zeros in one part only, with everything before and after it right: the directory, the signature, the hashes, the header's name, the list of modules, the rest of the first 32 KiB. All ended in `80000003h`. The ROM stops at the same point without a signature, because it never comes to the check.
+
+**Is it the size?** The strongest suspicion at that time was that 172 pages were too many for the memory that the laptop had set aside. The header names the number of pages. Three starts said 8, one of them in every field of the file that depends on the size, and one said 64. All ended as before. The suspicion was refuted, for the size that the header names.
+
+**Does the ROM always do the same?** Every file that was good up to 2033h or further ended in the same way, in both scripts. The short states 6 and 3 are seen in some starts and not in others. That comes from our own looking: a state of 25 µs falls between two looks. A state that is missing in a record is no evidence that it did not happen.
+
+## 5. What the method cannot say
+
+The conclusion has to be put with care: *the ROM stops at its first step after the header, whatever the file holds behind byte 2033h.* None of the changes to the file helped, and the part that the ROM uses before its stop is right. What would help does not follow from that.
+
+Three limits belong to the method:
+
+- It finds what is read before the stop. What would be read afterwards stays hidden until the first obstacle is gone.
+- It shows that a value matters, not why. A load offset of zero is refused; which other values would be accepted was not tried, because nobody knows what lies below that place.
+- It cannot see a check that every file of ours fails, or passes.
+
+At this point more experiments of the same kind would have added starts and no knowledge. The next question had to be a different one: what does the ROM need that is not in the file?
+
+## 6. The part of the record that nobody had read
+
+The field that the ROM uses last before it stops is a hint. The load offset is not a place in the audio processor's own memory. In the sources of the firmware it is a place in an **isolated memory region**: a piece of the laptop's main memory that the memory controller closes to the cores and opens to certain devices. The program goes there first, so that nobody can change it between the check of its signature and its start. Right after the header the ROM would write the bulk of the file into this region.
+
+With this in mind I looked at the records again, this time at what came *before* "ready". It had been there in all 54 starts with such a record, nine of them older than the two scripts:
+
+| Word | Duration | Meaning |
+|---|---|---|
+| `06000021h` | 16 ms | opens its line to the security engine and waits for it |
+| `01000010h` | 59.2 ms on average, 55.9 to 60.7 | state CSE_IMR_REQUEST: has asked for an isolated memory region |
+| `05000001h` | | ready |
+
+I had passed over these lines because at that point nothing had failed yet. They say that the ROM asks somebody else for exactly the resource whose use follows the place of the stop. A public log of a related computer on which the start succeeds shows about the same time until "ready". So the engine seems to answer here as well. Whether it grants a region, and how large, does not appear in the word.
+
+The present reading is therefore: *the region is missing on this laptop, too small, or closed to the ROM*. This is an inference. It rests on the order of the steps, and nothing has confirmed it.
+
+Sources made other explanations unlikely:
+
+- **A message that a driver should send to the security engine.** Linux's sound driver sends none, and neither does another free system that starts this family of processors.
+- **A switch in the laptop's firmware.** The signal processor is switched on; the class code of the device says so (`040380h`; it would be `040300h`). Two public firmware projects have a switch for the processor. We found none for a region of memory.
+- **The class code itself.** Related laptops with the same code start their processor.
+
+## 7. Two experiments that can decide it
+
+Both are prepared, with rules that were written before the run and tried on made-up records. Neither has run.
+
+**Reading the list of regions.** The memory controller has 19 pairs of registers, a base and a mask each, which say what is isolated. An operating system may read them. The script reads them before the start, while the ROM waits, and afterwards. It is limited in a known way: the registers do not say for which device a region is.
+
+| It finds | What will be said |
+|---|---|
+| a region that appears while the ROM waits | this is what the ROM was given; its size answers the question |
+| only regions below 16 MiB, unchanged | agrees with the reading |
+| one of 16 MiB or more | the reading has become weaker |
+| nothing at all | a hint only: the list may not show everything |
+
+**Letting the other system try.** Ubuntu passes by the signal processor on this laptop, as we do. One word at the start of its kernel makes it try, for one start and without a setting that stays.
+
+| It finds | What will be said |
+|---|---|
+| Linux stops at `80000003h` | the laptop does not provide what the ROM needs; "not possible here", with this version of its firmware |
+| Linux starts the program | our driver lacks something; the registers of both are compared one by one |
+| Linux stops at another state | neither is shown |
+| the word did not arrive, or the file was missing | no result |
+
+The second experiment is the stronger one, because it changes the one thing that all 45 starts had in common: our own driver. It changes nothing else. Linux takes an older version of the program for this laptop, and our driver has sent that file as well, in an earlier run, with the same end. Until it has been made, the table of the laptop's pieces says "not yet" for this one, and not "not possible".
+
+## 8. What to do again, and what not
+
+- **Keep the way, not only the end.** The states and their times cost nothing to record. The first script's rules were too narrow and its record was complete, so nothing had to be measured again.
+- **Read the record from its beginning.** The request for memory stood above every failure. I read it only after the file had been excluded.
+- **Put a known fault among the experiments.** Without the wrong feature mask the zero in the error word would still count as evidence.
+- **Write the rules before the run, and add one line: "none of these".** A rule that has to choose the nearest answer gives one that does not fit.
+- **Make experiments cheap first.** The first runs needed a new kernel for each idea. After the driver had received four parameters, *keep*, *hole*, *change* and *size*, a new idea was a line in a script.
+- **Stop when the method has said what it can.** The borders were exact after 35 starts. A hundred more would have been equally exact, and about the same thing.
+
+The procedure does not depend on audio or on this chip. It needs an input that can be changed, a sign of how far the reader has come, and a refusal that costs nothing. A boot loader that names its phase, a device that reads a descriptor, or a library that reports only "invalid file" fulfils these conditions.
