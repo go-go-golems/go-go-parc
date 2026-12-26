@@ -29,7 +29,8 @@ The compiler ran in a Linux guest inside of Glimmung. How that guest works is th
 > - One wrong kernel had exactly the right length. It would have worked. Only the comparison of all bytes showed it.
 > - The source goes in on one disk and the kernel comes out on another. The guest has no address of the laptop and can send nothing to it.
 > - Tools in 26 seconds, build in 90, on one processor. Another service of the desk was not slower meanwhile.
-> - Not done: a change that was typed on the laptop, a build without the internet, the browser.
+> - Three hours later the laptop built without the internet, and a kernel with one changed sentence that no other computer had supplied. The sentence became three letters longer; 92,414 bytes of the file changed, and its size did not.
+> - Not done: a change that a person types on the laptop's own page, and the browser.
 
 ## 1. The question
 
@@ -156,7 +157,76 @@ Equal bytes mean that two builds did the same. If clang 18.1.8 translates a line
 
 More important for the next step: **equality needs a second build.** When somebody changes a line on the laptop, no other computer has that change. Something else has to be the reason for trust then: the unchanged source still gives the known bytes, the difference is confined to files that were touched, and the way back works.
 
-## 9. What holds elsewhere
+## 9. Three hours later: a change
+
+Two things were missing after the first run: a build that needs nothing from outside, and a source that differs from everybody else's. Both were done in the same night.
+
+### 9.1 What lies on the memory card
+
+| | What it is | Size |
+|---|---|---|
+| the tools | Alpine Linux with clang, the linker, Python and Node, one packed file system (squashfs with zstd) | 148,860,928 bytes |
+| the source | the archive of one commit | 28,456,960 bytes |
+| the changes | a folder with the changed files only, each one whole | here one file |
+
+The guest mounts the tools read-only, with a layer in memory above them. It has no network. The 26 seconds of fetching and installing are gone.
+
+The archive is never edited. A build unpacks it and then the folder of changes over it. This keeps the most important question cheap: what is different here? The answer is the list of a folder. With each changed file a database keeps the checksum of the original, so that a change made for an older archive is noticed and not silently applied to a newer one.
+
+### 9.2 First the known result
+
+Tools that lie on a card for weeks can be damaged or exchanged. The service that builds has the right checksum in its own text and calculates it before each build; for 149 MB this took 0.11 seconds. As a test, one byte was changed. The build refused, and showed both checksums.
+
+Then the unchanged source was built, although nobody needed the result. It had to be the known kernel, and was: 6,221,640 bytes, all equal, after 96 seconds. This step carries the rest of the argument. When the tools, the way in, the way out and the archive have just produced the known bytes, a difference in the next build can come only from the change.
+
+### 9.3 A mistake, then a sentence
+
+A missing semicolon was reported with its file and line after 53 seconds, and nothing could be started. That is slow, because the build does other work before the compiler reads the changed file. A later version reads the changed files first; in the simulator this took the time from 125 seconds to 9.
+
+Then a sentence that the kernel writes at its start was changed. 101 seconds later there was a kernel, and 6.5 seconds after its start it answered, with this line in its log:
+
+```text
+devloop: generation 86, with a file changed on this laptop: a new kernel, built on this laptop in a guest
+```
+
+A limit of this result: a script made the calls that the page on the laptop would make. The way behind the page is proved. A person at the page is still to come.
+
+### 9.4 One sentence, 92,414 bytes
+
+The new sentence is three letters longer. The file had exactly the same size, and 92,414 of its bytes were different. All of them follow from one mechanism.
+
+The linker merges the strings of all objects and orders them by a number that it calculates from their contents. The changed sentence has another number, and it landed 18,711 bytes further back:
+
+```text
+before:  … | old sentence, 61 bytes | A A A A A A | B B B … | tables
+after:   … | A A A A A A | new sentence, 64 bytes | B B B … | tables
+```
+
+| What moved | By |
+|---|---|
+| strings between the two places (A) | −61 |
+| strings behind the new place (B) | +3 |
+| tables behind the strings, aligned to 8 bytes | +8 |
+| everything behind these, aligned to 16 | +16 |
+
+Machine code contains the addresses of what it uses. Its length stayed the same, 703,484 bytes, but 4,159 addresses in it were different. Exactly one of them had moved by 18,711: the instruction that prints the sentence. The size of the file did not change because the next part begins at a multiple of 4,096, and there was room for 16 more bytes.
+
+A script tests this explanation. It takes the old file, applies the moves, corrects each address, and compares with the new file. No place in code, strings, tables or data is left over. The first version knew only the shift of 16. Twelve table entries and five instructions did not fit, and they led to the tables that need only a multiple of 8.
+
+**The consequence:** neither the size of a program nor the number of different bytes says how much was changed. A person who has to decide whether to start such a file cannot learn it from the file.
+
+### 9.5 What takes the place of the second build
+
+1. The unchanged source has just given the known bytes with the same tools.
+2. The list of changed files stands beside the button that starts the kernel. A build by itself never starts anything.
+3. A new kernel without a network for three minutes gives way to the one from the card. The kernel before says in a field of the data it hands over that its successor is new; the three words in a text, on which this had depended, are only read for older kernels.
+4. The kernels on the card stay as they are until somebody says otherwise.
+
+None of these finds a kernel that has a network and is wrong elsewhere. Then the power button is left, and the kernel from the card.
+
+In this run the same change was built on the other computer as well, in a new folder. Both kernels were equal. That was a test of the method and no part of it.
+
+## 10. What holds elsewhere
 
 1. Before you compare two builds, separate what is loaded from what is not. Look at the second list last.
 2. Look for names, versions, options, paths, times and leftovers. Most differences are one of these.
@@ -165,11 +235,14 @@ More important for the next step: **equality needs a second build.** When somebo
 5. When there are two kinds of build, the folder has to know which one it was used for.
 6. Give a guest disks instead of addresses if it only has to take something and return something. There is less to forbid.
 7. Test a safety net by its trigger. Ours depended on three words in a text.
+8. Before you build something new, build something known with the same tools in the same place. It costs one more build and rules out everything but the change.
+9. Keep changes apart from the original. A list of changed files is worth more than a comparison of two programs.
 
-## 10. What is missing
+## 11. What is missing
 
-- **A change that is typed on the laptop.** This is the next step.
-- **A build without the internet.** The tools have to stay on the memory card, with a checksum.
+- **A person at the laptop's own page** who changes a sentence, builds and starts it.
+- **A cold start with a change on the card.** The card's kernel has to come back, and the change has to be there still.
+- **A faster second build.** On another computer a build in the folder of the last one gave equal bytes in six states, in 31 seconds against 90. On the laptop this has not been tried.
 - **The browser.** Its engine alone took 15.7 hours of processor time on the build machine, against 90 seconds for the kernel.
 - **The Linux that is installed on the laptop's own drive.** It was the original wish, lies on an encrypted partition, and was not touched.
 
@@ -180,4 +253,6 @@ In the repository `2026-12-24--f12-os`:
 - `book/kern/devloop/build.sh` and `host/nameless/`: the build, and the two scripts that leave the names out
 - `book/kern/devloop/user/guest/disk.c`: the disks of the guest, and the way out
 - `ttmp/2026/12/26/F12-SELF-BUILD…`: the guide, the diary; `scripts/recipe` runs in the guest, `03-compare.py` compares two builds, `04-laptop.py` does the whole run
-- `notes/hw-runs/2026-12-26-cycle50-our-kernel-built-on-the-laptop.txt`: the record
+- `book/kern/devloop/js/kept/source/`: the service that builds on the laptop, with its page
+- `scripts/08-source.py` of the ticket judges the changed kernel, `scripts/13-one-sentence.py` explains the bytes that differ
+- `notes/hw-runs/2026-12-26-cycle50-our-kernel-built-on-the-laptop.txt` and `2026-12-26-cycle50-a-kernel-changed-on-the-laptop.txt`: the records of both runs
