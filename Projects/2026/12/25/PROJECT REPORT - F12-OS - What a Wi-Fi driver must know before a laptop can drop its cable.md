@@ -360,7 +360,7 @@ The pieces that TCP has sent and that nobody has confirmed yet are on the way. L
 | a file to the laptop | 161 | 23 | 19 |
 | a file from the laptop | 124 | 119 | 9 |
 
-What each answer would mean was written down before the run. Towards the laptop only the normal ping waits, so the queue stands in the access point, in front of its slowest way. From the laptop the mark does not help: the queue is ours, which has no classes. In our kernel, the driver and the card up to 92 frames can wait, and at this speed they take 0.10 s.
+What each answer would mean was written down before the run. Towards the laptop only the normal ping waits, so the queue stands in the access point, in front of its slowest way. From the laptop the mark does not help: the queue is ours, which has no classes. In our kernel, the driver and the card up to 124 frames can wait, and at this speed they take up to 0.14 s.
 
 The receiver could shorten the first queue by allowing fewer bytes on the way. That has a price here. With 44,000 bytes on the way the ping fell to 31 ms, and the speed fell by 22 %. The second queue is ours to repair. The plan is to give the card 10 ms of frames, counted at the present speed, and not a fixed number.
 
