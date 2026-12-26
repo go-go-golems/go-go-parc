@@ -31,6 +31,12 @@ In a normal Common Lisp this works because the program stops and a person sits i
 
 **Status.** 26 December 2026. The guide is written. The engine, the waiting calls and a prototype of the notation for services have run as programs under Linux that make three system calls themselves. Nothing has run on Glimmung's kernel yet. That is the next step.
 
+**Added later on the same day.** All of it runs on the laptop now, and passes the test that every language of the system has to pass. In a service, the example of section 1 looks like this: whoever asks for `price` gets `The function TAX is undefined` at once; `(look 1)` at the service's prompt shows the function, its place in the text (`service.lisp:11:10`) and its variables; after `(defun tax …)`, `(choose 1 0)` gives 119. Three things were different from what this report expected:
+
+- *The place of a mistake* can be exact, to the column. The reader that finds a missing bracket notes where each list begins; the compiler to bytecode puts this place in front of each form; the interpreter stores it in the frame of the running function. It costs 6 to 12 % of the time in a program that only calls functions.
+- *"Three quarters of the memory in use"* (section 8) must be measured right after a collection. At any other moment most of what is in use may be garbage, and a call would be given up for nothing.
+- *The stacks* must not lie side by side. Why, and how the end of memory is told, is in [[PROJECT REPORT - F12-OS - Why one call in a hundred and forty is slow]].
+
 ## 1. The behaviour, first
 
 This service is asked for the price of something that costs 100. The function `tax` does not exist:

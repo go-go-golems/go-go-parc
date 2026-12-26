@@ -319,9 +319,100 @@ Our service does the same each time before the lock opens. If the answer has a s
 - **Read on the laptop:** the method `BRDS` and its answer.
 - **Not known:** whether a real mouse accepts any of this; how long the calculations take on the laptop; how strongly the radio sends; how soon a mouse works again after it was switched off.
 - **Refused on purpose:** the older way of pairing, which gives no protection against a listener.
-- **Planned only, not built on 25 December:** headphones. They belong to the older kind of Bluetooth, where a device is normally found by calling out to everybody nearby, and this needs a decision of its own.
+- **Planned only, not built on 25 December** (built on the 26th, section 8)**:** headphones. They belong to the older kind of Bluetooth, where a device is normally found by calling out to everybody nearby, and this needs a decision of its own.
 
 The next step is a round of 15 minutes with a mouse. Its steps, and what to do when one of them fails, were written before the first packet.
+
+## 8. Added on 26 December 2026, afternoon: headphones, built and not yet sent
+
+Section 7 left headphones out, because they belong to the older half of Bluetooth. The code for them exists now: finding, pairing, coding, sending at the right moment, volume, buttons, and the switch from the loudspeakers and back. **The laptop's radio has sent nothing of it.** Everything in this section was tried with headphones imitated in JavaScript, and the sound that they received was decoded by ffmpeg. What this can show and what it cannot is the subject of 8.6.
+
+### 8.1 What is different in the older half
+
+Bluetooth consists of two radio systems that share a chip, a command interface and a name. *Low Energy* carries mice and keyboards. The older one, BR/EDR or "classic", carries music. For a driver three differences matter:
+
+- **A classic device does not announce itself.** Whoever looks for one sends an *inquiry*, a short code that every device in pairing mode nearby answers. That is a transmission to strangers. In our driver it needs a permission of its own, beside the general "may send"; the permission ends after one use or after 60 seconds. Many headphones also announce themselves by Low Energy, and then no inquiry is needed.
+- **The radio agrees on the key, not the host.** For Low Energy our own code calculates the key (7.1). Here the controller does it and only asks: do you have a key for this device? What can you show to a person? Do these six digits match? Headphones have no display, so nobody can compare anything, and the pairing protects against listeners but not against somebody who stands between the two.
+- **The radio's fixed address goes through the air unencrypted** whenever a link begins (Core Specification 7.0, volume 2, part B, section 6.5.1.4). Low Energy can use changing addresses; classic cannot. The page tells the owner so before the first use.
+
+On the link lie channels, each opened by a number for its purpose: 1 for "which services do you have", 23 for volume and buttons, 25 for the music. Channel 25 is opened twice, once for the agreement about the stream and once for the sound itself.
+
+### 8.2 One packet of music
+
+All Bluetooth headphones for music know the coder SBC. It takes 128 stereo samples, 2.67 ms at 48 kHz, splits them into 8 bands and shares a fixed number of bits out among the bands: 115 bytes instead of 512. Ours is a C function of the kernel without memory of its own, called from JavaScript. In 20 settings and with 5 sounds its result, decoded by ffmpeg, was never more than 0.44 dB behind that of ffmpeg's own coder.
+
+Five coded frames go into a message:
+
+```text
+5 frames of 115 bytes              575
+number, time stamp, count           13
+head of the channel                  4
+                                   ---
+                                   592   of 679 that fit into one packet on the air (2-DH5)
+
+640 samples / 48,000 a second = 13.33 ms:  75 messages a second
+```
+
+A sixth frame would need a second packet on the air for itself.
+
+### 8.3 Nobody asks for the next packet
+
+A sound chip reads memory at its own speed and interrupts the processor when it needs more. Headphones do nothing of this kind. They have their own clock and a small store of sound, the host has another clock, and no message says "more, please". The sender alone decides when a packet goes, so it alone needs rules for what goes wrong.
+
+```text
+every 10 ms:
+    while a packet is due (its time minus 40 ms has come)
+        if 4 packets are still in the radio:       stop. The air is full
+        if the sound is older than 150 ms:         leave it out, and let the time stamp jump
+        if the program's sound is not here yet:    send silence, and drop that sound when it comes
+        send
+    if the radio has finished nothing for 2 s:     the headphones are away
+```
+
+"Still in the radio" is known because the controller reports each message that it has sent. When a person walks out of reach, these reports stop. In the test the air was full for 600 ms: 467 ms of sound were left out, the time stamps jumped by the same amount, and afterwards no packet was more than 60 ms late. Without the second rule all later sound would have stayed late.
+
+### 8.4 A delay of 220 ms finds a mistake in the mixer
+
+The first test with the real sound service had gaps everywhere, although each part had passed its own tests. In 3 seconds a program lost 0.68 seconds.
+
+A program may write its sound up to 200 ms in advance, and the mixer tells it how much room is left. The mixer calculated this room from the sample that is *heard* now. With the laptop's own codec the ear is less than a millisecond behind the engine that reads the samples, so nobody could notice which of the two was meant. The imitated headphones reported a delay of 180 ms, and our own store adds 40. With the ear 220 ms behind, a program that is 200 ms ahead of the ear is 20 ms behind the engine. Each block came too late, was dropped, and was replaced by silence.
+
+The rule is general: **count what is written in advance from the last place at which it can still be changed.** The time at which it is heard is a second value with another use, for example to show a film's picture at the right moment.
+
+### 8.5 Volume is a matter of safety
+
+Newer headphones accept a volume from 0 to 127 and apply it themselves. The host then sends samples at full strength, so that no bits are lost. Older ones ignore the message, and the host has to make the samples smaller. If a program confuses the two cases, it sends full strength to headphones that change nothing about it.
+
+- The driver finds out which case it has before the first sample goes out.
+- It begins at 16 of 127, or at −36 dB if the mixer has to do it. Only a person makes it louder.
+- The loudspeakers have a level of their own. When headphones leave in the middle of a piece, the loudspeakers continue at the level that they had, and a test watches this through all changes.
+
+### 8.6 Tests that agree with their author
+
+Two more faults were found where parts met. The sound service declared that it listens to the Bluetooth service, on which it does not depend; our grammar for services refuses such a text, and on the laptop there would have been no sound at all, not even from the loudspeakers. And a radio that disappeared from USB and was back at once stayed "not there" for ever: the event "it came" arrived while the old connection still existed, and when that ended, nobody looked again. The service now looks at the list of devices when a connection ends. An event says that something has changed; what is there now has to be looked up.
+
+The third lesson came from mistakes planted on purpose: 50 of them, one at a time in a copy of the code, and each time the question whether a test complains. In the first run of 46, nobody noticed 14. Two of those changed nothing about the program and were bad plants. The other twelve were almost all about messages that come from outside without having been asked for: a stranger who wants to pair, a request that says that it is longer than it is, a second channel with the same number, headphones that stop the stream themselves. The imitated headphones had been written to try out the program, so they never did anything at the wrong time.
+
+The tests that were added for this found a fault in the program at once. Some headphones stop the stream when a person takes them off and start it again afterwards. The program answered both requests with "yes", and after the second one it sent nothing. Now all 50 mistakes are noticed.
+
+The fourth lesson came from the first start in our own kernel. In node, on a desk computer, every test passed. In the kernel the same tests stopped with "128 promises are waiting already". A question with a time limit is usually written as a race between the answer and a `sleep()` of some seconds. The answer wins after milliseconds, and the sleep goes on, because nobody can end it. The kernel keeps a list of at most 128 for each program. A keyboard whose questions may take 30 seconds each had 111 of them in the model, so a few attempts to connect would have stopped the service with an error that says nothing about the reason. All time limits of a program now wait in one place that sleeps once, for the earliest of them, and the tests on the desk computer have the kernel's limit as well.
+
+What remains is the weakness of every such model: program and headphones have the same author, who read the same pages. Only ffmpeg, which decodes the sound, is independent.
+
+### 8.7 The radio's program after a sleep
+
+Section 3.4 asked when the radio needs its file. The parts that answer it, the service that keeps the file and the service for the radio, had only met imitations of each other. They have now been joined in one test, over an imitated radio that forgets its program: at a start, after a sleep, when it leaves USB while it listens, in the middle of music, and while the program is being loaded. In each case the program came back once, the lock was shut again, paired devices were still known, and nothing had been sent. After three times in one start the service gives up, so that a radio with a fault is not loaded again all night.
+
+Whether this laptop's radio does forget its program in the sleep state S3 is not known. A script that only reads will tell after the next sleeps.
+
+### 8.8 Known and unknown
+
+- **Compared with a program of others:** the coder, by ffmpeg.
+- **Shown with a model only:** everything else in this section.
+- **Not known:** whether real headphones accept this order of messages; how much sound they keep; whether 40 ms are enough while Wi-Fi uses the same antenna; whether the sound of two clocks has to be adjusted within an evening.
+- **Left out on purpose:** the microphone, which needs another kind of link; coders other than SBC; headphones that call the laptop.
+
+The next step is a round of 20 minutes with one pair of headphones that its owner has named. The rules for passing it were written before the code.
 
 ## Working rules
 
@@ -332,6 +423,8 @@ The next step is a round of 15 minutes with a mouse. Its steps, and what to do w
 - Decide what a sensor may tell before it is switched on.
 - Put a check where every way passes, and ask at the last moment (section 7.3).
 - Show that a search can find something before you believe that it found nothing (section 7.4).
+- Count what is written in advance from the last place at which it can still be changed (section 8.4).
+- After an event, look up what is there now (section 8.6).
 
 ## Related
 
@@ -339,4 +432,4 @@ The next step is a round of 15 minutes with a mouse. Its steps, and what to do w
 - [[PROJECT REPORT - F12-OS - What has to come back when a cable does]], section 14: how the radios get their files without a person
 - [[PROJECT REPORT - F12-OS - Glimmung, a kernel that runs JavaScript and starts its own successor]]
 
-In the repository: ticket `F12-BLUETOOTH`, the drivers `hci.js`, `ibt.js` and `gap.js`, for pairing also `central.js`, `smp.js`, `p256.js`, `btkeys.js`, `gatt.js`, `hogp.js`, `l2cap.js` and `mates.js`, in `book/kern/devloop/js/drivers/`, the service in `js/services/bluetooth/`. Sources outside: the Bluetooth Core Specification 7.0; Linux 7.3, `drivers/bluetooth/btusb.c` and `btintel.c`.
+In the repository: ticket `F12-BLUETOOTH`, the drivers `hci.js`, `ibt.js` and `gap.js`, for pairing also `central.js`, `smp.js`, `p256.js`, `btkeys.js`, `gatt.js`, `hogp.js`, `l2cap.js` and `mates.js`, for headphones `classic.js`, `channels.js`, `sdp.js`, `avdtp.js`, `a2dp.js`, `avrcp.js`, `phones.js` and `farsound.js`, in `book/kern/devloop/js/drivers/`, the service in `js/services/bluetooth/`. Sources outside: the Bluetooth Core Specification 7.0; Linux 7.3, `drivers/bluetooth/btusb.c` and `btintel.c`.
