@@ -266,7 +266,7 @@ So the length of the measurement came from the size of the step. The rules were 
 
 18 mAh at 12.7 V in 1,201 seconds are 685 mW. The other way gives 585. By its steps alone the first number lies between 624 and 723 mW, and it contains two small things that are not the sleep: the 1.5 seconds in which the firmware brings the machine back, and a USB hub that was pulled only when the light was already pulsing. So the sleep itself takes at most about 0.69 W.
 
-Awake and idle on the battery, the laptop took 9.4 W with its screen lit. Asleep, a full battery of 4,387 mAh would last for 81 hours, and a night of eight hours takes a tenth of it.
+Awake and idle on the battery, the laptop took 9.4 W with its panel dark. (Corrected on 26 December 2026: this said "with its screen lit". The record of the run says that the panel was dark.) Asleep, a full battery of 4,387 mAh would last for 81 hours, and a night of eight hours takes a tenth of it.
 
 The number is less good than it looks beside 9.4. Somebody else has measured 0.5 W for S0ix under Linux on the same model, in which no device forgets anything. Who takes the 0.69 W here has not been separated. The memory refreshes itself, the controller and a part of the chipset are awake, and the USB sockets may still give power.
 
