@@ -225,29 +225,47 @@ Two traps cost time:
 
 A file of 1,048,577 bytes was read and written again in 50 to 92 ms in the simulator, and in 50 ms on the laptop, where the files lie on its memory card.
 
-## 11. Added later on 26 December: a flag that is set again each time
+## 11. Added later on 26 December: a register that reads differently each time
+
+*(Corrected the same afternoon. The first version of this section said that the processor needs long to set a flag anew. The remedy was right, this explanation was not. How that came out is told below.)*
 
 Five small programs were written twice, in Common Lisp and in JavaScript, to compare the two interpreters. A rule had been fixed before the measurement: up to 10 times as long as JavaScript is as expected, above 12 is to think about. On the laptop four of them took 2.1 to 5.8 times as long. The fifth, which computes with floating-point numbers, took 18.6 times as long. The simulator, on a computer with a processor from AMD, had said 10.1.
 
 The obvious explanation was that ECL makes an object for each floating-point number. It does. But the other four programs took about half the simulator's time on the laptop, and this one took longer there. Making objects would have become faster with the rest. So the reason had to be something that costs much on one processor and little on another.
 
-Two products separated it, repeated 200,000 times each. 1.5 × 1.5 has an exact result; 1.1 × 1.1 has to be rounded. Nothing else differs. The time for one step:
+Two products separated it, repeated 200,000 times each. 1.5 × 1.5 has an exact result; 1.1 × 1.1 has to be rounded. Nothing else differs. The time for one step in ECL:
 
 | | exact | rounded |
 |---|---|---|
+| the laptop | 44.5 ns | 138.3 ns |
 | Intel i7-1165G7 | 50 ns | 155 ns |
 | AMD Ryzen 9 3950X | 85 ns | 82 ns |
 
-The processor notes in a register, MXCSR, what happened in floating-point operations: a division by zero, a result that is too large, and also "this result was rounded". Such a flag stays until a program clears it. Common Lisp has to report the first two as errors, so ECL clears all flags before each operation and looks at four of them afterwards. It never looks at "rounded", but clears it with the others, and almost every operation sets it again. On this Intel processor an operation that has to set the flag anew takes about 100 ns longer. Why it needs so long was not looked up.
+The processor notes in a register, MXCSR, what happened in floating-point operations: a division by zero, a result that is too large, and also "this result was rounded". Such a flag stays until a program clears it. Common Lisp has to report the first two as errors, so ECL reads the register and clears all flags before each operation, and reads it again afterwards to look at four of them. It never looks at "rounded", but clears it with the others, and almost every operation sets it again.
 
-The remedy is one condition: write the register only if a flag is set that somebody looks at. "Rounded" then stays set. A second reason was found beside it: in ECL's bytecode `(* a b)` is `1 * a * b`, two products and two objects. With both corrected, the program takes 126 ms on the Intel computer and not 321, and 202 and not 258 on the other one. The laptop has not been asked again yet; that the flag is the reason there, too, is a conclusion until then.
+The remedy is one condition: write the register only if a flag is set that somebody looks at. "Rounded" then stays set. A second reason was found beside it: in ECL's bytecode `(* a b)` is `1 * a * b`, two products and two objects. With both corrected, the program takes 82.6 ms on the laptop and not 259.5: 5.9 times as long as JavaScript and not 18.8. Three rules for this measurement had been written down before it, and all three were met.
 
-What is worth keeping from this:
+### Why it was slow
+
+Setting the flag anew seemed to be what takes so long. A small program in C, with the same steps around two products and nothing else, says something different (i7-1165G7, both products together):
+
+| | ns |
+|---|---|
+| read, clear, product, read, for two exact products | 8 |
+| the same for an exact and a rounded one | 92 |
+| the same without any reading: the flags are cleared and set as often | 1.6 |
+| two exact products; the flag changes only because the program writes it, and is read | 87 |
+
+The flag may change as often as it likes while nobody reads the register. What costs is a read that finds another value than the read before, about 42 ns each time, whoever has changed it. ECL's `1 * x * x` is an exact and a rounded product, so the register read "not rounded", "rounded", "not rounded", and so on: two changes in each step. Leaving the flag set makes all reads alike, and that is why the remedy works. On the processor from AMD the same two rows take 26 ns each.
+
+It may be that the processor goes on with the old value while the read is under way and has to begin again when it was wrong. That is a guess. Intel's optimization manual says only that a read of this register has "a fairly long latency" and that a write is "a serializing instruction" (248966-051, section 3.9.3). This part was measured on the desk computer; the laptop's 94 ns for two changes fit it.
+
+### What is worth keeping
 
 - A comparison of *ratios* between two computers says more than the time on one of them. If one program does not follow the others, look for something that depends on the processor.
-- State that is only cleared, and never looked at, can still cost something each time.
 - On the AMD computer the first correction showed no difference at all. Whoever measures only where the programs are built would have thrown it away.
+- A remedy that works does not prove its explanation. "Leave the writing out, and it is fast" fitted several explanations. The one that was written down first fell when it was asked for its number in a program that contains nothing else.
 
 ## Where to read
 
-In the repository, ticket F12-LISP: the guide (`design-doc/01-…`), the diary with all errors (`reference/01-diary.md`), `scripts/02-ecl-without-unix/strands.c` for sections 3 to 5, `build.sh` for section 6, `snapshot.py` for section 7, and the outputs in `scripts/results/`. The rules for all languages are in ticket F12-SCHEME, the contract. Section 10 is `book/kern/devloop/user/ecl/files.lisp`, with the shared test in `host/languagetest.py`, group `files`. Section 11 is `scripts/14-costs.py` with `results/15-costs.txt`; the corrections are in `user/ecl/include/fenv.h` and `user/ecl/build.sh`.
+In the repository, ticket F12-LISP: the guide (`design-doc/01-…`), the diary with all errors (`reference/01-diary.md`), `scripts/02-ecl-without-unix/strands.c` for sections 3 to 5, `build.sh` for section 6, `snapshot.py` for section 7, and the outputs in `scripts/results/`. The rules for all languages are in ticket F12-SCHEME, the contract. Section 10 is `book/kern/devloop/user/ecl/files.lisp`, with the shared test in `host/languagetest.py`, group `files`. Section 11 is `scripts/14-costs.py` with `results/15-costs.txt` and `scripts/17-flag.c` with `results/17-flag.txt`; the corrections are in `user/ecl/include/fenv.h` and `user/ecl/build.sh`.
