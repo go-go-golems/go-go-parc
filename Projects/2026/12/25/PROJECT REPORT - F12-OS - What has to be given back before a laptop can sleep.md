@@ -32,9 +32,9 @@ F12-OS is a set of small kernels, written for this laptop and explained in a tex
 > - Thirteen orders to sleep were given on 25 December 2026. Ten slept and woke, the longest for 1,201 seconds. Three stopped in the last step.
 > - All three stops had one state in common: the display engine was still sending a picture to a USB-C port whose plug had been pulled. With the picture switched off, the same situation slept. Intel's manual asks software to give such a port back before a sleep.
 > - Twenty minutes asleep took 18 mAh from the battery, at most 0.69 W. Awake and idle on the battery, the laptop took 9.4 W.
-> - Afterwards everything that was tested worked, except the screens. **The built-in screen stays dark until the next normal start. The code that should light it is written and has never been run after a sleep. No key wakes the laptop**, and the reason is unknown.
+> - Afterwards everything that was tested worked, except the screens. **The built-in screen stays dark until the next normal start. The code that should light it has done so once while the laptop was awake (26 December, section 8.4), and never after a sleep. No key wakes the laptop**, and the reason is unknown.
 
-**Status.** One laptop, one firmware version (03.09), one day. The sleep to memory is proved for the alarm and for the lid. The light rest S0ix was tried twice and reached only its first stage. Section 10 lists what is open.
+**Status.** One laptop, one firmware version (03.09), one day of sleeps; sections 4.3, 8.4 and 9.1 were added on the morning after. The sleep to memory is proved for the alarm and for the lid. The light rest S0ix was tried twice and reached only its first stage. Section 10 lists what is open.
 
 ## 1. Two ways to sleep
 
@@ -162,6 +162,27 @@ In the third sleep somebody pressed the space bar twice. The laptop slept until 
 The firmware of the embedded controller is public. Its list of events that may wake the laptop from S3 contains "key pressed", and from this the plan had concluded that a key would work. The conclusion was too quick. The list says what happens to an event once it exists. The controller's record after the sleep shows that no such event had been made.
 
 A second reading followed every step from the switch under the key to the event, and found nothing that should stop it. Two explanations are left. The controller may have taken the laptop for a tablet, folded over, and switched the keys off. Or the chip that reads the keys has no supply in S3; the controller pulls a line at the start of the sleep, and only a circuit diagram would say what hangs on it. If the second is true, no operating system can be woken by a key from S3 on this laptop. This is not decided.
+
+### 4.3 What the controller's record can say (26 December)
+
+The embedded controller writes a console of its own, and it goes on writing while the processor has no power. The kernel reads it after each waking. After one of the short sleeps of 25 December, 21 seconds by the clock, it had these lines about it:
+
+```text
+[93270.286800 power state 3 = S3, in 0x003b]
+[93270.288000 power state 8 = S3->S0, in 0x003b]
+[93270.363000 event clear 0xf7ffffffffffef60]
+[93270.370700 power state 4 = S0, in 0x003f]
+[93270.752400 event set 0x0000000000000010]
+[93271.200400 event set 0x0000000000000008]
+```
+
+The third line answers one question. On the way back the controller throws away all events that are outside its list of permitted ones, and prints the mask with which it does so. The complement is the list itself, `080000000000109F`. Bit 12, "key pressed", is in it. So the program that runs in this controller does permit the key, and not only the source that was published.
+
+The first two lines were read wrongly at first. To name the cause of a waking, the kernel took all events between "S3" and "S3->S0". But the laptop had slept for 20 seconds, and these lines are 1.2 ms apart. The controller prints its state whenever one of its input signals changes, and one changes when the machine wakes. The line from the real beginning of the sleep is not there, because the console keeps only its newest text. A key would have been searched for in a window of about a millisecond.
+
+The test of that code had passed. Its input had been invented by the person who wrote the code, with an event placed between the two lines. Test and code shared the same wrong idea of the record. The test now uses the recorded lines, the kernel takes the events of the last second before "S3->S0", and it also reports how far back the text reaches. Without that number, "there was no key" and "the text does not go back that far" look the same.
+
+The last two lines are the charger's events. They come half a second and nearly a second after the waking, so they did not cause it.
 
 ## 5. The sleep that did not begin
 
@@ -312,7 +333,36 @@ Copying the registers of the lit screen before the sleep would be shorter, and w
 
 So the kernel calculates all numbers from what the panel says about itself. While the screen is lit, this can be checked without a single write, by comparing the results with the registers. Of 49 numbers 45 are the same, and the other four have an explanation. Every write goes through a guard that knows the panel's times and refuses, for example, to switch the supply on again within half a second. An imitation of the panel on another computer has gone through the whole list many times.
 
-**None of this has run on a dark screen.** The step that both screens share has run on the laptop only while everything was lit, where it correctly found nothing to do. After a sleep the laptop can be used over the network, and in no other way.
+**On the day of the sleeps none of this had run on a dark screen.** The step that both screens share had run on the laptop only while everything was lit, where it correctly found nothing to do. After a sleep the laptop could be used over the network, and in no other way.
+
+### 8.4 Dark and lit again, while awake (26 December)
+
+Lighting a dark panel after a sleep puts two questions into one attempt: is the list of writes right, and is it complete? The two can be separated. If the kernel switches the panel off while the laptop is awake and then lights it with its own list, the display engine keeps its power. Every register that the list does not mention still has the firmware's value. Such a run tests whether the list is right, and nothing else.
+
+It needs a second list first, the way to dark, whose order comes from the same data of the panel: lamp off, 200 ms with the picture still running, then the picture, then the link, and 50 ms later the supply. After that the supply has to rest for 500 ms before it may come on again.
+
+The first run, on 26 December at 11:05, with a person beside the laptop:
+
+```text
+panel: dark: it was switched off
+panel: lit by this kernel in 277 ms, try 1; its plug was seen 51062 us after its supply
+```
+
+The pipe sent 59.995 pictures a second before and after, counted over three seconds, where a single picture makes a difference of 0.33. It was the first picture on this panel that the firmware had not begun.
+
+The second number, 51 ms, answers how long the panel needs between its supply and its first answer. There are now three values for this one time:
+
+| Source | Time |
+|---|---|
+| the register, as the firmware leaves it | 0.1 ms |
+| the panel's data in the firmware's table | 200 ms |
+| this panel, measured once | 51 ms |
+
+A driver that copied the register would ask the panel about fifty milliseconds too early. A driver that waited only for the panel's signal would have saved 150 ms on this morning. The kernel waits the full 200 ms and records the signal, because the table's value is meant for every panel that the maker installs, and one measurement says nothing about another panel or another temperature.
+
+What is left for the attempt after a sleep is the second question. Three registers are known that the firmware or Linux writes and our list does not. If the picture has gaps, or the clock generator does not lock, they are the first ones to look at.
+
+The complete way back has been written as five stops: the picture and its page table, the parts that both screens share, the monitor, the panel, the graphics engines. Between two stops the kernel waits until its log has left the laptop, and a stop that fails is the last one. It has not run after a sleep yet.
 
 ## 9. The light rest
 
@@ -332,11 +382,21 @@ This was the prediction, written before the run. A lit screen is fetched from me
 
 So the two unfinished parts meet in one place. S3 needs somebody who can switch the screen on again, and S0ix needs somebody who can switch it off and on again. A gap is already known there, too: the light rest does not give a monitor's port back yet, and Intel's rule covers the display's deepest rest as well.
 
+### 9.1 A list of reasons that were none, and one that was missing (26 December)
+
+The seventeen conditions were read by a processor, and a processor that runs needs the main clock, the crystal and the wires to the chipset. Ubuntu provides the control. Awake, the same laptop under Ubuntu has the same value in the word for the parts without power, bit for bit, and Ubuntu does reach S0ix. So most of the seventeen describe any laptop that is awake. Of these live words, only the rows about devices can be used, because a device in its state of rest is not woken by the question. The chipset keeps a second copy of the words from the moment in which the package reached C10. In our two tries it was empty, since there had been no such moment.
+
+One real obstacle is not among them, and the kernel had built it itself. The chipset has an old timer of 3.58 MHz that runs from the crystal. The firmware of this laptop switches it off at every start. The kernel switches it on, because the watchdog counts with it. The source of coreboot says about the same switch that the timer "must be disabled, if S0ix is enabled". So a kernel with its watchdog running cannot reach S0ix, whatever else it puts to rest. That is derived from the source, not measured.
+
+Here two aims exclude each other. The watchdog exists for a kernel that hangs, and a sleep is when that is most likely. In S3 the question does not arise, because the chipset takes the timer's power away and returns it. For S0ix the kernel now has an option that stops both, to be used only after an attempt with the watchdog has come back by itself.
+
+### 9.2 Single devices
+
 Single devices can sleep while the rest works. The SSD takes 0.27 W less in one state of rest and answers 4 ms after the next question, and 0.28 W less in a deeper one, with 48 ms. The sound controller went to rest and back ten times, and was awake again after 10.9 ms at the most.
 
 ## 10. What is open
 
-- **The built-in screen after S3.** Everything is written, nothing has been tried after a sleep. The next round has seven lines, each with its expected answer and a reason to stop, and somebody has to sit beside the laptop.
+- **The built-in screen after S3.** Everything is written, and the panel's own list has passed while awake (section 8.4). Nothing has been tried after a sleep, and somebody has to sit beside the laptop for it.
 - **The monitor after S3.** Its driver can light it from nothing, but has never done so after a sleep.
 - **A key does not wake the laptop**, and the reason is unknown.
 - Which part of the picture's path stops the sleep, and who is waiting: the firmware's program or the chipset.
@@ -355,10 +415,12 @@ Single devices can sleep while the rest works. The SSD takes 0.27 W less in one 
 - **For a last step that belongs to somebody else:** print the whole state directly before it, in the runs that work as well as in those that do not. The comparison is the only evidence there will be.
 - **For a search with few attempts:** a suspect that fits all failures has passed half of the test. Look for the same state in a success. It is often the cheaper run.
 - **For a table of attempts:** note for each cell whether it was read, seen or inferred.
+- **For a test of a parser:** feed it recorded text. Invented text contains the author's idea of the record, and that idea is what has to be tested.
+- **For a search in a log that keeps only its newest part:** state how far back it reaches. A missing line is a result only inside that range.
 
 ## 12. Where to look
 
-In the repository: `book/kern/devloop/kernel/sleep.c` (the way into S3 and the report afterwards), `kernel/wake.S` (the waking code), `kernel/pcisave.c` (the settings of the devices), `kernel/wakepad.c` (the pin for the lid), `kernel/drain.c` (the battery), `kernel/s0ix.c` (the light rest), `kernel/dispcore.c` and `kernel/panel.c` (the screen, not yet tried after a sleep), `js/services/waking/`; the ticket F12-SLEEP with its guide and diary; the records `notes/hw-runs/2026-12-25-cycle40-sleep-S3.txt`, `…-cycle47-gen0-stopped-at-SLP_EN.txt`, `…-cycle48-gen0-monitor-off-by-us-then-S3.txt`, `…-cycle48-gen1-sleep-S3-20-minutes.txt` and `…-cycle42-sleep-S0ix.txt`; sections 19.6 to 19.9 and 17.6 of the book.
+In the repository: `book/kern/devloop/kernel/sleep.c` (the way into S3 and the report afterwards), `kernel/wake.S` (the waking code), `kernel/pcisave.c` (the settings of the devices), `kernel/wakepad.c` (the pin for the lid), `kernel/drain.c` (the battery), `kernel/s0ix.c` (the light rest), `kernel/dispcore.c`, `kernel/panel.c` and `kernel/wayback.c` (the screens, not yet tried after a sleep), `kernel/ecsays.c` (the controller's console), `js/services/waking/`; the ticket F12-SLEEP with its guide and diary; the records `notes/hw-runs/2026-12-25-cycle40-sleep-S3.txt`, `…-cycle47-gen0-stopped-at-SLP_EN.txt`, `…-cycle48-gen0-monitor-off-by-us-then-S3.txt`, `…-cycle48-gen1-sleep-S3-20-minutes.txt` and `…-cycle42-sleep-S0ix.txt`, `notes/hw-runs/2026-12-26-cycle50-gen127-screen-off-and-on.txt`; sections 19.6 to 19.9 and 17.6 of the book.
 
 In this vault: [[PROJECT REPORT - F12-OS - What a kernel has to know to light a monitor on USB-C]] for the driver that gives the port back, [[PROJECT REPORT - F12-OS - Who keeps the processor of an idle laptop awake]] for the states of the package, [[PROJECT REPORT - F12-OS - Glimmung, a kernel that runs JavaScript and starts its own successor]] for the handover.
 
@@ -368,4 +430,6 @@ Outside:
 - Intel, *Tiger Lake Programmer's Reference Manual, Volume 12: Display Engine*, document 705833, "Disconnect Flow", page 408.
 - Intel, *700 Series Chipset Family, Volume 2: Registers*, document 743845, for PM1 control and `SMI_ON_SLP_EN`.
 - Linux 7.3, [`arch/x86/kernel/acpi/wakeup_asm.S`](https://github.com/torvalds/linux/blob/v7.3/arch/x86/kernel/acpi/wakeup_asm.S), [`drivers/acpi/sleep.c`](https://github.com/torvalds/linux/blob/v7.3/drivers/acpi/sleep.c) and [`drivers/gpu/drm/i915/display/intel_tc.c`](https://github.com/torvalds/linux/blob/v7.3/drivers/gpu/drm/i915/display/intel_tc.c).
+- coreboot, [`src/soc/intel/common/block/pmc/Kconfig`](https://github.com/coreboot/coreboot/blob/f3f6db9d9a2934e2407db6ea383fdec18be029a2/src/soc/intel/common/block/pmc/Kconfig#L67-L74), for the timer.
+- Framework, [`common/host_event_commands.c`](https://github.com/FrameworkComputer/EmbeddedController/blob/9a482641ee19c5a0ba26382f72111813d70217ac/common/host_event_commands.c#L231-L236), for the events that are thrown away after a sleep.
 - *Smart Battery Data Specification* 1.1, sections on the average current and the remaining charge.
