@@ -34,7 +34,8 @@ The report explains the design from the first instruction of the guest to its di
 > - The guest's network carries no packet to the outside. The program ends each TCP connection itself and opens one of its own.
 > - Linux asks for devices that no table names, and keeps memory that it calls free. Both were found by counting what the guest does.
 > - Arithmetic is as fast as outside. Steps through 16 MiB in random order are 9 % slower and fail our limit of 5 %. The reason is the second set of tables: with 4,096 pages, a step takes 3.5 ns longer.
-> - An encrypted Ubuntu from a test disk has its login 13.3 s after its start on the laptop, a small desktop has a window, and the laptop's own drive refuses the guest. In a simulator only, so far: the password reaches nobody but the guest, and the guest calculates on another processor than the desk (section 10).
+> - An encrypted Ubuntu from a test disk has its login 13.3 s after its start on the laptop, a small desktop has a window, and the laptop's own drive refuses the guest. In a simulator only, so far: the password reaches nobody but the guest (section 10).
+> - On another processor than the desk's, a guest that calculates takes 1 % of the desk's processor instead of 95. It is itself 7 % slower there, and each exit costs 6 to 7 µs more. A typed letter seemed to be late there; the clock of the test was (section 10.8).
 > - Not done: the installed Linux on the laptop's own drive, more than one processor.
 
 **Status.** Run on the laptop: starting, stopping, a shell in a window, disks in memory, the network, a change of the kernel under a running guest, and the build of Linux 7.3. The repository is private; short excerpts are shown here.
@@ -269,7 +270,7 @@ In all three the rule stayed as it was, and the result stayed written down as a 
 
 ## 10. A disk that has to stay as it is
 
-*On 26 December the laptop ran the central part of this section: the refusal of its own drive, an encrypted Ubuntu from a disk that we had made for the test, and a desktop in a window. The planted mistakes, the search for the password and the guest on another processor have only run in a simulator.*
+*On 26 December the laptop ran the central part of this section: the refusal of its own drive, an encrypted Ubuntu from a disk that we had made for the test, and a desktop in a window. In the afternoon it ran the guest on another processor (10.8). The planted mistakes and the search for the password have only run in a simulator.*
 
 The purpose of the guest is to run the Linux that is already installed on the laptop's drive. Its owner uses that system, so it must be exactly the same afterwards. But a system that starts also writes: it plays back the journal of its file system, counts the mount and writes logs.
 
@@ -339,6 +340,8 @@ There was also an explanation, that the pages were the tables of the guest's mem
 
 Of the monitor's 1,857, its source explains 1,811: 1,026 for tables, one for each 2 MiB of the guest's 2 GiB and two above them, 528 for sixteen windows onto the disk, 257 for a buffer. The other 46 are not explained. On the laptop another guest had been there before and had left 384 tables and all the buffers, which leaves 640 tables for this one; that fits the 690, but it is a calculation.
 
+The calculation did not last a day. The next run on the laptop printed the names. A guest of 1 GiB had been there before, so at least 512 tables should have been missing for the 2 GiB of this one, and the monitor grew by 361 pages in all. A table is only made when somebody touches one of its 2 MiB, and all of them had been counted. How many a starting Ubuntu touches is not known.
+
 The next guest uses the pages again, so nothing is lost. The lesson is about the explanation. It was half right, and half right is the kind that survives, because every later look finds something that agrees with it. The count by name took ten lines of a script.
 
 ### 10.7 A guest that leaves the first processor to the desk
@@ -350,7 +353,7 @@ Two details decide whether this is safe and whether it is fast.
 - **A processor in VMX root operation ignores INIT** (Intel SDM, volume 3C, section 26.8), and INIT is how the next kernel starts the other processors. If the kernel crashes while a guest is elsewhere, that processor has to leave VMX operation before it is stopped, or the next kernel never gets it.
 - **A page that is missing is a trip home.** Only the first processor may give out memory. A Linux that starts touches its pages one after the other, so the first version made 17,827 trips and started in 8.6 s and not in 1.5. When each trip brings the sixteen pages around the missing one, 1,095 trips are left, and the start takes as long as at home.
 
-These numbers are from the simulator and only compare one with the other.
+These numbers are from the simulator and only compare one with the other. The laptop's are in 10.8.
 
 Two results on the way were none, and both teach the same thing.
 
@@ -359,9 +362,51 @@ Two results on the way were none, and both teach the same thing.
 
 A test has to show that its condition was there, and that the one who should answer was still there.
 
+### 10.8 The same guest in both places, on the laptop
+
+At 15:58 on 26 December the laptop ran the same guest beside the desk and elsewhere, in one test of two minutes. "Large" is the second large core of its Core i3-1315U, "small" one of the four small cores.
+
+| | Beside the desk | Elsewhere, large | Elsewhere, small |
+|---|---|---|---|
+| the first processor's time for the guest | 95 % | 1 % | 1 % |
+| a calculation of our own on the first processor; 228 to 236 ms while the guest rests | 452 to 462 ms | 242, 255 ms | 235, 243 ms |
+| a calculation in the guest | 27.1 ms | 29.0 ms | 38.9 ms |
+| start of Linux up to its shell | 231 to 273 ms | 255, 257 ms | 338, 348 ms |
+| one exit for a port, with all that belongs to it | 8 µs | 14 to 15 µs | not measured |
+| a typed letter and its echo, median | 9.08 ms | 10.02 ms | 10.04 ms |
+| a question to the monitor, median | 1.02 ms | 0.055 ms | 0.056 ms |
+
+The guest calculated right in all three places: 25 checksums of 20 MB, and 25 programs that watched their vector registers while the guest was called home and sent away.
+
+Three rules that had been written before the run were missed. Each for a different reason.
+
+**The guest's speed.** The rule asked for 95 % of the speed at home on a large core, and it was 93. The factor between the two times is 1.072. The processor may run at 4.5 GHz while one large core is awake and at 4.2 while two are, a factor of 1.071, and the first processor was awake because the test works there. So the likely reason is the clock, and the rule asked for something that this machine does not offer. The clock itself was not read during this test.
+
+**A work that is nothing but exits.** It took 1.8 times as long, where 1.5 were allowed. The monitor stays on the first processor, so each exit is a way home and out again. For real work this is small: the Linux kernel that was compiled in a guest needed 1.4 million exits in 221 s, and 6.5 µs more for each would be 9 s, or 4 %. That is calculated.
+
+**The echo.** Here the test was wrong, and its mistake is worth a closer look, because it can hide in any comparison of two arrangements.
+
+Begin with the last line of the table. Why does a question need a millisecond beside the desk? A program of this kernel may calculate for 1 ms before another one has its turn, and the guest's time belongs to the turn of its monitor. The monitor answers the question at once. Then it has nothing more to do and lets its guest run for the rest of the turn. Whoever has asked gets the processor after that, and finds an answer that has been there for almost a millisecond. Elsewhere the guest leaves, the first processor is free, and the answer is found at once.
+
+Now the test of the echo. It types a letter, waits for the echo, wipes the letter out, sleeps for 10 ms and types the next one; its clock runs from the typing to the echo. The monitor does not report every letter at once. It waits for 20 ms after the first new one and reports all of them together. After the wiping out the guest writes something as well, and this is the first new letter. So the next letter's echo arrives 20 ms after the *wiping out*. Let `T` be the moment when the monitor takes the wiping out, in milliseconds:
+
+| | Beside the desk | Elsewhere |
+|---|---|---|
+| the test has the answer to its wiping out | T + 1.0 | T + 0.05 |
+| it has slept, types and starts its clock | T + 11.0 | T + 10.05 |
+| the report with the echo comes | T + 20 | T + 20 |
+| the clock shows | 9.0 | 9.95 |
+| measured | 9.08 | 10.02 |
+
+The echo arrives at the same time in both cases. Beside the desk the clock starts later. In six rows of measurements the echo's difference and the question's difference agree within 0.04 ms. One step of the calculation is still taken from the question and not from the wiping out itself; the test measures it now.
+
+Before that, three other reasons had been looked for in the simulator, whose numbers scatter by more than a millisecond: the order in which programs get their turns, the price of a way home, the guest's answer to a key. The laptop's numbers were so steady that two differences of the same size, with opposite signs, stood in one table. *If a measurement compares two arrangements, each step of the measuring has to take as long in both, or be measured itself.*
+
+**The rule for the echo has had three forms,** and a "passed" says little without the form. Written before the first run: a letter at most 0.5 ms later than at home, and none takes 20 ms. It failed every time, and its second half could never hold, since the monitor waits for 20 ms on purpose. Changed after the failure: the same for a question to the monitor. It passed, but it does not touch the guest, and whoever is elsewhere wins it by a turn. The third form lets the test rest for 45 ms before each letter, so that the 20 ms begin with that letter in both places. It was written before its first run. In the simulator it passed in four rows of five; on the laptop it has not run yet.
+
 ## 11. What is missing
 
-- **On the laptop itself:** the password on a real keyboard, the desk beside a guest that paints without a pause, and the guest on another processor.
+- **On the laptop itself:** the password on a real keyboard, the desk beside a guest that paints without a pause, a crash of the kernel while a guest is on another processor, and the third form of the rule for the echo.
 - **The Linux that is installed on the laptop's drive.** It waits for its owner's decision.
 - **More than one processor for a guest.** A build uses one of eight today, wherever that one is.
 - **Sound, and pictures drawn by the graphics engine.** The guest paints with its processor.
@@ -376,7 +421,7 @@ In the repository `2026-12-24--f12-os`:
 - `book/kern/devloop/user/guest/`: the monitor; `boot.c`, `acpi.c`, `cpu.c`, `apic.c`, `clock.c`, `virtio.c`, `disk.c`, `ext4.c`, `screen.c`, `input.c`, `secret.c`, `net.c`
 - `book/kern/devloop/js/drivers/machine.js`: the interface in JavaScript that describes and starts a machine
 - `ttmp/2026/12/25/F12-GUEST…`: the design guide with the rules, the diary, the scripts, the sources
-- `notes/hw-runs/2026-12-25…`, `2026-12-26-cycle50-linux-guest-step-3.txt` and `2026-12-26-cycle50-gen132-ubuntu-from-a-test-disk.txt`: the records of the laptop
+- `notes/hw-runs/2026-12-25…`, `2026-12-26-cycle50-linux-guest-step-3.txt`, `2026-12-26-cycle50-gen132-ubuntu-from-a-test-disk.txt`, `2026-12-26-cycle50-gen150-guest-elsewhere.txt` and `2026-12-26-cycle50-gen152-guest-elsewhere.txt`: the records of the laptop
 - section 22.9 of the book: the first guest, of twelve instructions, and what a Linux, a disk, a password, a window and another processor add to it
 
 The build of Glimmung inside such a guest has a report of its own: [[PROJECT REPORT - F12-OS - A kernel that is built on the machine it runs on]].
