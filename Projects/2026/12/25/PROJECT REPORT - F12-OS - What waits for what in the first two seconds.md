@@ -34,6 +34,8 @@ The log had all lines of the start in their order, and no times. This report exp
 
 **Status.** Measured on the laptop: two rounds, eleven starts, all of them handovers from one running kernel to the next. Written, and not yet run on the laptop: a quicker way to empty the screen, one shared pause for both USB controllers, two device resets at the same time, a new loader, and translated service texts. All numbers for those are marked as predictions. A cold start has not been measured with the new marks in the loader. The repository is private; short excerpts are shown here.
 
+*Section 8 was added on 26 December: the texts in the kernel are packed now, and what that costs at a start took three explanations.*
+
 **How to read the numbers.** Each start on the laptop has a *generation*, a number that the kernel counts up with every handover. The first round is generations 8 to 13, the second is 18 to 22. All times are in milliseconds after the order to hand over, unless the text says something else.
 
 ## 1. A time before there is a clock
@@ -337,6 +339,77 @@ One idea was rejected. Two USB devices at the same controller could be reset at 
 10. **A mark's name is a hypothesis.** If a part is long, put a time inside it before believing its name.
 
 The numbers themselves hold for this laptop only: the 316 ms of its card reader, the 93 ns of a write to its screen, the 7.2 s before its loader.
+
+## 8. Added on 26 December: two megabytes for ten milliseconds
+
+Section 6.2 ends with a limit. A kernel's file may have 8,323,072 bytes, because the loader on the card reads no more and the kernel's copy of itself has no more room. On the morning of 26 December the file had 8,257,352. The 65,720 bytes that were left are less than one more program needs.
+
+### 8.1 What the machine never executes
+
+A large part of this file is text. The services, their pages, their tests and the drivers are JavaScript, and an interpreter reads them once when a program starts. Such text repeats itself: the word `return`, the same call with other arguments, the spaces at the beginning of a line. It can be stored smaller and unpacked when it is needed.
+
+The format is the block format of LZ4. It writes a text as a row of steps, and each step says two things: take the next *n* bytes from here, then copy *m* bytes from what has already been written, beginning *d* bytes back. The reader is one loop with two copies. Deflate, which gzip uses, would make the files a third smaller again. Its reader has to build tables of codes from the file first, which is much more to read and to get wrong inside a kernel.
+
+Programs in machine code stay as they are. They run from the place where they lie, page by page, without a copy. Packed, each would need memory of its own.
+
+The result was 2,129,920 bytes less. Before the code there were rules for judging it, and most of them ask about the reader and not about the size. All 364 files come back byte for byte, and LZ4's own library reads what our packer writes. Of a real file, each of the 1,889 shorter pieces is refused. Each byte of it was changed once at a time: of 481,695 changed files 481,639 were refused, and 56 gave the right text all the same, because a distance can sometimes point to another place with the same letters. The first version of this rule had demanded a refusal in every case, and was corrected before the test ran.
+
+### 8.2 A rule for the time, and three explanations that fell
+
+The sixth rule was about the start: on the laptop, the last service may run at most 10 ms later than before, as the median of three handovers each. The expected cost was small. A start unpacks 780 KB for 52 services, and at the 500 MB/s that had been measured on another computer this takes 1.6 ms.
+
+The laptop said 23.0 ms. The rule had failed, and the first look showed that the comparison was poor. The two kernels differed in more than the packing: one had a service more, and a file that every program reads had grown.
+
+So the same source was built twice, packed and plain. This pair gave 40.7 ms.
+
+**First explanation: the programs unpack three common files.** Each program with JavaScript unpacks 65 KB at its beginning. Side by side, the marks of all parts said no. When 30 of 61 services were ready, the packed kernel was 8.5 ms behind. When 50 and 60 were ready, it was level again. The 41 ms arose later, in a row of eight services that the database brings back one after the other, and those are not packed at all.
+
+**Second explanation: looking for memory.** For each unpacked text the kernel took new pages that lie side by side. It searches for them from the beginning of the memory, one page after the other. With 512 MiB in use before the first free place, a search takes 97 µs on the other computer. For 52 services in a row this would be 5 to 10 ms, which fitted the first 9 ms well. A repair was written that needs no search. It unpacks at one fixed place.
+
+**Third explanation: the order.** The two kernels had always taken turns, so each one had always followed the other.
+
+Nine handovers with three kernels, in an order in which each follows different ones, gave this (median, in ms after the services begin):
+
+| | plain | packed | packed, without the search |
+|---|---:|---:|---:|
+| 30 services are ready | 389.7 | 399.7 | 399.8 |
+| the last service runs | 2439.1 | 2280.1 | 2363.2 |
+
+The first row repeats what the pair had shown: packing costs 10 ms at the 30th service. The repair changes nothing, so the search was not the reason. An explanation that had fitted the numbers was refuted by the first experiment that could contradict it.
+
+The second row answers nothing. By the letter of the rule both packed kernels passed, because they were even earlier than the plain one. But one and the same kernel differed from itself by 184 to 382 ms between its three starts. A limit of 10 ms cannot be seen in that. The 41 ms of the pair did not come again, and nobody knows where they came from.
+
+**What is known in the end:** about 10 ms at the 30th service, measured twice, cause unknown. Arithmetic with the other computer's speed explains at most half of it. The packing stays, because two megabytes are needed and ten milliseconds of a start of more than two seconds are not noticed. The repair stays too, because it made the code simpler. It was decided not to measure a third time.
+
+The mistake was in the rule. "The last service runs" sounds like the end of the start. It is the end of one row that waits for a memory card. The marks of section 2 had shown this one step earlier, and the rule for the nine handovers used the same words again. A quantity that one wants to judge has to be taken before the first part that varies by itself.
+
+### 8.3 A full list that nobody had looked for
+
+The nine starts were slower than the first six in one place. The row at the end took 109 to 437 ms, and before it had taken 40 to 56. In all eight logs that were kept, a large image was being read from the card at the same time, and in the first six starts none was. That the reading makes the others wait is a guess.
+
+Why was it read at all? At a handover the kernel leaves its images in memory for the next one. The log had the answer in a line that nobody had asked for:
+
+```text
+devloop: kept: no room for something of source
+devloop: kept: for the next kernel: the state of 70 services, 461 MiB of memory
+devloop: kept: no room for something of panel
+```
+
+The list of what is handed over is one page of memory. An entry has 48 bytes and the head has 24, so there are (4096 − 24) / 48 = 84 places. The states of 70 services take 70 of them, and the rest is needed for images, the last lines of the log and the settings of the screen. Whoever comes last is left out. The second name in the log is the more serious one: the service for the panel hands over a value for the lamp, and without it the next kernel falls back to the firmware's.
+
+Nothing had failed. A message in the log is not an error, and no test reads it. When the list was written, a kernel handed over the state of some 22 services, and 84 places looked like plenty.
+
+The repair has a difficulty of its own, because the two kernels that use the list need not have been built on the same day. A new format would mean that an older kernel finds nothing at all. The head of the list had an unused field that had always been written as 0. It holds the number of the next page now. A new kernel follows it over up to four pages. An older one reads the first page, as it always did, and does not know that there are others. A test on the development computer lets the old and the new version hand over to each other in all four combinations. The kernel's text still only reports a full list, so a list that is full again would again be seen only by somebody who reads the log.
+
+### 8.4 What to add to the working rules
+
+- Judge a change with two builds of the same source that differ in one switch. A comparison with "the kernel before" compares everything that has happened since.
+- Before a measurement, look how much one and the same version differs from itself. A limit below that decides nothing.
+- Take the point that you judge from before the first wait for a slow device.
+- An explanation that fits the size of an effect is a candidate. Build the version in which it cannot act, and measure again.
+- A table of fixed size in a growing system needs a test that fails when it is nearly full.
+
+Evidence: guide of ticket F12-BOOT-TIME, section 13, with the rules P1 to P9; diary, steps 10 to 13; logs `2026-12-26-cycle50-a-start-with-packed-texts.txt`, `…-the-same-source-plain-and-packed.txt`, `…-plain-packed-repaired.txt`; `host/pack.py`, `js/unpack.c`, `host/unpacktest.c`, `kernel/kept.c`.
 
 ## Where things are
 

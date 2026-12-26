@@ -333,6 +333,51 @@ The check of this part, 22 statements in a browser without the kernel, found a f
 - The program that shows pages from the Internet has been built with these changes and has not been run with them.
 - The start menu for sixty services and more.
 
+## 13. Added on 26 December: sixty-three names, a covered screen, and a new start
+
+Section 12 ends with "the start menu for sixty services and more". It had already failed there. The check of the menu had said so since the evening of the 25th, and the failure was known and left for later.
+
+### 13.1 A menu that measures itself
+
+The menu shows every service with a sentence that says what it is for. With 45 services this fitted on a screen. With 63 it was 1,152 points high in a window with room for 728, and one had to scroll. Two wishes were in conflict: to see everything at once, and to read what each thing is.
+
+The first repair that suggests itself is a smaller letter. It moves the limit to seventy services. The menu now decides after it has opened. If all of it fits, nothing changes; on the laptop's own screen, whose page is 2,560 by 1,600 points, it does. If it does not fit, only the names stay in the list, and the sentence of the chosen service stands in one place beside the search field. A service that does not run still says why, in its own line, since this is the one sentence that somebody needs without asking for it. As soon as a person types, fewer services are left and the sentences are there again.
+
+This was not enough. With names only the menu had 878 points. The groups of the menu were not allowed to break, so the largest one, "The machine", made one long column while the others were short. A group may now continue in the next column. The result is 480 points in a window of 1,400 by 900, and 567 in one of 1,200 by 750.
+
+A fault of the check appeared on the way. One statement, "an entry can be dragged onto the desk", failed together with the height. The check looked up where the entry was right after the click, and the menu changed its layout a moment later. The check was wrong here and the menu was right. It waits now until the layout has settled. All 24 statements hold, for the first time since there are more than 45 services.
+
+### 13.2 Work for a picture that nobody sees
+
+The laptop has a text screen with small panels, one for each service, and the desk covers it. The panels asked their services for new values once a second all the same. Each panel is a question to another program, and some of them lead to five questions to the embedded controller, which answers slowly.
+
+One line ends this. The clock of the text screen draws nothing while the desk is in front. Whoever goes back to the text sees the old numbers for up to a second.
+
+What did the questions cost? Comparing the time before the change with the time after it would have compared two kernels. Instead, the new kernel was measured three times for 40 seconds: with the panels at rest, then with a small extra service that asks every panel once a second as before, then at rest again.
+
+| | at rest | every panel asked | at rest again |
+|---|---:|---:|---:|
+| the processor's package, W | 5.34, 5.33 | 5.57, 5.57 | 5.31, 5.29 |
+| the whole laptop, W | 15.52, 15.45 | 15.66, 15.62 | 15.33, 15.30 |
+| the first processor is awake, % of the time | about 7.8 | about 10.3 | about 7.8 |
+| slow questions to the controller in 20 s | 20, 19 | 59, 60 | 20, 20 |
+
+The questions cost about a quarter of a watt. The third column is what makes the statement possible. In the package's numbers the two phases at rest differ by 0.04 W, and the difference in the middle is six times as large. In the numbers of the whole laptop, the drift from the first to the third phase is as large as the effect, so they fit and prove nothing.
+
+A quarter of a watt is little beside a lit screen. It is the kind of cost that grows with each service that somebody adds, and that no list shows, because each single question is cheap. [[PROJECT REPORT - F12-OS - Which program takes the watts when no meter sees a program]] is about finding such work.
+
+### 13.3 The same kernel, once more
+
+The menu has an entry "Reboot". It does not restart the laptop. The running kernel still has its own file in memory, and starts it in the same way as a new kernel that arrives over the network: the services stop, what has to survive is left for the successor, and the same file takes over. The desk is back after a few seconds. The machine's firmware and Ubuntu are not involved.
+
+The menu asks before it does this, because programs end with it. This was tried twice on the laptop, on 25 December at 23:51.
+
+### 13.4 What is still open
+
+The entries of section 12 about a hand on the glass are as they were. The way in which a new window asks for its place (section 9) has been checked in a browser and not yet by hand on the laptop's own screen.
+
+Evidence: guide of ticket F12-DESK, sections 13 and 14; diary, steps 16 and 17; checks `01-check-menu.js` and `14-check-places.js`; log `2026-12-26-cycle50-tiles-rest-behind-the-desk.txt`; `js/services/tiles/service.js`, `js/services/desk/ui/menu.js`.
+
 ## Where to look
 
 - Repository `/home/manuel/code/wesen/2026-12-24--f12-os`, ticket F12-DESK: the guide has the rules of each part, written before its code, and the diary has the failures. The checks are its scripts 01 to 12.

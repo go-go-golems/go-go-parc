@@ -188,6 +188,30 @@ It follows that a watt saved in the package is worth 1.16 at the socket, and tha
 - **Tie a wish to its owner.** A limit that outlives the test that wanted it falsifies the next measurement.
 - **Plot every second before quoting a ratio.** The mean over a run mixes the time before a controller acts with the time after. For running averages with a constant of 28 seconds, a minute is short.
 
+## 7. Added at noon: the decision, and an hour of work under a limit
+
+**The decision.** The laptop's owner read the numbers of section 5 and decided on the same morning: 15 W is the normal limit, also with a strong charger, and 40 W for a short time (35 W on the battery). This is what the maker specifies, and what Ubuntu uses on this machine. The mechanism needed no change. The service that watches the heat has a setting, and its first value is now "the laptop's limits" instead of "the firmware's". One line gives the 20 and 55 W back. Until this service has started, some seconds after the kernel, the firmware's limits hold.
+
+The change reaches further than the processor. Every measurement of speed or power from before 09:57 on 26 December was made under other limits. A comparison across this moment has to say which limit held, or it measures the decision and not the program.
+
+**What an hour says.** Section 5.3 ends with what a minute cannot show. Between 07:00 and 07:51 the first long load under a limit ran, for another purpose: a test of programs on several processors, 48 times 60 seconds of calculation with a few seconds between them ([[PROJECT REPORT - F12-OS - How a kernel for one processor lends seven more to its programs]]). The script set a limit before each minute and wrote down what followed.
+
+| | limit | highest temperature in a minute | package, mean of the minute |
+|---|---|---|---|
+| twelve minutes, at 05:45 | the firmware's 20 W | 98 °C at the end of a minute; then a guard ended the run at 100 | not recorded |
+| the first minute, at 07:00 | 15 W | 91 °C | 17.1 W |
+| the 47 minutes after it | 12 W | 71 to 85 °C, median 80 | 12.1 to 12.4 W |
+
+Three things follow.
+
+- **A limit holds over an hour as it does over a minute.** The package took what the register allowed, with a deviation of at most 0.4 W, in all 47 minutes.
+- **The temperature stops rising.** The mean of the highest values is 79, 81, 80 and 79 °C for the four quarters of the 47 minutes. A laptop whose cooling cannot follow would show a rise from one quarter to the next.
+- **A limit for an average does not bound the highest temperature.** The one minute at 15 W reached 91 °C and ended at 79. Section 5.1 explains how this can be: for the first 16 to 24 seconds PL1 does not act, and only PL2 stands above the load. That the 91 °C fell into these seconds is likely and not recorded, because the log has one highest value for each minute and no time for it.
+
+The first open question below is answered in part only. The hour ran at 12 W, because the script lowers the limit when it sees 90 °C. A quarter of an hour at 15 W has still not been measured.
+
+Evidence: guide of ticket F12-HEAT, section 6.2; diary, step 4; ticket F12-SMP, guide, section 17; logs `2026-12-26-054424-f12-smp-storm-60-minutes.txt` and `2026-12-26-070035-f12-smp-storm-60-minutes.txt`.
+
 ## Open questions
 
 - The end temperature at 15 W, after a quarter of an hour and in a warmer room.
