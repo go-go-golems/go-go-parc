@@ -194,6 +194,48 @@ The two sections lead to a rule that is narrower than "put everything back":
 
 A way back can also be the longer of the two ways. For a panel that has been switched off, it is a list of writes with a training of the link in it. That was first tried on the laptop on 26 December and is described in section 8.4 of [the report about sleep](<../25/PROJECT REPORT - F12-OS - What has to be given back before a laptop can sleep.md>).
 
+## 9. Whose place it is (added on 26 December, afternoon)
+
+Section 2 ends with a pointer that moves by two register writes. It says nothing about when they are made. In this system one program reads the touchpad, a second one paints the desk and shows its own pictures, and until now the second one also kept the place of the pointer: it added up the movements that it heard of, painted if the page wanted a new picture, and then told the kernel the place. A page that takes 40 ms to paint therefore held the pointer for 40 ms, with the cursor plane or without it.
+
+This is not a question of speed but of ownership. While the pointer is painted into the picture, its place naturally belongs to whoever paints. With a plane of its own nothing is painted for it any more, and the place can belong to whoever is able to write the two registers at once. That is the kernel.
+
+### 9.1 What moves, and what stays
+
+| | The desk keeps the place | The kernel keeps the place |
+|---|---|---|
+| The program that reads the device | says `dx`, `dy` to everybody | gives `dx`, `dy` to the kernel, which answers with the new place; says all four to everybody |
+| The kernel | writes the place that the desk gives | adds, keeps the point on the screen, writes the registers |
+| The desk's program | adds, paints, then says the place | takes the place from the event; says only the shape and its hot spot |
+
+Three details decide whether this is right for a person, and not only fast.
+
+**The place of a press.** The desk may read the event of a press 50 ms after it happened, when the pointer has moved on. So the event carries the place of its own moment. A program that asked for the current place would press something else.
+
+**The hot spot.** The kernel knows one point. The image is a square around it: for an arrow the point is the square's corner, for a hand with a raised finger it is the fingertip, six pixels further to the right. When the image changes over a link, the point stays and the square moves. So the hot spot has to arrive together with the image.
+
+**The permission.** Whoever moves the pointer between a look and a press decides what the press means. The kernel takes movements only from four services for input devices, and only if the text of the service came with the kernel. The name alone would not be enough, since anybody at the shell can start a service under any name.
+
+### 9.2 Counting late frames
+
+The kernel knows when a movement was read and when the registers had it. The difference in milliseconds is not what an eye receives; that is frames. So a frame counts as late if a movement had been read 5 ms or more before the frame began and was not in the registers when it began.
+
+At 60 frames a second, a movement that is read 2 ms after the beginning of a frame and written 40 ms later is missing in two frames. If it is read at 11 ms, the same 40 ms make it miss three.
+
+The same count runs in both arrangements, so that they can be compared in one kernel, one minute after the other. For that each movement has a number, and the desk's program says with each place which movement it contains.
+
+The count was tested against a slow calculation that looks at every frame. The two disagreed at first, 4,055 late frames against 3,824, and the error was in the slow one: it had room for 6,000 frames, and the run had more. Nine faults put into the kernel's file on purpose were then found by the test, one of them only after the simulated desk had learned to answer in portions, as the real one does.
+
+### 9.3 A trial that ends by itself, for another reason
+
+This change cannot darken the screen. If it is wrong, however, the pointer does not obey, and then the person cannot press the switch that would bring the old arrangement back. The rule of section 5 applies again, with a longer time: the kernel keeps the place for one minute unless a script asks for more, then the desk has it again from the point where the arrow stands. Each start begins with the old arrangement.
+
+The kernel uses no timer for it. It compares the clock when the next movement arrives; if the time is over, that movement already belongs to the desk. This is possible because the old and the new arrangement differ only when something moves.
+
+### 9.4 What is open
+
+It has not run on the laptop. Whether the painting was the cause of the jitter that was seen is a guess; if the old arrangement passes the same limits under load (at most 1 late frame in 100 with eight busy programs), the new one is not needed. A window that is dragged is still painted by the desk. The pointer no longer waits for that, so it will run ahead of the window.
+
 ## Where to look
 
 In the repository, under `book/kern/devloop`:
@@ -205,6 +247,7 @@ In the repository, under `book/kern/devloop`:
 | `kernel/rate.c` | the longer pause, and when |
 | `kernel/colour.c` | the matrix and what it refuses |
 | `kernel/enlarge.c` | plane and scaler |
-| `host/extrastest.c` | the model and its checks |
+| `kernel/hand.c` | who moves the pointer, how late it is, and the end of the trial |
+| `host/extrastest.c`, `host/pointertest.c` | the model and its checks |
 
-The design with all registers and permitted values is guide 02 of the ticket F12-DISPLAY. Sections 17.2 and 17.3 of the book teach the subject.
+The design with all registers and permitted values is guide 02 of the ticket F12-DISPLAY; guide 03 is about the pointer's place. Sections 17.2 and 17.3 of the book teach the subject.

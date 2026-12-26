@@ -31,7 +31,7 @@ The pictures are the smaller part. The larger one is a set of promises: a key ne
 > - The start shows what the kernel knows: each service, what it waits for, when it is ready. There is no bar, because nobody knows how much is left.
 > - Two of the new screensavers take less power than the desk that they cover. That says something about the desk.
 
-**Status.** 26 December 2026. Three transitions, one picture for the start and three new screensavers run on the laptop. The transitions meet their rule. All measurements come from one laptop in one night, with the graphics engine at 200 MHz. What is open is listed in section 9.
+**Status.** 26 December 2026. Three transitions, one picture for the start and three new screensavers run on the laptop. The transitions meet their rule. All measurements come from one laptop in one night, with the graphics engine at 200 MHz. What is open is listed in section 9. Section 11 was added at midday: there are twenty transitions now, nine of them on the laptop.
 
 ## 1. The task
 
@@ -259,4 +259,68 @@ Two of the pictures take less than the desk. This does not mean that drawing is 
 - Three measurements that change everything together have one piece of information, not three.
 - A saver of the screen is compared with what it covers. That comparison is a measurement of both.
 
-The code is in `book/kern/devloop`: `kernel/passage.c` for the change and its limits, `js/passages.js` for the three transitions, `js/motion.js` for the language in which they are written, `js/savers.js` and `js/threads.js` for the other pictures. Section 23.12 of the book explains the prices, and its test takes them from the logs. The design and the records of both rounds are in the ticket F12-MOTION.
+The code is in `book/kern/devloop`: `kernel/passage.c` for the change and its limits, `js/passages/` for the transitions, one file each, `js/motion.js` for the language in which they are written, `js/savers.js` and `js/threads.js` for the other pictures. Section 23.12 of the book explains the prices, and its test takes them from the logs. The design and the records of both rounds are in the ticket F12-MOTION.
+
+## 11. Twenty of them
+
+*Added on 26 December 2026, midday.*
+
+After the first three the laptop's owner asked for fifteen to twenty. Seventeen more were written. The first six of them went to the laptop with the old three, and the other eleven have been tested on another computer only. Twenty are a different problem from one, because they share a program's memory, the size of a kernel and a store of names, and because a person has to choose among them.
+
+![All twenty in the middle of their time, from the text to the desk. Drawn by the model of the shaders, not by the laptop.](_assets/f12-passages-twenty.jpg)
+
+### The form that they share
+
+Every one of them is `mix(old(g(p)), new(h(p)), m(p))`. The mask m says which side is seen at the point p, and g and h say from where each side is read. At progress 0 the mask is 0 and g changes nothing, at progress 1 the mask is 1 and h changes nothing. This form is taken from the book "Uncommon Math"; the formulas and the code are our own.
+
+A movement is described forwards and has to be calculated backwards. In *Rain*, a line of letters at the height Y begins to fall at a time that depends on Y, and is `k τ²` lower after the time τ. The engine asks the other question: which line is at the height y now? Solved for τ this is a quadratic equation, so each point needs one root and no simulation. *Globe* needed a formula that is flat and round. A point is placed on a ball of the curvature k, and projected from the ball's far end back to a plane: `u = 2x / (1 + z)`, with `z = √(1 − k²x² − k²y²)`. With k = 0 this gives u = x exactly. The flat screen is a ball without curvature, and the two ends need no case of their own.
+
+### Two pictures with one name
+
+A transition may keep small pictures, for example a table that says for each cell when it changes. The player stored them under their names, for as long as it had the engine. *Growth* had one that was called `turns`, with 240 × 150 points, and *Flaps* had another `turns`, with 20 × 12 points.
+
+As long as a person chose one transition and stayed with it, nothing could go wrong. With "another one each time, by chance", *Flaps* would have drawn with the table of *Growth*, but only if it came within the two seconds before the engine was given back. That is an error that nobody can repeat on purpose. It was found by reading, while the memory was being measured. The stored name now contains the name of the transition. The rule behind it: a store that outlives its first user needs the user in its key.
+
+### Eight megabytes
+
+The service that draws has 256 MB as a program, but its JavaScript has room for 8 MiB. After all nine had been prepared once, it needed 3.44 MB, and 6.4 MB at the highest point, with what waited to be collected. Twenty would have come close to the limit.
+
+It was easy to name a culprit: beside each shader the assembler kept a list with one object for each instruction, which only the tests read. The first note said that this list was most of the memory. The measurement said 0.95 of 2.6 MB. It was still worth removing. A shader now keeps its bits, and makes the list again if somebody asks for it: 2.49 MB after nine, and between 3.0 and 3.5 MB with all twenty. The other half of the answer was not to read what is not needed. The service loads a list with names and sentences, and the file of a transition only when it is chosen. The files of all twenty take 31 KB in the kernel.
+
+The page that shows all twenty as small pictures (below) still filled the 8 MiB in the simulator, with what waited to be collected. Then the kernel gives the program 8 MB more, and it goes on. What the service needs is known now. How much may wait to be collected is not limited yet.
+
+| | needed after nine | for each one |
+|---|---|---|
+| with the lists | 3.44 MB | 0.29 MB |
+| without | 2.49 MB | 0.18 MB |
+
+### Does it flash?
+
+A dark screen that becomes bright, dark and bright again is unpleasant, and dangerous for some people. One change of brightness between the text and the desk is the purpose. A second one is a fault. The Web Content Accessibility Guidelines 2.2 describe a flash as a pair of opposite changes of a tenth of the largest brightness. The check draws all 24 frames of each transition with a model, takes the mean luminance of the screen and of 360 fields, and has three limits: the whole screen goes back by less than 0.1; one frame brings at most 25 per cent of the way; fewer than a quarter of the fields flash more than once.
+
+One of the three old ones broke the second limit, with 30 per cent in one frame. It lasts 360 instead of 300 ms now. For the eleven the limits had been fixed before, and all keep them. The limits did not find everything. A draft of *Rain* kept all three and still showed stripes of both sides over the whole screen, which moved. The mean of every field stayed where it was. It showed only when seven moments were drawn side by side and looked at.
+
+### Seventy-four holes
+
+*Shards* breaks the screen into the regions that are nearest to 44 places. For a piece that turns and shrinks, each point has to ask whether the place that it would show still belongs to the piece. The answer is a comparison of two squared distances. At progress 0 it has to be yes for every point.
+
+Two tests said that it was. A model of the shaders in JavaScript had no wrong point. The laptop's own test uses 480 × 320 points, so that it is quick, and there the first nine had passed. Then a browser drew it at the size of the panel, and 74 of 2,304,000 points were missing, all far from the pointer.
+
+The model calculates with 64 bits, the browser and the engine with 32. Near 1,870 two neighbouring numbers of 32 bits are 0.0001 apart. The shader calculates the same distance in two places, and if one ends up a step beside the other, the square of 400 changes by 0.1. The allowance had been 0.05. With 1, which is about a hundredth of a point there, the holes were gone for all three pointers that were tried. A first explanation, rounding in general, did not survive: 15,122 pairs calculated in 32 bits gave no wrong result as long as both were calculated in the same way. Which of the two places differs is not known.
+
+A test has to be small enough to be run and large enough to show the fault. Errors of rounding grow with the distance, so a small picture is the wrong place to look for them.
+
+The opposite happened soon after. *Focus* blurs both sides in a small picture and stretches it over the screen. The small picture was filled for 1920 × 1200 points and for no other size. At the size of the panel it was right; at 512 × 320 the blurred part stood in the upper left corner. The checks of the two ends could not see it, because there is no blur at the ends. It was seen on the page that the next section describes. A program that has only ever run at one size says nothing about the others.
+
+### Choosing
+
+Twenty names in a list say nothing. The service has a page where each transition plays small. Films of them would have been about 800 KB in a kernel of 6.4 MB, and the laptop's browser cannot use the 3D engine by itself. So the page asks for one picture after the other, and the engine draws it with the same program that will play on the large screen. A press plays the transition there, to the other side and back, and leaves the choice as it was. A tick says whether it may come by chance. What is stored is the list of those *without* a tick, so that a transition that comes with a later kernel takes part without being asked for.
+
+The page's own test reported a success that was none. It asked for a transition to be played there and back, and it accepted an error in the simulator, because a simulator without a browser has no desk to go to. So it said "there and back: passed", and nothing had moved. The line in the log beside it told the truth. The test now brings a small desk of its own, one colour and two calls, and asks for both ways. A test that forgives a failure under a condition has to say in its result that the condition was met.
+
+### What holds, and what is open
+
+- **Measured on the laptop for the nine:** both ends, point for point, on the small screen; and 109 ms until the first one can be asked for, at a start.
+- **Calculated for the eleven:** 3.6 to 6.8 ms of the engine for a picture at 200 MHz. The sum was 1.2 ms too high for *Letters*. One of them, *Shards*, is above the limit of 6.
+- **Not measured:** missed frames of the seventeen new ones on the laptop.
+- **Elsewhere:** a set of small programs that share one store, one memory and one name space needs the tests of a set, and not twenty tests of one. Most errors of this round lay between two of them, between two places in one, or between two sizes of the screen.
