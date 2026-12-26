@@ -255,6 +255,10 @@ The engine ran at 200 MHz, which is slow for it. Nothing in our kernel asks for 
 >
 > The other films of this round do not count. While the second one was being measured, the film's window was hidden on the desk, and the kernel reported 2700 pictures as shown and none as seen. Both numbers were right. "Shown" says that a picture had its turn in a frame, "seen" that a part of its window was visible. The script had checked the window only at its beginning. It now checks in every step.
 
+> **Fourth note of 26 December 2026.** Two films with 1920 × 1080 points and 60 pictures a second have been compared in the three ways. Watts above rest for the processor package, with the charger connected: 5.72 with the processor and a window for the film, 4.48 with the video engine and such a window, and 4.99 with the processor painting into the page, for H.264. For VP9 they are 5.26, 3.39 and 4.51. The counter of the whole laptop gives the same order between the video engine and the other two. This counter misses up to 1.3 W while the graphics are awake, so the result was checked with the package's counter alone, and there it holds as well. The engine is therefore better for these films, and for a film with 30 pictures a second the comparison is still open.
+>
+> The browser program can now choose for each film. It looks at the format, the size and the rate, which it calculates from the durations of the first four pictures. It asks the video service for a film only if nobody else uses the engine. If the engine gives up in the middle of a film, the processor begins again at the last key picture and skips what has been shown. This choice is tested on Linux and in a simulator and is switched off, because a rule from before the first measurement asks for the same comparison on the battery.
+
 ## 10. A film as a service
 
 A browser and a desk should both be able to play films, and neither should contain a driver. So the driver lives in a service. A program sends the bytes of one picture and gets back the next one that can be shown:
