@@ -33,11 +33,11 @@ One difficulty returns in almost every section. Three times our code was wrong a
 > - A frame that arrives twice is not a replayed one. The access point repeats what it got no acknowledgement for. This has to be recognised before the packet number is compared.
 > - A new kernel of 7.1 MB comes over Wi-Fi in 4.7 s and answers 5.8 to 7.7 s after the handover begins. With the oldest kind of data frame the speed is 9 to 13 Mbit/s between two computers that share the same air. The processor is idle for 70 % of the time, so it does not limit it: a driver with half of the processor time was not faster.
 > - With 802.11ac in a channel of 20 MHz it is 78 to 97 Mbit/s to the laptop and 67 to 72 from it, with the other computer on a cable. Two omissions had made it slower than the old kind, or no faster: the driver did not say how wide it listens, and the list from which the card takes frames was too short for groups. Neither gave an error.
-> - In a channel of 80 MHz it is 310 Mbit/s to the laptop and 169 from it, 2.9 and 2.0 times as much as with 20 MHz in the same run. To the laptop one processor is then the limit and no longer the air.
+> - In a channel of 80 MHz it is 310 Mbit/s to the laptop and 169 from it, 2.9 and 2.0 times as much as with 20 MHz in the same run. To the laptop one processor is then the limit and no longer the air. Ten minutes at this speed found a mistake that slower use had not shown: our own program threw away good frames, and no file was damaged by it.
 > - While a file comes or goes, everything else waits 0.12 to 0.16 s. In one direction the queue stands in the access point, in the other it is ours.
 > - If the new kernel has no network after three minutes, it goes back to the last good one by itself, once.
 
-**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Also on the laptop, switched on by a call: 802.11ac at 20 MHz. It has also stayed connected for an hour, almost without traffic, and has carried four minutes of full load with the same memory at the end (6.4). Every start asks for it since then, and it came by itself after a start, after flight mode and with a kernel received by radio. 80 MHz has run once, switched on by a call (6.5). Built and not run on the laptop: looking at a stopped card again without a person (4.4), and resting between two beacons as Linux does it (4.5). Not seen yet: a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
+**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Also on the laptop, switched on by a call: 802.11ac at 20 MHz. It has also stayed connected for an hour, almost without traffic, and has carried four minutes of full load with the same memory at the end (6.4). Every start asks for it since then, and it came by itself after a start, after flight mode and with a kernel received by radio. 80 MHz is switched on by a call and has carried ten minutes of full load, at the second attempt (6.5, 6.6). Built and not run on the laptop: looking at a stopped card again without a person (4.4), and resting between two beacons as Linux does it (4.5). Not seen yet: a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
 
 ## 1. The card is a computer that has no program
 
@@ -480,9 +480,54 @@ The measurement compares 80 MHz with 20 MHz before and after it in the same run,
 
 *And from the laptop?* The processor rests for a quarter of the time, and the air is taken for about 40 %. On average 38 frames are under way, of 64 that may be. What they wait for is unknown.
 
-80 MHz is not yet what a connection begins with. Ten minutes of load come first, because the card's 256 empty buffers last for only 9.6 ms at this speed, and then a day of use. In that day one question needs a person: whether the pointer still follows the hand while the driver takes 83 % of the first processor.
+80 MHz is not yet what a connection begins with. Ten minutes of load come first (6.6), because the card's 256 empty buffers last for only 9.6 ms at this speed, and then a day of use. In that day one question needs a person: whether the pointer still follows the hand while the driver takes 83 % of the first processor.
 
 The way back works in steps, because three things can be on trial at the same time and a silent router does not say which was wrong. Each failure takes back one, the newest first: the additional resting, then the width, then 802.11ac. It notices a connection that dies. It does not notice one that is only slower, and at a weak place 80 MHz may be slower, since the noise that a receiver hears grows with the width.
+
+### 6.6 One place for two frames
+
+The ten minutes under load had five rules, written before the run. The first run met those for the speed, the losses and the files: 281 Mbit/s to the laptop, 154 from it, the last third as fast as the first. It broke the rule that no frame may be refused as old. 129 of 7.0 million were.
+
+Two parts of the driver decide about a received frame, one after the other. The first puts frames into order. A sender packs many of them into one transmission, and only the damaged ones are sent again, so they arrive in another order than they were sent. The driver keeps a *window* of 64 places. A frame with the number *n* waits in place *n* mod 64 until all before it have come. The second part is the check of 3.1: the packet number of the encryption must be higher than the last one that was accepted.
+
+A frame may also never come. After some attempts the sender gives it up, and goes on. Take the case in which frame 100 is given up, and 101 to 163 wait for it:
+
+```text
+frame     100   101  102  ...  163
+arrives   no    yes  yes       yes
+place     36    37   38        35
+
+now comes 164:  164 mod 64 = 36
+```
+
+Frame 164 has the place of frame 100. That is allowed, because with 164 the window has moved on, and nobody waits for 100 any more. But the order of two steps matters. Our driver did this, in short:
+
+```js
+places[n % 64] = frame;                    // 1. put it away
+if (before(next, from)) release(from);     // 2. let out what is behind the window
+```
+
+Step 2 starts at 100, looks into place 36, finds a frame there and gives it out. It is 164. Then come 101 to 163, all of them with a lower packet number than 164. The check behind the window refuses each, 63 good frames for one that was lost on the air. With the two lines exchanged, step 2 finds place 36 empty and gives out 101 to 163, and only then 164 is put away. Linux has this order in `ieee80211_sta_manage_reorder_buf()` (`net/mac80211/rx.c`, version 7.3).
+
+*Why had no test found it?* There was a test with a frame that never comes. Its imitated access point always said that it gives up, with a frame made for this purpose, a BlockAck request. Then the window moves before the next frame arrives, and the mistake does no harm. The case without this message was missing in the imitation, because it was missing in our understanding.
+
+*Why had nobody noticed it?* Because nothing was damaged. TCP misses a segment and asks for it again, so all files arrived with the right checksum, only a little later. A counter that must be 0, and a rule that says so, was the only trace.
+
+A new test on a desk computer has a sender, a card with a window of its own, our window and the check. For one gap of ten frames with 54 behind it, the old order refuses all 54, and the new one none. In 40,000 frames with losses and repetitions it is 2,308 and 0.
+
+Then the ten minutes ran again on the laptop, with this result:
+
+| | First run | Second run |
+|---|---|---|
+| refused as old | 129 | 0 of 7.2 million |
+| given up by the access point | 16 | 0 |
+| to the laptop, middle of 70 turns | 281.4 Mbit/s | 284.6 Mbit/s |
+| from the laptop | 153.6 Mbit/s | 152.6 Mbit/s |
+| more memory needed at the end | 0.01 MB | 0.04 MB |
+
+All rules are met. The second line of the table limits what this proves. In these ten minutes the access point gave no frame up, so there was no gap, and the old order would have refused none either. Three statements have to be kept apart. The old order is wrong; that is certain, because one can calculate it. The new order does its work at full speed, and with an invented gap on the laptop itself; that is measured. That the 129 frames were lost in this way fits all counters, and is not shown: it needs a run with frames given up and none refused. The program that watches a whole day writes both numbers down.
+
+The rule had been "none refused, *with frames missing*". Without the second half, which was written down before the run, a 0 would have looked like a proof.
 
 ## 7. What the imitation can and cannot do
 
@@ -510,9 +555,12 @@ The conclusion is not to test less against it. It is to know what such a test sh
 2. **Write down what was refused or not understood.** A counter says that something happened. The number `00080000AAAA` said what.
 3. **Predict before each run on the real machine.** The prediction of section 1.3 was wrong, and because it was written down, no excuse could keep the wrong cause alive.
 
+A fourth habit belongs to them since section 6.6: **write down what a good result would have to contain to mean something**, before it is there.
+
 ## 8. Known, likely, unknown
 
 - **Measured on the laptop:** the times in sections 1, 2, 4 and 5, the counters in section 3, the speeds and the waiting in section 6, one run each.
+- **Calculated, and not seen on the laptop:** that the order of two lines refused the 129 frames of 6.6.
 - **Likely, not proved:** that lost answers to everybody caused the slow DHCP; that all 412 refused frames were repetitions like the 32 that were looked at.
 - **Shown only without the laptop:** the way back after three minutes with a network that is really gone, a silent router, and the return to the old kind after a failure of 802.11ac.
 - **Measured with 802.11ac at 20 MHz, on 26 December 2026:** the tables of 6.2 and 6.3, one run for each row. **Guessed:** what the access point did when it was told the wrong width, and that the bytes now wait there. **Unknown:** what the firmware does with the length of the ring.
@@ -526,10 +574,10 @@ The conclusion is not to test less against it. It is to know what such a test sh
 
 - A shorter queue for what the laptop sends with the old kind: at most 10 ms in the card, and a ping under 30 ms beside a file, for at most 5 % of the speed.
 - A day without the cable: the address has to be renewed after 24 hours, and a change of the group key has not been seen yet with either kind. Then joining again after a sleep.
-- 80 MHz for ten minutes under load and for a day, then as the usual width.
+- 80 MHz for a day of use, then as the usual width.
 - The kernel asks for more time before the lease of its address ends. It runs on the laptop, and the kernel knows its lease of two days there; the question itself, after one day, has been seen in the simulator only.
 - Low power while joined and idle: the measurement of 4.5, six states with watts, interrupts and pings.
-- WPA3.
+- WPA3: it is built, compared with the standard's own values and with a recorded connection of other devices, and off after each start. It has not spoken to a real access point.
 
 ## Related
 

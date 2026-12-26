@@ -223,8 +223,31 @@ Two traps cost time:
 - **`home:` belonged to somebody.** When ECL starts, it defines a *logical host* with the name `HOME`. Such a name comes before a volume, and its paths have other rules. `home:/notes/today.lisp` came back as `HOME:/NOTES/TODAY.LISP`. The list of logical hosts is now emptied before the engine's memory is stored.
 - **A stream that never came back.** ECL 26.5.5 has a stream that writes octets into a vector. When the vector is full, the function reads its size once, makes the vector larger and compares with the old size again, for ever. The count of jumps from section 5 did not see it, because the loop is in C and not in the interpreter. In the test a limit of processor time around the whole program ended it. That is why both walls are needed: the interpreter's own, which ends one call, and the one around the program.
 
-A file of 1,048,577 bytes was read and written again in 50 to 92 ms in the simulator. On the laptop this has not been measured yet.
+A file of 1,048,577 bytes was read and written again in 50 to 92 ms in the simulator, and in 50 ms on the laptop, where the files lie on its memory card.
+
+## 11. Added later on 26 December: a flag that is set again each time
+
+Five small programs were written twice, in Common Lisp and in JavaScript, to compare the two interpreters. A rule had been fixed before the measurement: up to 10 times as long as JavaScript is as expected, above 12 is to think about. On the laptop four of them took 2.1 to 5.8 times as long. The fifth, which computes with floating-point numbers, took 18.6 times as long. The simulator, on a computer with a processor from AMD, had said 10.1.
+
+The obvious explanation was that ECL makes an object for each floating-point number. It does. But the other four programs took about half the simulator's time on the laptop, and this one took longer there. Making objects would have become faster with the rest. So the reason had to be something that costs much on one processor and little on another.
+
+Two products separated it, repeated 200,000 times each. 1.5 × 1.5 has an exact result; 1.1 × 1.1 has to be rounded. Nothing else differs. The time for one step:
+
+| | exact | rounded |
+|---|---|---|
+| Intel i7-1165G7 | 50 ns | 155 ns |
+| AMD Ryzen 9 3950X | 85 ns | 82 ns |
+
+The processor notes in a register, MXCSR, what happened in floating-point operations: a division by zero, a result that is too large, and also "this result was rounded". Such a flag stays until a program clears it. Common Lisp has to report the first two as errors, so ECL clears all flags before each operation and looks at four of them afterwards. It never looks at "rounded", but clears it with the others, and almost every operation sets it again. On this Intel processor an operation that has to set the flag anew takes about 100 ns longer. Why it needs so long was not looked up.
+
+The remedy is one condition: write the register only if a flag is set that somebody looks at. "Rounded" then stays set. A second reason was found beside it: in ECL's bytecode `(* a b)` is `1 * a * b`, two products and two objects. With both corrected, the program takes 126 ms on the Intel computer and not 321, and 202 and not 258 on the other one. The laptop has not been asked again yet; that the flag is the reason there, too, is a conclusion until then.
+
+What is worth keeping from this:
+
+- A comparison of *ratios* between two computers says more than the time on one of them. If one program does not follow the others, look for something that depends on the processor.
+- State that is only cleared, and never looked at, can still cost something each time.
+- On the AMD computer the first correction showed no difference at all. Whoever measures only where the programs are built would have thrown it away.
 
 ## Where to read
 
-In the repository, ticket F12-LISP: the guide (`design-doc/01-…`), the diary with all errors (`reference/01-diary.md`), `scripts/02-ecl-without-unix/strands.c` for sections 3 to 5, `build.sh` for section 6, `snapshot.py` for section 7, and the outputs in `scripts/results/`. The rules for all languages are in ticket F12-SCHEME, the contract. Section 10 is `book/kern/devloop/user/ecl/files.lisp`, with the shared test in `host/languagetest.py`, group `files`.
+In the repository, ticket F12-LISP: the guide (`design-doc/01-…`), the diary with all errors (`reference/01-diary.md`), `scripts/02-ecl-without-unix/strands.c` for sections 3 to 5, `build.sh` for section 6, `snapshot.py` for section 7, and the outputs in `scripts/results/`. The rules for all languages are in ticket F12-SCHEME, the contract. Section 10 is `book/kern/devloop/user/ecl/files.lisp`, with the shared test in `host/languagetest.py`, group `files`. Section 11 is `scripts/14-costs.py` with `results/15-costs.txt`; the corrections are in `user/ecl/include/fenv.h` and `user/ecl/build.sh`.

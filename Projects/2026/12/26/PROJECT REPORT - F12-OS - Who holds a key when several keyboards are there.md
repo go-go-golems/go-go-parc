@@ -30,7 +30,7 @@ The kernel in this report is Glimmung, the newest one of F12-OS, a project that 
 > 4. A report of a keyboard is what a person types. It travels as a call with one receiver and never as an event that others can hear, and no log contains a key.
 > 5. One program more on the way costs time. Whether the pen may take this way is decided by a rule that was written before the first measurement.
 
-**Status.** The part for USB (sections 1 to 3) is on the laptop since 26 December, 11:18, but nobody has plugged a keyboard in there yet. The service `hid` (sections 4 to 7) and the page for the USB-C sockets (section 8) have run in a simulator with two keyboards and a mouse, and not on the laptop. They are switched off until somebody switches them on. The code is in a private repository; short excerpts are shown here.
+**Status.** The part for USB (sections 1 to 3) is on the laptop since 26 December, 11:18, but nobody has plugged a keyboard in there yet. The service `hid` (sections 4 to 7) runs on the laptop since the afternoon, and the cost of the way to it has been measured there. No device takes this way yet: each kind is switched off until a person has tried it. With two keyboards and a mouse it has run in a simulator, and with recordings of the touchpad, the glass and the pen in a test on the desk computer. The page for the USB-C sockets (section 8) has named what is in all four on the laptop. The code is in a private repository; short excerpts are shown here.
 
 ## 1. A device that says what its bits mean
 
@@ -197,6 +197,22 @@ So a rule was written before there was any number: **half of the reports within 
 
 The measurement needs no person. The reports of a page that somebody had written by hand were kept from the earlier work, with their times. A script sends them through `hid` in the same rhythm. In the simulator, on a computer that many other programs were using, half took 0.297 ms and 99 of 100 took 13.6 ms. None of 2,000 was lost. These times fail the rule and do not decide it, because the simulator's processors are not the laptop's. They do show that a guess would have been a bad reason to move the pen.
 
+On the laptop the same 2,000 reports passed: half took 0.106 ms, 99 of 100 took 0.433 ms, and none was lost. The longest took 5.256 ms, which is longer than the pause between two reports, so at least one of the 2,000 was understood after the next one had already been read. The service used 2.8 % of one processor meanwhile.
+
+### 6.1 What the understanding side has to know about time
+
+With the rule met, the touchpad, the glass and the pen could be given the same way. For a keyboard the cut between carrying and understanding is clean, because every change is a report. For a touch it is not. Some devices say nothing when a finger is lifted; the reports just end. The driver takes 100 ms without a report as the end of the touch. It also decides with this knowledge how soon it asks the device again. So the side that understands needs to know that *time has passed and nothing came*, and only the carrying side can know that.
+
+The carrier could decide by itself that the finger is gone, but then it would have to know what a finger is. It sends an empty report instead. Every report carries the time at which it was read, and an empty one means: asked at this time, and nothing was there. The understanding side compares these times and never its own clock. A message that arrives late can then not be mistaken for a finger that was lifted.
+
+The driver was one loop that asked the device and understood the answer. It is two functions now, `sense`, which understands, and `carry`, which hands over. Both offer the same calls to the loop around them, and the loop can exchange one for the other while it runs. If that happens in the middle of a touch, the side that gives up ends all touches first, and the other one sees the finger as a new one at the next report.
+
+How does one test that nothing has changed? The meaning of a report depends on the pauses, so a test that gives reports to a function one after another skips the part that is most likely to be wrong. This test replaces the clock. `now()` and `sleep()` belong to it, and the time jumps to the next moment at which somebody wants to be woken. The real texts of three services run in it, with all their waiting, and five minutes of recordings take a few seconds. Four recordings and six series by chance, 37,084 reports together, are sent through both ways, and every event is compared, with its time. They are the same. Then the old driver, as it was before the cut, takes the place of the new one, and the comparison is made again.
+
+The second comparison found one difference, and it was an old mistake. Whenever the glass went away, the old driver had sent one more event, which said that nothing touches, at the time *infinity*. The new one says it only if a touch was still waiting for its decision.
+
+If each message is given a delay of 3 ms, the events are no longer all the same. A short touch waits a moment, because a palm beside it may still arrive and make it invalid. That decision is now sometimes made by the clock just before the report that would have made it. What becomes of each touch stays the same, and that is what the test compares in this case.
+
 **One service was left outside on purpose.** One of the laptop's special keys is the flight mode, which silences the radio. It should depend on as few programs as possible, and its key shares no state with any keyboard.
 
 ## 7. A fragment that disappeared
@@ -226,6 +242,8 @@ A service, `usbc`, joins the answers and writes one sentence for each socket, fo
 **Which number belongs to which socket?** For the two on the right, runs on the laptop had shown it. For the left side the first version of the table claimed the same. The run that it cited had shown that two of the *USB* numbers belong to one socket. It had not shown the embedded controller's number. The table now has a field for how each number is known, and the page says "read, not tried" where nobody has measured.
 
 The first run on the laptop then found a mistake that the tests could not find, because they had been written from the same table. A card reader was plugged in, and its socket said only *A device.* The table gave the SuperSpeed ports as 1 to 4 of their controller. Port 1 of that controller is one of USB 2, so the four are 2 to 5, and the reader at port 5 belonged to no socket. With the right numbers something else appeared: on the left side the order of the USB 2 ports crosses the order of the SuperSpeed ports. The remaining question, which of the embedded controller's two left ports is which, can be answered only while one of the two sockets is empty. The service now notices that moment by itself.
+
+At the second look all four sentences were right: nothing, a charger with 60 W, a hub with a network adapter, a card reader. It is tempting to take this as the answer, and it is none. The devices come from the USB controller, and the number in front of them comes from the table. The embedded controller gives the same 14 bytes for both left ports, a device without a contract that takes 5 V. With the two numbers exchanged, the page would have shown the same four lines. A result is evidence only if the wrong assumption would have given another one.
 
 ## 9. From a place to a character
 
@@ -266,6 +284,7 @@ What is missing: dead keys, which wait for a second key and give one character f
 | `hid` ends and comes back | simulator, and tests with models |
 | Bluetooth keyboards through `hid` | a model of the radio only |
 | any real USB keyboard on the laptop | **not yet**: `hid` runs there, and nobody has plugged one in |
+| touchpad, glass and pen through `hid` give the same events | recordings and series by chance, on the desk computer; **not yet** with a hand on the laptop |
 | the cost of the hop on the laptop | half 0.106 ms, 99 of 100 within 0.433 ms, the longest 5.256 ms, of 2,000 reports; none lost. The rule allows 0.15 and 0.6 |
 
 The layout (section 9) has passed 58 checks on the desk computer. In the simulator the same eight places were typed under four layouts, and three more under the German one, on the built-in keyboard and on one at USB, and all nine lines on the text screen were right, also after the service `hid` was started again. The first run showed one gap: the text screen has a font of its own, and ö and ß appeared as question marks although the keys were right. It has 28 more letters now. The service `hid` and its American layout have been on the laptop since the afternoon of 26 December. A USB keyboard has not.
@@ -277,6 +296,8 @@ The layout (section 9) has passed 58 checks on the desk computer. In the simulat
 - A release has to undo the press as it was then, and not as the same key would be understood now.
 - Let the part that can fail answer "I do not know you" instead of keeping a numbering in step on both sides.
 - What a person types goes to one receiver. Count it, and do not store it.
+- Give a message the time at which its content was true. The time of its arrival says something about the way only.
+- Before a right result counts as a proof, ask what the wrong assumption would have shown.
 - Write the limit before the measurement. Then the number decides, and not the wish for one tidy picture.
 - If two authors can set the same property, assignment is a silent loss.
 
