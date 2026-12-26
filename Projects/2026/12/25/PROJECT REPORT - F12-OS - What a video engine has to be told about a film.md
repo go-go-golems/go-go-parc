@@ -234,6 +234,23 @@ The engine ran at 200 MHz, which is slow for it. Nothing in our kernel asks for 
 >
 > The second conclusion is not safe yet. The counter for the whole laptop, which gets its number from outside of the processor, sees only 0.28 W for the engine that waits, while it sees all the other steps. One of the two counters is wrong there. A measurement on the battery has to decide it before the kernel learns to let the engine sleep between two pictures.
 
+> **Second note of 26 December 2026.** The sentence "the engine lost" describes the way in which that one film was played, and not the engine. Two costs were on the engine's side only. Each picture was copied and sent in a message, which takes 0.8 W more than lending it. And the graphics part of the chip stayed awake for the engine, which the package's counter puts at 1.3 W, while it slept when the processor decoded. Together they explain about the whole difference.
+>
+> Eight films have been compared since, with the pictures lent in both ways, so that the 3D engine drew them and the graphics were awake on both sides. The numbers are watts above rest, processor package / whole laptop, the mean of two turns with the charger connected:
+>
+> | Film | the processor decodes | the engine decodes |
+> |---|---|---|
+> | H.264, 1280 × 720, 30 pictures a second | 2.68 / 2.12 | 2.49 / 2.06 |
+> | H.264, 1280 × 720, 60 | 3.71 / 3.60 | 3.41 / 3.30 |
+> | H.264, 1920 × 1080, 30 | 3.73 / 3.67 | 2.94 / 2.83 |
+> | H.264, 1920 × 1080, 60 | 5.64 / 6.06 | 4.40 / 4.70 |
+> | VP9, 1280 × 720, 30 | 2.53 / 2.28 | 2.10 / 1.70 |
+> | VP9, 1280 × 720, 60 | 3.42 / 3.29 | 2.70 / 2.41 |
+> | VP9, 1920 × 1080, 30 | 3.35 / 3.19 | 2.28 / 1.97 |
+> | VP9, 1920 × 1080, 60 | 5.16 / 5.50 | 3.22 / 3.07 |
+>
+> The engine took less for every film, and the difference grows with the number of points. By the rules that were fixed before this run only one of the eight counts as won, H.264 with 1080 lines and 30 pictures. Six were not judged, because the count of pictures that reached the screen was cut off while the film was playing and could be wrong by one. The count has been repaired for a second round. That round also needs a third way, which is the default today: the processor decodes and paints into the page, and the graphics can sleep.
+
 ## 10. A film as a service
 
 A browser and a desk should both be able to play films, and neither should contain a driver. So the driver lives in a service. A program sends the bytes of one picture and gets back the next one that can be shown:
