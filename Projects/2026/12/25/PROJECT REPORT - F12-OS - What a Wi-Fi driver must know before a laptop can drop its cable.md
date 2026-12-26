@@ -529,6 +529,28 @@ All rules are met. The second line of the table limits what this proves. In thes
 
 The rule had been "none refused, *with frames missing*". Without the second half, which was written down before the run, a 0 would have looked like a proof.
 
+### 6.7 What a wide channel costs while nobody uses it
+
+A laptop is joined and idle for most of the day. If the card's receivers need more current when they listen to 80 MHz, that is paid all day long, and the few fast minutes do not make up for it. So one question stands between "it works" and "it is the usual way": how many watts more, at rest?
+
+The answer that matters is small. The laptop takes about 15 W with a lit screen, and 1 % of that, 0.15 W, was fixed as the limit before the run. Differences of this size disappear in slow changes: the machine gets warmer, a clock is drawn anew. The order of the measurements takes care of that. One minute of rest with each width, in the order 20, 80, 80, 20, 20, 80, 80, 20. Each pair of neighbours gives one difference, and a change that goes on evenly raises one pair and lowers the next.
+
+A change that comes *at once* is another matter, and one came:
+
+| Minute of rest | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
+|---|---|---|---|---|---|---|---|---|
+| width, MHz | 20 | 80 | 80 | 20 | 20 | 80 | 80 | 20 |
+| laptop, W | 14.59 | 14.63 | 15.18 | 15.57 | 15.49 | 15.44 | 15.42 | 15.35 |
+| the processor rests, % | 97 | 97 | 97, then 92 | 92 | 92 | 92 | 92 | 92 |
+
+In the middle of the third minute something began to work and went on until the end. It was very probably our own screensaver, which begins five minutes after the last key and paints for nobody. It costs some 0.85 W, almost six times the limit.
+
+The four differences are +0.05, −0.39, −0.05 and +0.07 W. The second one lies across the step. Taken together they give −0.08 ± 0.21 W, and the rule is met. Without the second pair they give **+0.02 ± 0.07 W**, and it is met more clearly. So the wide channel costs nothing at rest that this meter can see. The −0.39 W would have been easy to report as a saving.
+
+For the same data 80 MHz is cheaper: 36.1 J more than rest for 100 MB to the laptop, against 39.5 with 20 MHz, and 65.3 against 74.4 from it. The processor works harder, for a shorter time.
+
+The program that measures now switches the screensaver off before each minute, and prints the three programs that worked most. The number that had shown the fault, how much the processor rests, was already on each line. It had been written down for another reason.
+
 ## 7. What the imitation can and cannot do
 
 The imitation of the card and of an access point has, with its tests, about 2,000 lines. It runs on the development machine in seconds, needs no radio, and can do what no real access point does on request: be silent, repeat message 3, refuse a password after a good connection. Without it the driver would not exist.
@@ -574,7 +596,7 @@ A fourth habit belongs to them since section 6.6: **write down what a good resul
 
 - A shorter queue for what the laptop sends with the old kind: at most 10 ms in the card, and a ping under 30 ms beside a file, for at most 5 % of the speed.
 - A day without the cable: the address has to be renewed after 24 hours, and a change of the group key has not been seen yet with either kind. Then joining again after a sleep.
-- 80 MHz for a day of use, then as the usual width.
+- 80 MHz for a day of use, with a person who watches the pointer while a large file comes, then as the usual width. The watts at rest and a pen beside a file have passed (6.7): 99 of 100 reports of the pen were followed within 0.15 ms, as many as without the file.
 - The kernel asks for more time before the lease of its address ends. It runs on the laptop, and the kernel knows its lease of two days there; the question itself, after one day, has been seen in the simulator only.
 - Low power while joined and idle: the measurement of 4.5, six states with watts, interrupts and pings.
 - WPA3: it is built, compared with the standard's own values and with a recorded connection of other devices, and off after each start. It has not spoken to a real access point.

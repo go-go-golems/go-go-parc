@@ -222,7 +222,7 @@ One of its tests had passed for a wrong reason. A file without its last command 
 
 Sections 1 to 6 are about a radio that listens. A mouse needs more: a connection, a key that both sides know and nobody else, and then a report for each movement. In the evening and night of 25 December the code for this was written, seven drivers, a service and its page.
 
-**Nothing has been sent over the air.** No mouse and no keyboard has taken part. Everything below was tried on a desk computer against a program that plays the radio and the mouse. Only one value comes from the laptop, the limits for sending in section 7.5, and reading it sends nothing. The first real mouse waits for the laptop's owner, who has to give the permission and hold the mouse.
+**Nothing has been sent over the air.** No mouse and no keyboard has taken part. Everything below was tried on a desk computer against a program that plays the radio and the mouse. Only one value comes from the laptop, the limits for sending in section 7.5, and reading it sends nothing. The first real mouse waits for a repaired kernel (section 8.6, the fifth lesson), and then for the laptop's owner, who has to give the permission and hold the mouse.
 
 ### 7.1 How two devices get a key while somebody listens
 
@@ -397,6 +397,25 @@ The tests that were added for this found a fault in the program at once. Some he
 
 The fourth lesson came from the first start in our own kernel. In node, on a desk computer, every test passed. In the kernel the same tests stopped with "128 promises are waiting already". A question with a time limit is usually written as a race between the answer and a `sleep()` of some seconds. The answer wins after milliseconds, and the sleep goes on, because nobody can end it. The kernel keeps a list of at most 128 for each program. A keyboard whose questions may take 30 seconds each had 111 of them in the model, so a few attempts to connect would have stopped the service with an error that says nothing about the reason. All time limits of a program now wait in one place that sleeps once, for the earliest of them, and the tests on the desk computer have the kernel's limit as well.
 
+The fifth lesson came last and was the most expensive one. **For a day, nothing could have been paired with the laptop at all**, and every test had passed.
+
+Paired devices are kept in the system's database, a program of its own around SQLite. The Bluetooth service asks it to make three tables when it starts. A request is a list of statements, and each statement is itself a list, of a text in SQL and the values for it:
+
+```js
+run([["create table t (a)", []]])   // what the database expects
+run(["create table t (a)"])         // what the service sent
+```
+
+The database takes a request apart with SQLite's functions for JSON. For the second form it asks for the first element of `create table t (a)`, and that text is no JSON. The answer is "malformed JSON", the service writes it into the log, and goes on without paired devices, because listening does not need them.
+
+Three things kept this hidden:
+
+- **The stand-in accepted more than the original.** On the desk computer the tests used an imitated database. It had a line of its own that ran a bare text as well.
+- **An empty answer looked like a good one.** The script that looks at the laptop reported "0 paired devices are known". The call gave an empty list if there were none, and also if none could be read.
+- **The log said it once.** The line stood in a record of the night before, and nobody had a reason to search for it.
+
+It was found by asking the records a new question: has the real radio accepted the settings that come before pairing? They could not answer, and the search for an answer brought up the line. The imitated database now takes a request apart with the same two lines of SQL as the real one, which it reads out of the real one's source. A small program reads the texts of all services and follows each statement to the place where it is written; it found this mistake and no other. The service's page says why nothing can be paired. And the functions that keep the keys have been tried with the real database in a simulated machine: with the old text it gives the laptop's words, and with the new one an invented mouse and invented headphones come back byte for byte.
+
 What remains is the weakness of every such model: program and headphones have the same author, who read the same pages. Only ffmpeg, which decodes the sound, is independent.
 
 ### 8.7 The radio's program after a sleep
@@ -412,7 +431,7 @@ Whether this laptop's radio does forget its program in the sleep state S3 is not
 - **Not known:** whether real headphones accept this order of messages; how much sound they keep; whether 40 ms are enough while Wi-Fi uses the same antenna; whether the sound of two clocks has to be adjusted within an evening.
 - **Left out on purpose:** the microphone, which needs another kind of link; coders other than SBC; headphones that call the laptop.
 
-The next step is a round of 20 minutes with one pair of headphones that its owner has named. The rules for passing it were written before the code.
+The next step on the laptop is a look: with the repaired kernel the service has to say that it is prepared. Then something can still be learned without headphones. Linux's own Bluetooth programs can be the other side, first through an emulated radio and then with the radio of another computer. Their authors have read the same specification independently, which is what our own model cannot offer. After that comes a round of 20 minutes with one pair of headphones that its owner has named. The rules for passing it were written before the code.
 
 ## Working rules
 
@@ -425,6 +444,8 @@ The next step is a round of 20 minutes with one pair of headphones that its owne
 - Show that a search can find something before you believe that it found nothing (section 7.4).
 - Count what is written in advance from the last place at which it can still be changed (section 8.4).
 - After an event, look up what is there now (section 8.6).
+- Let a stand-in accept less than the original, and never more (section 8.6).
+- When a call answers "none", let it also be able to say "I could not look" (section 8.6).
 
 ## Related
 

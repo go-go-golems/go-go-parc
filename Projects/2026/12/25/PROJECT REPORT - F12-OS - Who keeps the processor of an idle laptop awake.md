@@ -644,6 +644,22 @@ One start gave 101 walks for 100 steps with pages of 2 MiB as well, on the same 
 
 **How a program gets a page of 2 MiB.** Programs ask for memory in small steps. If the whole block is promised, the kernel sets 512 pages side by side aside at the first touch, and writes their addresses into entries that are not present yet; the processor ignores such entries. When enough of them have been touched, the rest is filled with zeros and one entry of the table above replaces the 512. The table with the 512 entries is kept, complete and correct, so that the block can be split again without new memory. FreeBSD reserves its large pages in the same way, and Linux also keeps a table for each of them.
 
+**On the laptop the control failed (26 December, 15:18).** The test found no old page in its nine correct settings, and it found none with the planted mistake either: 0 of 2,000, where the simulator had shown 1,986. So the nine correct results prove nothing about this machine, and both switches stay off.
+
+The small core had been asked 8,000 times to keep its translations. The word "asked" is the point. Bit 63 of the value that is loaded into CR3 tells the processor that the translations of the new number may stay. When a thread leaves a processor, the kernel loads its own tables there, which have number 0, and this load had bit 63 clear. The programmer means by that: forget number 0. The manual allows the processor to do more: such a load "may invalidate TLB entries and entries in the paging-structure caches associated with PCIDs other than the PCID it is establishing" (volume 3A, section 5.10.4.1). A processor that does so forgets the program each time the kernel steps in between, and the program's own load with bit 63 set comes too late.
+
+```text
+thread leaves:    CR3 = kernel tables | number 0            bit 63 clear: number 0 is emptied,
+                                                             and perhaps every other number
+thread returns:   CR3 = program tables | number 7 | bit 63  "keep", but nothing may be left
+```
+
+No test of correctness can find this, because a TLB that is emptied too often is always right. It costs only what the numbers were meant to save. It also hides real mistakes from the tests, and that is how it was noticed. The kernel now sets the bit for its own number, too. That needs an answer to a question that the old load had made unnecessary: which of the kernel's translations are not global, and who removes each of them when it changes? There are four kinds, all rare, and each has an owner.
+
+That the laptop's small cores really do this is a conclusion from the manual. A new test in ring 0 will measure it on each processor: it reads an address under one number, goes to number 0 and back in eight ways, changes the table meanwhile without telling anybody, and counts how often the old page is found. On the desktop processor under KVM the page was found in 1,000 of 1,000 tries with the bit and without it, so the simulator could not have shown the fault. After a rest of 3 ms in C1 it was found in 67 of 90 tries, and after one in C10 in 1 of 90, which confirms for that processor what Linux assumes about deep rest.
+
+What follows for other kernels: a counter that says "kept" counts a request. Whether the hardware has kept anything can only be seen from outside, by a page walk that does not happen or by an old page that is still found.
+
 ## Sources
 
 Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-os`.
