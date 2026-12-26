@@ -145,6 +145,18 @@ if (now < me.before)
 
 After that the log says 57,876,583,697, and that is 178 ms after the last instruction before the sleep, the time that the simulator's firmware needed. No stored moment has to be changed, in no program and not in the kernel.
 
+*Corrected on 26 December, before the first try on the laptop.* These two lines had a hole. They ask the counter whether it began anew, and the firmware may have written to it, or to the register, on its way back. A planted number that takes away more than has passed put the counter close to 2^64. That is not *behind* the old value, so nothing was repaired. The log called the pause 4,854,384,012,505,065 µs, which are 154 years, and nobody got an answer from this kernel any more.
+
+The processor itself keeps the note that is needed. It puts every write to the counter into the register, too, and a reset makes both zero. So the counter minus the register is the number of ticks since the reset, whatever anybody has written:
+
+```c
+u64 since = now - found;                  /* since the reset */
+int reset = since < before - added;       /* less than before the sleep */
+msr_write(IA32_TSC_ADJUST, reset ? before : added);
+```
+
+Here `added` is what the register held before the sleep. The firmware's number is gone in both cases, on the first processor and on every other one, because they take the first one's. In the simulator a number on the first processor only, and one on another processor only, changed nothing for threads on all four: none of 60,276,562 readings was behind an earlier one. The older rule had passed every test until then, because no test had asked what somebody else might have written.
+
 Adding has an advantage over writing the counter directly. Each processor has its own counter, and they have to agree. Two processors that write the same *value* do so at slightly different times, and then they differ. Two that add the same *number* keep the distance that they had, however long the writing takes.
 
 In the test one program with three threads read the counter 39,587,646 times, over the whole sleep, and compared each value with the latest one that any of its threads had seen. None was smaller. In a second test the threads ran on all four processors at once, over three sleeps: 95,920,520 readings, and again none was smaller.
