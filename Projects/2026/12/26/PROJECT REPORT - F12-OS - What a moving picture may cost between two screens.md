@@ -27,11 +27,11 @@ The pictures are the smaller part. The larger one is a set of promises: a key ne
 > - A transition is a function of the place on the screen and of the progress, without memory. So a missed picture does no harm to the next one, and turning round halfway needs no extra code.
 > - The kernel owns the change, and a program only draws it. After 50 ms without a picture, or 500 ms in all, the kernel shows the new screen by itself. 100 double presses of the keys: the wrong screen 0 times.
 > - First round on the laptop: 22 of 120 transitions without a missed frame. Second round: 119 of 120. The cause was one missing moment in the kernel and not the speed of drawing, as two kernels that differ in one line showed.
-> - In a shader for the whole screen, reading a picture once costs as much as about 40 instructions. Readings that lie far apart cost up to 30 times as much as readings of neighbours.
+> - In a shader for the whole screen, what costs is waiting. Three readings of a picture that are sent together cost little more than one, and three in a row cost three times as much (section 11). Readings that lie far apart cost up to 30 times as much as readings of neighbours.
 > - The start shows what the kernel knows: each service, what it waits for, when it is ready. There is no bar, because nobody knows how much is left.
 > - Two of the new screensavers take less power than the desk that they cover. That says something about the desk.
 
-**Status.** 26 December 2026. Three transitions, one picture for the start and three new screensavers run on the laptop. The transitions meet their rule. All measurements come from one laptop in one night, with the graphics engine at 200 MHz. What is open is listed in section 9. Section 11 was added at midday: there are twenty transitions now, nine of them on the laptop.
+**Status.** 26 December 2026. Three transitions, one picture for the start and three new screensavers run on the laptop. The transitions meet their rule. All measurements come from one laptop in one night, with the graphics engine at 200 MHz. What is open is listed in section 9. Section 11 was added at midday and extended in the afternoon: there are twenty transitions now, all of them have run on the laptop, and the measurement of the twenty corrected the prices of section 6.
 
 ## 1. The task
 
@@ -161,6 +161,9 @@ With the calculated price for an instruction and a fitted one for a reading, fiv
 
 One reading costs as much as 40 instructions. For a program that fills the screen, the first question is therefore how often it looks at another picture.
 
+> [!warning] Corrected in the afternoon of 26 December
+> These prices describe three programs whose readings stand in a row. Twenty programs showed that adding up work is the wrong account, off by up to a factor of two. The explanation that section 5 refutes, "each instruction waits for the one before it", was right, and only the price that had been derived from it was wrong. See "What a unit does while it waits" in section 11.
+
 This still does not explain the 24.4 ms of *Letters*: the prices give 10.7. The missing part was a preparation that seemed too small to matter. For each cell it needs the average colour of the piece of the old and of the new screen behind it, from 20 readings in each. That is 1.1 million readings, a tenth of what the visible picture needs. It takes 13.6 ms, and the first version drew it again for every frame.
 
 The readings in it lie apart. Two neighbouring points of the small picture read places that are 8 points or 10 lines from each other. Each reading costs 2.4 cycles there, thirty times the ordinary price.
@@ -265,7 +268,7 @@ The code is in `book/kern/devloop`: `kernel/passage.c` for the change and its li
 
 *Added on 26 December 2026, midday.*
 
-After the first three the laptop's owner asked for fifteen to twenty. Seventeen more were written. The first six of them went to the laptop with the old three, and the other eleven have been tested on another computer only. Twenty are a different problem from one, because they share a program's memory, the size of a kernel and a store of names, and because a person has to choose among them.
+After the first three the laptop's owner asked for fifteen to twenty. Seventeen more were written. The first six of them went to the laptop with the old three, and the other eleven two hours later. Twenty are a different problem from one, because they share a program's memory, the size of a kernel and a store of names, and because a person has to choose among them.
 
 ![All twenty in the middle of their time, from the text to the desk. Drawn by the model of the shaders, not by the laptop.](_assets/f12-passages-twenty.jpg)
 
@@ -318,9 +321,51 @@ Twenty names in a list say nothing. The service has a page where each transition
 
 The page's own test reported a success that was none. It asked for a transition to be played there and back, and it accepted an error in the simulator, because a simulator without a browser has no desk to go to. So it said "there and back: passed", and nothing had moved. The line in the log beside it told the truth. The test now brings a small desk of its own, one colour and two calls, and asks for both ways. A test that forgives a failure under a condition has to say in its result that the condition was met.
 
+### What a unit does while it waits
+
+All twenty ran on the laptop, ten times each, with the graphics engine at its lowest clock of 200 MHz. None of the 4,710 pictures missed its frame. The limit for a picture had been set at 6 ms, and nineteen kept it. *Shards* took 6.42.
+
+The times did not agree with the prices of section 6. The sum of 0.085 cycles for a point, 0.002 for an instruction and 0.08 for a reading was right for *Growth*: 4.7 ms calculated, 4.9 measured. For *Glass* it was almost twice too high: 5.5 calculated, 2.94 measured. Both programs read three times for each point.
+
+They differ in the order. *Growth* reads a small table that says where to look into the next one, and that one says which side of the transition to read. No reading can be sent before the previous one has returned. *Glass* bends red, green and blue by different amounts and reads the picture behind it once for each colour. The three places are known at the beginning, so the program sends all three readings and waits once.
+
+The engine has 64 units. A unit holds seven threads, each with eight points, and changes to another thread when one has to wait. That hides a wait as long as one of the seven has something to do. A thread of *Growth* has 42 instructions, seven threads have 294, and the unit can start one in each cycle. But a single thread needs about 1,560 cycles from its beginning to its end. For most of the time all seven wait, and then the number of instructions does not matter any more. The time of a picture follows from the time of one thread alone:
+
+```text
+threads for the screen     2,304,000 points / 8          = 288,000
+at the same time           64 units × 7                  = 448
+one after the other        288,000 / 448                 = 643
+a picture of Growth        643 × 1,560 cycles / 200 MHz  = 5.0 ms    measured 4.90
+```
+
+The time of one thread can be read from the program. The units of this generation do not check by themselves whether a value is ready. Each instruction carries a mark that says for which earlier one it waits, and the assembler has to write it. A short function goes through the list with these marks. A result is ready after 6.7 cycles, a reading after 373, and an instruction starts when what it waits for is ready. Two readings that were sent together are ready together.
+
+The prices are fitted to the twenty times and come from no manual. An account with enough prices fits anything, so the test leaves one program out, fits the prices to the other nineteen, and foretells the missing one:
+
+| Account | Prices | Foretold from the 19 others, off by | Worst |
+|---|---|---|---|
+| work: a point, an instruction, a reading | 3 | 17.4 % | *Glass*, +52 % |
+| waiting: a thread, a result, a reading | 3 | 6.9 % | *Globe*, −23 % |
+| waiting, and the bytes that a point needs | 4 | 5.2 % | *Globe*, −15 % |
+
+By this account a unit starts an instruction in 19 to 72 of 100 cycles.
+
+Section 5 had this explanation and gave it up. After the first round, "each instruction waits for the one before it" was the reason given for a price of 0.0036 cycles for an instruction. The second round refuted the price, and the reason was thrown away together with it. A reason and the number that was derived from it need separate tests. It took twenty programs to see that, and among them two that send their readings together, which nobody had written for this purpose.
+
+### The same sums in another order
+
+If waiting is what costs, a program becomes faster by its order, without doing less. The three readings of *Shards* have to stay in a row, because each place comes out of the previous reading. Beside them lay 451 cycles, mostly spent waiting for sums. In many places the program calculated something for the first of two candidates, step by step, and then the same for the second. Now both are calculated side by side. 247 cycles are left, and the program still has 131 instructions and three readings. Of 256,000 points, compared at seven moments, both ways and for two positions of the pointer, one differs, by less than one step of brightness.
+
+Three attempts before that had tried to save a reading. The first sent the reading of the background early, together with another one. That saved a wait and needed 16 bytes for each point instead of 7.2, because many points now read a place that they did not need. By the calculation nothing was won. The two others reduced the bytes and made some points wrong.
+
+The first draft of the new order would not have run at all. It had moved constants out of the program into the numbers that the driver brings with a picture. There were 26 of them then, and the driver brings 20. The model of the shaders, the browser and 220 tests accepted the program, because none of them has this limit. The simulator, which runs the engine's own instructions through the laptop's own driver, refused it. The limit is checked now where a transition is written, and the message names the transition and its numbers.
+
+The new version has not run on the laptop. The two accounts disagree about it: 5.6 ms by waiting, and 6.8 by work, as before, since the work is the same. The rule was written down before the run: between 5.3 and 5.9 ms the account of waiting holds, and from 6.3 on it is refuted.
+
 ### What holds, and what is open
 
-- **Measured on the laptop for the nine:** both ends, point for point, on the small screen; and 109 ms until the first one can be asked for, at a start.
-- **Calculated for the eleven:** 3.6 to 6.8 ms of the engine for a picture at 200 MHz. The sum was 1.2 ms too high for *Letters*. One of them, *Shards*, is above the limit of 6.
-- **Not measured:** missed frames of the seventeen new ones on the laptop.
+- **Measured on the laptop for all twenty:** both ends, point for point, on the small screen; no missed picture among 4,710; the first picture 13 to 30 ms after the call; 2.5 to 5.7 ms of the engine for a picture at 200 MHz, and 6.42 for the first version of *Shards*.
+- **Calculated:** 5.6 ms for its second version.
+- **Not explained:** on a small picture of 480 × 320 points the account of waiting is 8 to 26 per cent too low, with the right order. For *Globe* it is 15 per cent too low on the large screen as well. At a higher clock the prices will be different, because the memory does not become faster with the engine.
+- **Not judged:** whether they are pleasant on the laptop's own screen. Its owner has seen the first nine in a browser, and has not looked at all twenty yet.
 - **Elsewhere:** a set of small programs that share one store, one memory and one name space needs the tests of a set, and not twenty tests of one. Most errors of this round lay between two of them, between two places in one, or between two sizes of the screen.

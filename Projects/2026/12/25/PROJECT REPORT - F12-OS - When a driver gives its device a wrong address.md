@@ -31,7 +31,7 @@ F12-OS is a set of small kernels, written for the Framework Laptop 12 and explai
 > - After a refused *read* the memory was safe as well, but no new driver could start the drive until the laptop was restarted. "Is the memory safe?" and "Can the device be used again?" are two questions. The unit answers the first.
 > - The simulator could not show four of the things that mattered: a cache that nobody flushed, two of the three false interrupts, a masked interrupt that arrives all the same, and a drive that does not come back.
 
-**Status.** All parts have run on the laptop, most of them in a single kernel. One problem is not solved: after a refused read the drive needs a restart of the laptop, and three kinds of resets did not help. The last change, more patience with the drive's controller, has run only in the simulator. The protection is switched on by tests and is not yet the usual state of the system. Sections 14 to 16, added on 26 December, describe the switch that can make it so, a fourth reset, and a cheaper way to take pages back; none of them has run on the laptop yet.
+**Status.** All parts have run on the laptop, most of them in a single kernel. One problem is not solved: after a refused read the drive needs a restart of the laptop, and three kinds of resets did not help. The last change, more patience with the drive's controller, has run only in the simulator. The protection is switched on by tests and is not yet the usual state of the system. Sections 14 to 17, added on 26 December, describe the switch that can make it so, a fourth reset, a cheaper way to take pages back, and a unit that does not go off when it is told to; none of them has run on the laptop yet, except for one look at the pad of section 15.
 
 ## 1. Two ways into memory
 
@@ -456,11 +456,32 @@ The simulator's unit does each command at once, so nothing is ever on its way th
 
 The unit also accepts one command for a block of 2^AM pages, and eight neighbouring entries share one cache line. The kernel now uses both, which makes the immediate way cheaper as well. The rules for the laptop, written before the run: 256 aligned pages in less than a quarter of 41,784 ns, and lending plus giving up one page in less than 487 ns, a quarter of today's 1,950 ns. If the second is not met, waiting pages are worth their trouble only for blocks.
 
+## 17. Added on 26 December 2026: a command that nobody follows
+
+A kernel switches the unit off by clearing bit 31 of its command register, `GCMD`. The unit says in bit 31 of its status register, `GSTS`, when it has done so. Glimmung had written "off" into its own notes before it sent the command, and nobody looked at the answer. No unit has ever refused. But if one did, the protection would fail without a word, in two ways. A page that a driver gives back would be free at once, while the unit still lets the device write to it. And at a change of kernels the new one would take the memory in which the unit's tables lie, and the unit would read whatever is written there as entries, each of which leads somewhere.
+
+The note now comes from `GSTS`. What the kernel does follows from what is still true:
+
+| What stays on | Consequence |
+|---|---|
+| translation, by our tables | the unit counts as on; drivers go on, and returned pages wait for it as before |
+| translation, by tables that somebody else left | no function behind this unit gets memory or a driver |
+| the table of interrupts | the sources get their entries back, or their interrupts would be refused |
+| the command queue | the unit is not switched on again |
+
+Two details are easy to miss. A command that was given up still stands in the register, and a unit that is only slow would follow it later, when the kernel has noted "still on". So the kernel writes the old value back. And `GCMD` cannot be read, so the kernel's own copy of it has to go back as well; otherwise the next command, about something else, carries the refused bit along.
+
+At a change of kernels there is no good way to go on. Telling the next kernel which pages to avoid would make it live beside a unit that nobody can command. So there is no next kernel in this case: the machine restarts through the firmware, because a reset switches the unit off without asking it. The reason is kept in a variable of the firmware, since the network has ended by then. Linux 7.3 stops the whole system instead, `panic("DMAR hardware is malfunctioning")` (`drivers/iommu/intel/iommu.h`, lines 358 to 369). It also has an exception: on nine generations of processors, this laptop's among them, it never switches off a unit that serves only the graphics (`iommu.c`, lines 971 to 989 and 4070 to 4089). The source does not give the reason.
+
+On the laptop nobody can provoke this. The model of section 3.1 has units now that do not follow the command for the translation, the interrupts or the queue, that follow it much later if it still stands, or that an earlier kernel has left on. In 3,000 machines a unit did not go off 2,345 times, and after each step the test compared the kernel's note with the unit's register. It found one mistake that has nothing to do with disobedience: the kernel read the list of refusals only from units that translate, and a unit that only checks interrupts refuses, too. All 108 planted mistakes are noticed. In a simulator, a kernel built without the command said that the unit does not go off, let its drivers go on, and restarted the machine instead of starting the next kernel; the new one found the unit with status 0.
+
+The rule behind this section holds for every device: what software notes about hardware should be what the hardware says, and a command without a check of its answer is a wish.
+
 ## Sources
 
 Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-os`.
 
-- **Design and diary**: ticket F12-DRIVER in `ttmp/2026/12/24/`. The guide is in `design-doc/`; section 16 has the design as built, the results and the four resets. `reference/01-diary.md` had eleven steps on 25 December; steps 14 and 15 belong to sections 14 and 15 here, and ticket F12-IOMMU-BATCH in `ttmp/2026/12/25/` to section 16.
+- **Design and diary**: ticket F12-DRIVER in `ttmp/2026/12/24/`. The guide is in `design-doc/`; section 16 has the design as built, the results and the four resets. `reference/01-diary.md` had eleven steps on 25 December; steps 14 to 16 belong to sections 14, 15 and 17 here, and ticket F12-IOMMU-BATCH in `ttmp/2026/12/25/` to section 16.
 - **Code**, in `book/kern/devloop/`: `kernel/iommu.c`, `kernel/devices.c`, `kernel/refusals.c`, `kernel/apic.c`, `js/tests/iommu.js`; `kernel/guard.c` and `kernel/slot.c` for sections 14 and 15; the models `host/iommutest.c` and `host/resettest.c`; the planted mistakes, `scripts/02-break-the-iommu.py` in the ticket.
 - **Logs**, in `notes/hw-runs/`: `2026-12-25-run34-gen31-log.txt`, `2026-12-25-run34-gen32-why-reset.txt`, `2026-12-25-cycle35-gen0-masked-interrupt.txt`, `2026-12-25-cycle36-bench1.txt`, `2026-12-25-cycle36-kernel.txt`.
 - **The book**: chapter 21; sections 6.4 for masked interrupts, 11.6 to 11.9 for the unit, the flush and the return of a device.

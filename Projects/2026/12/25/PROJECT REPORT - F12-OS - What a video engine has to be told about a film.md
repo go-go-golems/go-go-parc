@@ -26,9 +26,12 @@ F12-OS is a set of small kernels, written for one laptop and explained in a text
 > - No signed firmware is needed for JPEG, H.264 and VP9. 165 pictures of nine H.264 films and 1,189 pictures of 26 VP9 films are equal to FFmpeg's in every byte.
 > - For most compressed pictures no single right result exists. A picture can be built for which there is exactly one, and it tests a decoder and an encoder without any tolerance.
 > - An H.264 picture of 1920 × 1080 takes 4.2 to 7.9 ms at a clock of 200 MHz. At 30 pictures a second that is 19 per cent of the engine's time.
+> - Drivers for AV1 and HEVC are written and have not run on the laptop. Every word of their lists was compared with the lists that Intel's own driver makes for the same films, 7.4 million words, without any graphics hardware.
 > - A picture that took the engine 0.7 ms reached the program after about 20 ms. Two explanations were plausible and wrong. The kernel rested, and nothing told it when to look at the engine.
 
-**Status.** 25 December 2026. JPEG in both directions, H.264 and VP9 work on the laptop, the two film formats also as a service that other programs ask. The browser has played films of both kinds with the engine. The delay of 20 ms is gone. The power that the engine takes, compared with a decoder on the processor, has not been measured. All measurements come from one laptop on one day, with the engine at 200 MHz.
+**Status.** 25 December 2026. JPEG in both directions, H.264 and VP9 work on the laptop, the two film formats also as a service that other programs ask. The browser has played films of both kinds with the engine. The delay of 20 ms is gone. All measurements of times come from one laptop on one day, with the engine at 200 MHz.
+
+26 December 2026: with the charger connected, the engine takes less power than the processor for films of 1920 × 1080 with 60 pictures a second, by 0.51 W for H.264 and 1.12 W for VP9 in the processor's package. With 30 pictures a second the difference was too small to decide. Section 13 is new; nothing in it has run on the laptop.
 
 ## 1. Two kinds of work in one film
 
@@ -416,27 +419,100 @@ Through the service a VP9 picture of 640 × 360 takes 1.4 ms from the question t
 
 **YouTube** chooses the format from what the browser says it can decode. At first it sent AV1, which our driver does not know, and the processor decoded the film. After the page had been told that there is no AV1, YouTube sent VP9, 854 × 480 with 30 pictures a second. The engine decoded 2,632 pictures in 87 seconds, 19 were left out, and nothing broke. The service used 31 ms of processor time in each second.
 
-## 13. What holds elsewhere
+## 13. AV1 and HEVC, checked before the first run
+
+A list with a wrong word can stop an engine, and the engine does not say which word it was. For the formats before, an imitation of the engine and a second reader of the film's headers had been enough. Neither can say whether a field of a command means what the driver's author believes. Somebody who knows is needed.
+
+### 13.1 The maker's driver as a witness
+
+Intel's driver for this engine is open and has decoded films on very many machines. On Linux it is a library in the program that plays the film. It asks the kernel for memory, writes the list of commands into it, and hands the list over with a system call. Afterwards it waits for the end of the list. It does not look at the picture.
+
+So the engine can be left out. A small library that is loaded before the C library answers these system calls itself:
+
+```text
+the driver asks                     the answer
+which device is this?               the number of the laptop's graphics device
+give me memory                      ordinary memory
+decode this list                    write the list and its memory into a file; "done"
+is it finished?                     yes
+```
+
+FFmpeg reads a film's headers and gives them to the driver as always. The result is one file for each picture with the words that the engine would have got.
+
+### 13.2 What "equal" means
+
+A second program lets our driver make its list for the same picture and compares the two, command by command. Most words are plain numbers and have to be equal. Two kinds are not:
+
+- **Addresses** differ always. What has to agree is what lies there. If the processor wrote it, the bytes are compared. If the engine would have written it, the program compares which earlier picture it is. A driver that takes the wrong reference picture is found this way.
+- **Decisions of a driver**, such as the layout of a picture in memory, may differ. They stand in a table with the reason for each.
+
+The table had a mistake, and it is the most useful result of this work. One entry said that a word may differ if the film has no blocks stored without compression, because nobody reads their sizes then. The sizes are four bits of that word. Three other bits of it say how the colours are stored:
+
+```text
+Intel's driver   200005cc     colours: 1, which is 4:2:0
+ours             000000cc     colours: 0
+```
+
+The program reported that the lists were equal. It had excused the whole word for the sake of four harmless bits. The mistake was noticed while reading the word for another reason. Since then an entry names the bits that it excuses, and all other bits have to agree, also bits for which our driver has no name. All films of all formats were compared again.
+
+| Format | Films | Lists | Words | Beyond the table |
+|---|---|---|---|---|
+| VP9, as a control | 2 | 60 | 13,690 | none |
+| AV1, 8 bits | 29 | 943 | 675,942 | none |
+| HEVC, 8 and 10 bits | 180 | 9,297 | 6,766,953 | none |
+
+Mistakes were then put into our drivers on purpose, one at a time, 16 for AV1 and 26 for HEVC. All were reported.
+
+VP9 is in the table because the laptop decodes it rightly. For it, equal lists and right pictures go together. That is one case, and the comparison remains a statement about two readers of the same documents.
+
+### 13.3 What the comparison corrected
+
+- **AV1:** the memory for one of the filters has to be larger than the manual says. Intel's driver adds 4,096 lines, with the remark that this avoids page faults. Our list would have failed with such a fault.
+- **AV1:** the command for a tile has seven words on this chip. The manual describes six.
+- **HEVC:** the command for the borders of tiles has four words more than in the generation before, for borders beyond 256 blocks.
+- **HEVC:** pictures that follow a CRA picture in the file and precede it on the screen still need the pictures from before it. Our driver had dropped them.
+
+### 13.4 Firmware, once more
+
+HEVC is the first format here for which other drivers load Intel's signed program. The reason lies in the interface and not in the engine. Each slice of a picture has a header. Intel's driver can read all headers itself and write a command for each slice; this is the *long format*. Or it says only where the slices lie, and the program in the HuC reads them, the *short format*. Mesa supports only the second, because Vulkan does not hand on the fields of a slice's header. Our driver reads the headers itself, and among the lists of Intel's driver that were recorded in the long format not one uses the HuC.
+
+### 13.5 Who will judge the pictures
+
+HEVC allows a film to carry a checksum of each plane of each picture, and the films of the standard's test suite do. So the kernel can judge its own first run. For AV1 the sums come from two decoders on another computer, which agree.
+
+The order of the first runs follows from what is unknown. HEVC uses the unit that has decoded VP9 since the first day, so only the commands are new. For AV1 it is not known whether the unit is switched on in this chip at all. Its first list is one that Intel's driver itself sends before each film, with one picture of 16 × 16 points. Both runs wait until somebody is near the power button.
+
+### 13.6 What the browser hands on
+
+The lists above were made from films as FFmpeg cuts them. The browser cuts them itself, and it changes the pieces. An MP4 file gives each piece a length, and the engine wants start codes. The parameter sets of HEVC stand once in the file's head, and the engine needs them before each key picture. So the pieces of the browser were written down on Linux, and our driver made its lists for both kinds: 430 lists for HEVC and 399 for AV1, before and after a jump in the film, and no command differs.
+
+The browser also needs a decoder on the processor for every format that it offers to the engine, because each refusal ends there. For HEVC, Chromium has none; it leaves this format to the hardware. FFmpeg's decoder was added to the build. Two omissions gave no error at build time. A switch of FFmpeg, `CONFIG_HEVC_SEI`, was still off, so extra units of HEVC would have been read by the rules of H.264. And Chromium keeps a list of the names of FFmpeg's decoders that it may open, which had one name, H.264.
+
+If the engine refuses in the middle of a film, the processor begins at the last key picture that has been shown, and what lies between is decoded without being shown. With HEVC such a key picture may be a CRA, and the pictures that need the group before it cannot be decoded. They are seen before the CRA, so they have been shown already.
+
+## 14. What holds elsewhere
 
 - **For video hardware of this kind:** the circuit decodes pictures, and the film is the driver's business. Test the bookkeeping by itself, against a second decoder that prints its decisions.
 - **For a lossy format:** look for an input for which no rounding occurs. It gives one right answer, and separates wrong tables from different arithmetic. Then test the rounding with ordinary pictures and a limit that comes from another program.
 - **For an imitation of a device:** it proves something only about the mistakes that it notices. Plant those that you fear most.
 - **For a new driver:** let the first input use as few functions of the device as possible. A film without compression tests only the places in memory.
+- **For a comparison that excuses differences:** an excuse has to name the bits that it covers. Everything else has to agree, above all what the comparing program does not understand.
 - **For any buffer whose size the documents do not settle:** make it larger, put a pattern behind it, and look how far the device has written.
 - **For a kernel that rests:** whoever waits for something that does not interrupt must name the moment for the next look. A system that is busy hides such a gap, because something else always comes by.
 - **For measuring:** a time has a beginning and an end, and somebody notices the end. If the notice can come late, the number describes the observer as well.
 - **For this laptop only, as far as we know:** the times, and the chip's answers to the questions on which the sources disagree. The layout of the motion buffer probably holds for the whole generation. This is a guess.
 
-## 14. What is open
+## 15. What is open
 
 - What still delays the look at the engine by some tenths of a millisecond, and which part of writing a list takes the time.
-- The power of the engine against a decoder on the processor.
+- The power of the engine against a decoder on the processor when the laptop runs on its battery.
+- The first run of HEVC on the laptop, and after it that of AV1.
 - Why a large picture takes 17 per cent longer than calculated from small ones.
 - The reset of an engine that stands still in the middle of a decoded picture.
 - H.264 as an encoder without the HuC, at a fixed quality.
-- AV1. By the sources a third unit decodes it without signed firmware. YouTube prefers it. A design exists, and no list has gone to that unit. Intel's manual asks the driver to read first whether the unit is switched off in the chip, and does not say where.
+- AV1. By the sources a third unit decodes it without signed firmware. YouTube prefers it. The driver is written (section 13), and no list has gone to that unit. Intel's manual asks the driver to read first whether the unit is switched off in the chip, and does not say where.
 
-## 15. Where to look
+## 16. Where to look
 
 In the repository, under `book/kern/devloop`:
 
@@ -445,6 +521,8 @@ In the repository, under `book/kern/devloop`:
 | `js/drivers/jpeg.js`, `encode.js` | JPEG in both directions, and the pictures with one right answer |
 | `js/drivers/h264.js` | the reader of H.264: headers, lists, order. No hardware in it |
 | `js/drivers/vp9.js` | the same for VP9 |
+| `js/drivers/av1.js`, `hevc.js` | AV1 and HEVC, not yet run on the laptop |
+| `host/listtest.mjs` | the comparison with Intel's lists; the table of excuses is at its beginning |
 | `js/drivers/video.js` | memory, commands, lending of pictures |
 | `js/services/video/service.js` | the service |
 | `kernel/graphics.c`, `kernel/loop.c` | handing over, the end of a list, and the loop that rests |

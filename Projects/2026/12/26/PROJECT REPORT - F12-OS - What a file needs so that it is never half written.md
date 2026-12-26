@@ -31,8 +31,9 @@ Three questions decide how such a thing is built. What does a loss of power leav
 > - Who may see which file is decided by what the kernel says about the sender of a message, and never by a name inside the message. A service that speaks for a person must not lend this right to another service that asks it.
 > - The real programs were run on a simulated card whose power went at every single write, with 21 different kinds of damage for each. 7 of 31,227 trials lost everything. All of them were at the first write of a new database, which an earlier test with 20,000 cuts had left out.
 > - After one more flush at that place, 31,269 trials passed.
+> - On the laptop the two services keep all nine rules that were written before the first run. The times that had been calculated were wrong by up to a factor of 2.5, in both directions, and section 5 says why.
 
-**Status.** Built and tested on a simulated card and in one start of a simulated machine. It has not run on the laptop yet, so all speeds in this report are calculated from earlier measurements of the same card, or come from the simulator, and say so. The code is in a private repository; short excerpts are shown here.
+**Status.** Built, tested on a simulated card, and in use on the laptop since 26 December 2026. Sections 1 to 4 describe the way there, and the speeds in them were calculated before the first run on the laptop. Section 5 has the measured ones. The code is in a private repository; short excerpts are shown here.
 
 ## 1. Two tables instead of one
 
@@ -84,7 +85,7 @@ The trial counted the questions, blocks and flushes for 30 combinations of page 
 | 4 KiB | 1 MiB | 12.4 | 81.0 | 13.8 | 1.7 |
 | 64 KiB | 64 KiB | 11.8 | 56.1 | 1.9 | 10.6 |
 
-All of these are calculated. The column "written" shows the price of the whole design. In SQLite's log mode each byte goes to the card twice, first into the log and later into the database. The FAT volume on the same card takes 48.5 MB/s, measured. So the documentation of the service sends large files to the FAT volume, from 32 MiB on. The words in a script are the same for both places, and only the beginning of the path differs.
+All of these are calculated; the measured values are in section 5. The column "written" shows the price of the whole design. In SQLite's log mode each byte goes to the card twice, first into the log and later into the database. The FAT volume on the same card takes 48.5 MB/s, measured. So the documentation of the service sends large files to the FAT volume, from 32 MiB on. The words in a script are the same for both places, and only the beginning of the path differs.
 
 ## 2. Whose file is it?
 
@@ -180,17 +181,57 @@ The tests above play the kernel, and have no web server and no page. One start o
 - The button "Restore" stood in seven lines, with one letter in each. The automatic check of the page had clicked it successfully. A picture showed it at once.
 - The script that shall later run on the laptop used a word that does not exist there. It now runs in the simulator first.
 
-## 5. What to take along
+## 5. On the laptop: nine rules, and two wrong calculations
+
+A script writes, reads and compares on the real card. It has nine rules with limits, which were fixed before its first run. The first rule protects what is already there: before the script writes anything, SQLite has to say that the older database on the same card is whole, and once more at the end.
+
+The first run stopped at exactly this rule and wrote nothing. The service `db` ends each statement after one second, because it answers one question at a time, and the check of 17.7 MB took longer. The way out was to divide the question and not to weaken the rule. SQLite's `integrity_check` accepts the name of a table. So the script asks for each of the 26 tables, and other services are answered in between. These two kinds of check also got four seconds, and every other statement still has one.
+
+The second run passed all nine rules, with a new kernel in the middle of it:
+
+| | Limit | Calculated | Measured |
+|---|---:|---:|---:|
+| a small file written, in the middle of 200 | 5 ms | 1.7 ms | 2.17 ms |
+| a small file read again | 3 ms | 0.51 ms | 0.17 ms |
+| 32 MiB written | 8 MB/s | 12.4 | 10.6 |
+| 32 MiB read | 40 MB/s | 71.3 | 52.3 |
+| 4 KiB anywhere in it, in the middle of 200 | 5 ms | 2.1 ms | 4.24 ms |
+| longest wait of a question to the other database meanwhile | 100 ms | – | 7.12 ms |
+| the check of the old database, asked as one question | – | 3.4 s | 1.38 s |
+| after another kernel has started | same bytes | – | 200 of 200 files, 32 of 32 pieces |
+
+A service that wrote 17 MiB into its 16 was refused, and the room of the person's files did not change.
+
+### Where the calculations went wrong
+
+All of them used one formula: a question to the card takes 0.35 ms, and 0.042 ms for each block of 4 KiB in it. It had been made from the speed of one long reading and from the time of single writes.
+
+**The check was 2.5 times as fast.** I had assumed that SQLite reads each page twice, once to check the shape of its trees and once to check the rows. A test with 30 MB seemed to confirm it: 1.96 questions for each page. But the rows in that test had 1,100 bytes. A value that is longer than a page continues in overflow pages, and the second part of the check does not look at them. Counting again with other rows shows it:
+
+| Size of a row | Questions for each page |
+|---:|---:|
+| 1,100 bytes | 1.91 |
+| 5,000 bytes | 1.18 |
+| 16,000 bytes | 1.22 |
+| 262,144 bytes | 1.00 |
+
+The laptop's database holds mostly program texts and firmware, in parts of up to 256 KiB. So the factor of 2 was right for the test and wrong for the machine. The remaining factor of 1.2 is the formula: one page after the other takes 0.31 ms and not 0.39.
+
+**4 KiB anywhere took twice as long.** The service needs four questions with 22 blocks for it, which is 2.3 ms by the formula, and 4.24 were measured. The formula knows nothing about the distance between two places. That the card needs longer for a jump is a guess so far, and a measurement of single jumps would show it.
+
+So the same formula was too high for neighbouring pages and too low for distant ones. It had been fitted to neither.
+
+## 6. What to take along
 
 - **Separate the name from the bytes.** If bytes never change after they are complete, then replacing, undoing, removing and changing several files at once are all changes of a few numbers.
 - **Know where the log does not reach.** A transaction protects what goes through it. The creation of the log, of the database and of its own notes about sizes happens outside.
 - **Ask the envelope, not the letter.** Who sends a message is a fact that the kernel has. And a service with more rights than others has to look at who asks it, each time.
 - **Run the real program in the test.** A narrow interface to the kernel makes a service testable thousands of times in minutes, without a machine.
 - **Plant mistakes.** A test that has never failed says little. Here each of 13 deliberate mistakes had to be noticed.
+- **Give a test the data of the real machine.** A count that was right for short rows was wrong for long ones by a factor of 2.
 
-## 6. What is open
+## 7. What is open
 
-- The two services have not run on the laptop. A script with nine rules is ready; the rules were written before its first run.
 - Everything rests on the card's flush. SQLite's documentation warns of devices that report it too early. Whether this card keeps its promise can only be shown by cutting its power for real.
 - Whether 512 MiB are enough for a person's files will show in use. The next larger place on the card belongs to the FAT volume.
 

@@ -225,7 +225,36 @@ A service, `usbc`, joins the answers and writes one sentence for each socket, fo
 
 **Which number belongs to which socket?** For the two on the right, runs on the laptop had shown it. For the left side the first version of the table claimed the same. The run that it cited had shown that two of the *USB* numbers belong to one socket. It had not shown the embedded controller's number. The table now has a field for how each number is known, and the page says "read, not tried" where nobody has measured.
 
-## 9. What is known, and what is not
+## 9. From a place to a character
+
+A keyboard says only *where* a key is. The key right of T has the same number on every keyboard; an American one has Y printed there, a German one Z. The table that turns places into characters is the layout, and until midday of 26 December four programs of this system had one of their own: the text prompt, the browser, the program that lends the keyboard to a guest, and the driver of the built-in keyboard, whose table nobody read any more.
+
+The first plan kept the tables outside the kernel. A program would ask the service `hid` for the layout, and an event would tell it about a change. Writing this down showed the gap. Between the change and the moment at which a program has read the event, it still translates with the old table, and two programs can disagree about the same key. The gap is short, but every program that reads keys has to be right about it.
+
+The second plan has no such moment. The kernel looks up the character when it puts a key into the queue of the program that will read it, and the number of the key carries the character:
+
+| Bits | Meaning | Right Alt and Q on a German keyboard, which is `@` |
+|---|---|---|
+| 0–8 | the place | `0x10` |
+| 9 | the key goes down | `0x200` |
+| 14 | for the text prompt: Caps Lock is on | 0 |
+| 15 | the right Alt has chosen the character | `0x8000` |
+| 16–30 | the character in Unicode, or 0 | `0x40` |
+
+Together this is `0x00408210`. The place stays in the number, because a game or a guest system wants places and not letters. Bit 15 exists because Alt has two uses. Held with a letter it is a shortcut in most programs. If it has just chosen a character, it has done its work, and a program that still saw Alt would take `@` for a command.
+
+Two details are easy to get wrong.
+
+- **Caps Lock is not Shift.** It changes letters and leaves digits alone. No list of letters is needed to tell them apart: the two characters of a letter key differ by 32, in ASCII and from U+00C0 to U+00FE. That includes ö and Ö, and leaves out ß, whose key has a question mark above it.
+- **Each queue has its own held keys.** The character depends on the Shift that is held *for the program that reads*, and not on the one that is held on the desk. The keyboard that is lent to a guest has a Shift of its own.
+
+The American table is compiled into the kernel, because the prompt has to work when no service runs. The other five (British, German, French, Spanish, Italian) are data of `hid`. They were not typed by hand: a script asks libxkbcommon, the library behind the layouts of Linux desktops, for each key and each level. It also compares the kernel's American table, and at the first run it found two differences, both on the key beside the left Shift that an American keyboard does not have.
+
+The kernel accepts a layout from one service only. Whoever says what the keys mean can make a person type something other than what they read on the keys.
+
+What is missing: dead keys, which wait for a second key and give one character for both, and a layout for each keyboard. All keyboards share one.
+
+## 10. What is known, and what is not
 
 | | How it is known |
 |---|---|
@@ -237,9 +266,9 @@ A service, `usbc`, joins the answers and writes one sentence for each socket, fo
 | any real USB keyboard on the laptop | **not yet** |
 | the cost of the hop on the laptop | **not yet**; the rule is fixed |
 
-Not begun: one place for the layout of the keys. A keyboard says only *where* a key is. That the key left of S has an A on it is written into two programs today, for a US keyboard.
+The layout (section 9) has passed 58 checks on the desk computer. It has not been on the laptop.
 
-### 9.1 Working rules
+### 10.1 Working rules
 
 - Store who holds something, if more than one can hold it. A bit has room for one opinion.
 - When a device disappears, release what *it* held, and nothing else.
@@ -249,7 +278,7 @@ Not begun: one place for the layout of the keys. A keyboard says only *where* a 
 - Write the limit before the measurement. Then the number decides, and not the wish for one tidy picture.
 - If two authors can set the same property, assignment is a silent loss.
 
-### 9.2 An order for building it again
+### 10.2 An order for building it again
 
 1. The reader of descriptors, with a public collection of recordings, before any device is touched.
 2. The set of holders, with a test for each row of the table in section 3.

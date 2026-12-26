@@ -456,6 +456,31 @@ Whether such a rule swings can be calculated. The kernel's real code ran on anot
 
 The model itself contained a mistake that its checks could not find. It had first been fitted to "60 to 77 °C in the first second". No run did that: one went from 60 to 72, another one from 65 to 77, and the sentence had joined the beginning of the first with the end of the second. All checks passed, because they compared the model with the same wrong number. It was found when the sentence was written a second time, for the textbook, with the record open beside it.
 
+**A peak is not heat (added on 26 December, early afternoon).** The rule above compared each single look with its borders, and on the laptop it failed. The test sets the borders just above the temperature at rest and lets one processor calculate. The limit went down two steps, as it should. Then the program ended, and the limit went on down for six more steps, to 8 W, with nobody calculating. The kernel's log showed looks of 66 to 73 °C between looks of 58 and 59.
+
+The temperature was then recorded every 100 ms, 1,200 looks for each kind of work:
+
+| Work | Lowest | Middle | 95 of 100 below | Highest |
+|---|---|---|---|---|
+| none | 57 °C | 59 °C | 60 °C | 74 °C |
+| one processor calculates | 64 °C | 73 °C | 75 °C | 84 °C |
+| seven calculate | 74 °C | 76 °C | 81 °C | 87 °C |
+
+The register tells the temperature of the hottest place of the chip at that moment. This place is small and follows its own watts within milliseconds. At rest there were eight peaks, nearly all in a single look, and the time between any two was a multiple of five seconds: some program works for a moment. In the high ones the package had taken 1.6 J more than usual, which is what one busy processor takes in about 0.2 seconds. So the peaks are real, and they say nothing about the heat of the laptop.
+
+The record made it possible to compare rules without the laptop. Each rule got one look of every five, from five different beginnings:
+
+| What is compared with the borders | Wrong steps at rest | Wrong steps with one processor at work |
+|---|---|---|
+| one look | 1 to 2 in two minutes | 1 to 8 |
+| the mean of the last four | 0 | 0 to 1 |
+| the middle one of the last five | 0 | 0 to 8 |
+| the lowest of the last four | 0 | 0 |
+
+That the middle one of five can fail has a reason worth knowing. Something else on this laptop also happens twice a second, and with one processor at work every fifth look is 1.3 to 1.5 °C higher than the others in the mean. A rule that looks at a fixed distance can meet this moment each time. The lowest value is the one that such a coincidence disturbs least.
+
+The kernel now compares the lowest of the last four looks, which means: the processor has been so hot for two seconds without a pause. In the model with the recorded peaks laid on top, the old rule changes the limit 100 times in fifty minutes, and the new one never. The model of the first version could not show the mistake, because its temperature was smooth: it contained what its author had thought of. The new rule has not run on the laptop yet.
+
 ### 13.5 What is open
 
 - The price of slow work was the first point of this list. Section 13.6 has it since the same day.
@@ -463,6 +488,7 @@ The model itself contained a mistake that its checks could not find. It had firs
 - Every number about `UMWAIT` and `TPAUSE` on this processor. Intel gives none.
 - Taking single processors out of work and bringing them back while the others go on, and pages of 2 MiB for programs that use much memory. Both are planned and not built. The first has become cheap: since a run of 26 December the kernel starts all seven other processors in 62 µs, or 107 µs after a rest of 3 ms, and a hundred times in a row none of them needed a second try.
 - Whether a watt less in time leaves more work for the same heat than the processor's own brake.
+- Whether the text screen can be had for nothing. The record of section 13.4 also has the energy of each tenth of a second, and once a second the package took 0.33 J more, 0.33 of the 5.18 W at rest. The first guess was the clock on the desk, which changes only once a minute. The second was a small curve on the desk that is painted anew each second. A run of the afternoon compared them: 4.67 W with the desk, 4.65 without the curve, and 4.97 with the text screen, which alone has the rhythm. Both guesses were wrong. The first record had been made with the text on the panel, and it could have told so, because it lists the services that were busy: three of them work only for the text screen. The cause is a service that asks some thirty others for their state once a second, and one of these looked for the longest path through a start that was over hours ago. Both are changed, and the change has not been measured yet.
 
 ### 13.6 The price of slow work, measured (26 December, noon)
 
@@ -538,6 +564,17 @@ The last column is the proof of the explanation. Without waiting in place there 
 
 A last measurement says less than it seems. While one half of a large core waited in any of the five ways, the other half did at least 99.5 % of its usual work, even beside a loop. But the calculation in this test is a single chain in which each step needs the result of the one before it. It leaves most of the core's units idle, so a neighbour can take nothing from it. A second calculation makes sixteen chains that need nothing from each other. Beside a loop it kept 94.5 % of its work, beside a loop with `PAUSE` 91.6 %, and beside the two rests 98.1 and 98.9 %. Two equal phases differed by up to 4.6 %, so the loss beside the loops is shown, and the one beside the rests is not.
 
+**A film, and no watt less (26 December, afternoon).** The last question was a real program. A film of 1080p was decoded by the processor, with two helpers on small cores, and the same half minute was played four times:
+
+| Waiting in place | Package | Whole laptop | Pictures lost | Trips to the kernel, each picture |
+|---|---|---|---|---|
+| off | 8.53 W | 18.29 W | 0 | 24.6 |
+| 5 µs | 8.54 W | 18.39 W | 0 | 12.1 |
+| 5 µs | 8.57 W | 18.43 W | 0 | 12.2 |
+| off | 8.66 W | 18.50 W | 0 | 23.9 |
+
+Half the trips are gone, and not a watt with them. The package took 0.04 W less, the whole laptop 0.02 W more, and two equal phases differ by up to 0.13 and 0.21 W. The calculation agrees. Twelve trips less for each of 30 pictures are 360 in a second; at 5 µs each they are 1.8 ms, or 0.2 % of one processor, and some 7 mW. So for a film the wait in place saves trips between processors and no power. What it saves elsewhere is time: a turn between two threads takes 29 to 215 ns instead of 2.4 µs, and a waiting thread goes on after 0.1 to 0.2 µs instead of 5. It saves power only in comparison with a loop, which was never the other choice here.
+
 ### 13.8 A processor that leaves while the others work (26 December, noon)
 
 Does it help the battery to switch processors off? To answer that, the kernel must be able to take a single one away without a pause for the rest. Until now it started and stopped all seven at once.
@@ -565,6 +602,47 @@ Then the energy. For ten seconds each, and in both orders, the seven rested ligh
 
 The step from light to deep rest is worth 1.1 W. The step from deep rest to "away" shows 0.18 W, and the two phases of deep rest differ from each other by just as much, so nothing may be concluded from it. The guide had predicted this before the run: a processor in its deepest state has already given up its voltage and its caches, and it makes no difference to it whether the kernel still counts it. Switching processors off is useful for repairs, for tests, and for the way back from sleep. It is not a way to save energy on this laptop, as long as the others rest deeply.
 
+### 13.9 Fewer walks through the page tables, and a test that had tried nothing (26 December, afternoon)
+
+Every address that a program uses has to be translated into a place in memory. The translation is read from four tables, one after the other, and the processor keeps the results in a small cache, the TLB. Two situations make it read the tables again and again. A change from one program to another empties the TLB. And a program that uses much memory needs more translations than fit: 64 MiB are 16,384 pages of 4 KiB.
+
+The processor has a remedy for each. **A process-context identifier (PCID)** is a number of 12 bits in the register that points to the tables. Translations are marked with it, so that those of several programs can be kept side by side. And an entry of the third table may point to **a page of 2 MiB** directly, so that one translation covers what 512 did. Both are built, and both are off until the laptop has judged them. Everything in this section is from the simulator, under KVM on a desktop processor of the 11th generation.
+
+**When is a kept translation still true?** This is the question on which PCIDs depend. A thread reads a page on processor 3 and sleeps. Another thread gives the page back on processor 0, and the kernel gives it to somebody else. It asks all processors that run the program now to forget, and processor 3 is not one of them. When the thread wakes up there, processor 3 still has the old translation under the program's number.
+
+The kernel counts the changes of each program's tables, with one counter for the whole system, and each processor remembers for each program the count up to which it has forgotten:
+
+```text
+change of a table:   program.tlb = ++counter
+return of a thread:  if seen[processor][program] == program.tlb: keep the translations
+                     else: forget them, and seen[processor][program] = program.tlb
+```
+
+**The test that passed.** A program tried exactly this story, 2,000 times, on several processors, and never saw an old page. All other tests with threads passed as well. The rule of this project is that a test must also be seen to fail, so a mistake was planted: a program whose changes are not counted. The test passed again.
+
+Two new counters explained it. The other processors had kept translations 0 times and emptied them 0 times. They had never used the numbers. The function that switches them on first stops the other processors, and then gives each processor a table for `seen`. It asks the kernel how many processors there are, and while the others are stopped the answer is one. A processor without a table goes on without numbers. That is the right behaviour when memory is short, and here it hid the error, because nothing reported it.
+
+After the repair the planted mistake shows the old page in 1,986 of 2,000 rounds, and the correct kernel in none, in nine settings. The test now also fails if the other processors have kept nothing.
+
+What follows for other tests: a passed test should say how often the thing under test has happened. A count of zero is then visible at once, and no planted mistake is needed to find it.
+
+**What the two bring in the simulator:**
+
+| Measured | Without | With |
+|---|---|---|
+| walks for each turn of two programs that read 64 pages in turn | 68 | 7, with PCIDs |
+| the same with 256 pages | 261 | 16, with PCIDs |
+| walks for 100 random steps through 64 MiB | 101 | 1.3, with pages of 2 MiB |
+| the first touch of 64 MiB | 15.4 ms | 4.7 ms, with pages of 2 MiB at the first touch |
+
+The walks go away as expected. A second run an hour later gave the same: 68 and 4 walks at 64 pages, 261 and 17 at 256. It was needed, because a part of the kernel that watches for a standstill had stopped all counters for a moment each time it ran, and might have cut the first counts short. It does so no longer, and each count of walks now comes with the number of instructions that were counted beside it.
+
+The time says nothing yet. In one run a turn differed by less than 2 % with and without the numbers, in the other by up to 20 % in both directions, because the desktop computer had other work. 250 walks are a few microseconds, and a turn takes about 50 there. So PCIDs may turn out to be right and not worth their risk. The laptop will say so, by rules that were written down before.
+
+One start gave 101 walks for 100 steps with pages of 2 MiB as well, on the same kernel. Why is not known, because the test did not say whether the program had got any page of that size: a kernel that finds no free block takes small pages, and says nothing. It was the same gap as with the numbers, one test further on. The test counts the large pages now and fails if they are missing.
+
+**How a program gets a page of 2 MiB.** Programs ask for memory in small steps. If the whole block is promised, the kernel sets 512 pages side by side aside at the first touch, and writes their addresses into entries that are not present yet; the processor ignores such entries. When enough of them have been touched, the rest is filled with zeros and one entry of the table above replaces the 512. The table with the 512 entries is kept, complete and correct, so that the block can be split again without new memory. FreeBSD reserves its large pages in the same way, and Linux also keeps a table for each of them.
+
 ## Sources
 
 Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-os`.
@@ -572,7 +650,7 @@ Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-
 - **Design and diary**: ticket F12-POWER in `ttmp/2026/12/25/`, the guide in `design-doc/`, with the rules in section 8, and `reference/01-diary.md`.
 - **Code**, in `book/kern/devloop/kernel/`: `rest.c` (`rest`, `energy`, `package`), `speed.c` (`speed`, `hwp`, `feedback`), `watermark.c`, `display.c`; the readings in `js/tests/power.js` and the service in `js/services/power/`.
 - **Logs**, in `notes/hw-runs/`: `2026-12-25-run33-gen10-power.txt`, `2026-12-25-run34-gen1-power.txt`, `2026-12-25-run34-gen2-power-iommu.txt`, `2026-12-25-run34-gen2-when-rows-are-read.txt`, `2026-12-25-run34-gen29-package.txt`, `2026-12-25-ubuntu-root.txt`, `2026-12-25-ubuntu-power.txt`. For section 13: `2026-12-25-cycle42-gen4-speed-timers.txt` and `2026-12-26-0558-f12-heat-E0-E1-E2-E3.txt` and `2026-12-26-cycle50-gen131-starts.txt`, for 13.6 `2026-12-26-cycle50-gen133-speed-with-rest-measured-each-time.txt`, and for 13.7 the three of 26 December that end in `-f12-low-power-wait-in-place.txt`.
-- **For sections 13.3 and 13.4**: ticket F12-LOW-POWER, guide 03 with all rules; `kernel/inplace.c`, `user/inplace.h`, `user/waits.c`, `kernel/cool.c`, `host/cooltest.c`; for 13.8 guide 04, `kernel/smp.c`, `kernel/spread.c` and the log `2026-12-26-1244-f12-low-power-a-core-leaves.txt`; Intel, *Software Developer's Manual*, volume 2B, `TPAUSE`, `UMONITOR` and `UMWAIT`; Linux 7.3, `arch/x86/kernel/cpu/umwait.c`.
+- **For sections 13.3 and 13.4**: ticket F12-LOW-POWER, guide 03 with all rules; `kernel/inplace.c`, `user/inplace.h`, `user/waits.c`, `kernel/cool.c`, `host/cooltest.c`; for 13.8 guide 04, `kernel/smp.c`, `kernel/spread.c` and the log `2026-12-26-1244-f12-low-power-a-core-leaves.txt`; for 13.9 guide 05, `kernel/pcid.c`, `kernel/large.c` and `js/tests/pages.js`; Intel, the same manual, volume 3A, sections 5.10.1 to 5.10.4, FreeBSD 15.0.0, `sys/vm/vm_reserv.c`, and Linux 7.3, `arch/x86/mm/tlb.c` and `mm/pgtable-generic.c`; Intel, *Software Developer's Manual*, volume 2B, `TPAUSE`, `UMONITOR` and `UMWAIT`; Linux 7.3, `arch/x86/kernel/cpu/umwait.c`.
 - **The book**, chapter 19: 19.2 for speeds, 19.3 for core states, 19.4 for the package and the watermarks, 19.5 for energy; section 3.6 for the feedback table.
 - Intel, *Software Developer's Manual*, order number 325462, version 093US: volume 3, chapter 17, and volume 4 for the registers.
 - Intel, *13th Generation Core Processors, Datasheet, Volume 1*, revision 015: section 3.2.5 for package states, tables 8 to 10 for what they need, 4.1.1.2 for Psys.

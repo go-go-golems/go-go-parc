@@ -29,7 +29,7 @@ F12-OS is a set of small kernels for the Framework Laptop 12, explained in a tex
 > - An uncorrected error goes to all processors on this machine. A processor that rests without being prepared for it shuts down, and that restarts the laptop, whatever the first processor would have decided.
 > - Of 128 combinations of the facts that a kernel can ask for, one lets it go on.
 
-**Status.** Built on 26 December 2026. The decoding is tested on a desk computer; reading, noting and the exception were seen in a simulator that can plant errors. Nothing of it has run on the laptop. A real machine check cannot be provoked there without damaging something, so that part will stay proved in the simulator only.
+**Status.** Built on 26 December 2026. The decoding is tested on a desk computer; reading, noting and the exception were seen in a simulator that can plant errors. On the same afternoon the laptop has read all banks and all devices for the first time (section 9). The exception and the reports of devices have not run there. A real machine check cannot be provoked there without damaging something, so that part will stay proved in the simulator only.
 
 ## 1. A bank of the processor
 
@@ -131,6 +131,16 @@ When the kernel stops, it leaves the banks alone. They survive a warm restart, s
 
 - What do the banks of the other seven processors hold? Those of the first one were read on the laptop on 25 December: ten of 22 are switched on, and no error stood in them. The first rule reads all eight processors.
 - Which step of a change of kernels makes the drive set bit 13?
+
+## 9. Added on 26 December 2026: the first answers of the laptop
+
+**The processors.** All eight have read their banks. Each has 22, and no bank holds a report. The word that says which banks are switched on is `1ECFh` on the four processors of the large cores, ten banks, and `1ECBh` on the four small cores, nine: bank 2 is off there. Reading all banks of one processor takes 23 to 27 µs on a large core and 12 to 13 µs on a small one. So a kernel that knows only the first processor's banks knows neither how many the others have in use nor what is in them.
+
+**Bit 13.** Section 8 asked which step of a change of kernels makes the drive set it. The answer is: none that we have now. The bit was 0 before anybody cleared it, and it stayed 0 after ten seconds of nothing, after a new start of the drive's service, and after a change of kernels.
+
+So the question had contained a conclusion. It rested on two pairs of dumps. In each pair the first dump, from the kernel that the firmware had started, showed 0, and the second, from the next kernel, showed the bit. Between the two lies a change of kernels, and also *the first dump itself*. It reads all 4,096 bytes of the drive's configuration space, most of which no table describes, and it reads the status at `110h` before most of the others. An error that is caused by one of the later reads becomes visible only in the next dump. Whether that is what happened is not known. There is a step for it now, which clears the bit, reads everything again and looks after each 256 bytes.
+
+A measurement that is repeated has an effect on what the second one finds, even if it "only reads". Whoever compares two of them has to put the first one on the list of possible causes.
 
 ## Sources
 
