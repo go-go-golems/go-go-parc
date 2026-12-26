@@ -413,6 +413,66 @@ On the laptop, once, without a memory card: Wi-Fi had its firmware after 408 ms,
 - A test of a damaged copy has to damage the *same* thing that is stored already.
 - To say that a sleep destroyed something, look first whether it was there before.
 
+## 15. Added on 26 December, 12:30: a card that goes while its reader stays, and a port with too much current
+
+Two more things can go wrong at a plug. A person can pull the small memory card out and leave the card reader in. And something broken in a plug can draw too much current. This section is built and tested on the desk computer and in the simulator. Neither has been tried on the laptop with a person yet.
+
+### 15.1 Nobody rings
+
+When the *reader* is pulled out, its port changes, and section 2 applies. When only the *card* is pulled, no port changes. The protocol between a USB disk and the computer, Bulk-Only Transport, consists of questions of the computer and answers of the disk: 31 bytes with a command go out, data go one way, 13 bytes with a result come back. The reader has no way to speak first.
+
+So a kernel can learn it at two moments:
+
+- **At the next command.** The reader ends it with an error, and gives the reason when it is asked: *medium not present*. When a card is there again, the next command fails once more, with *the medium may have changed*.
+- **At a look.** If nobody asks for anything, a service sends a command without data every two seconds.
+
+Our service had only told others about the card after its own look. A write that failed because the card was gone was an error for the one who had written, and for up to two seconds nobody else knew. A failed command with this reason is an event for all now. The same holds for the way back: the first command that finds the card tells everybody.
+
+### 15.2 What a confirmed row is
+
+A database keeps its tables on this card. The promise to its users is one sentence: *a row that was confirmed is there when the card is back.* The database writes a transaction into its log, asks the reader to make it safe, and only then says "done". Whoever hears an error instead has no promise. The row may be there or not.
+
+Four things together keep the sentence true:
+
+1. **A card has a name for each time that it is there.** It consists of a random number on the card and the time at which it was found. The same card gets another name after it was away.
+2. **Each question names the card that it means.** The driver refuses a question with an old name. So nothing that was meant for the time before is written afterwards, and nothing at all is written onto another person's card.
+3. **The database forgets.** When a question has failed, all that it holds in memory about the card is dropped without being written. It opens the card anew, and its log says which transactions are whole.
+4. **The kernel checks every write.** The driver of a disk is a program and can have mistakes. A write passes only if the mark of our own cards has been read, and if since then no command has failed and no second has gone by without one.
+
+The first rule has a detail that decides everything. Two looks are two seconds apart, and a quick person needs less to pull a card and put it back. If only the looks gave new names, such a card would keep the old one, and a write from before could still reach it. So the name also changes when any command reports that the medium may have changed.
+
+### 15.3 Pull before every transfer
+
+To pull a card at random moments finds the frequent faults. Three rows are 15 transfers on the bus. So the test on the desk computer pulls the card before the first of them, and again from the beginning before the second, and so on, and does this for a reader that answers with an error and for one that hangs. After each pull the card comes back, and the rows are counted. That makes 311 checks. Six mistakes were put into the code on purpose, one at a time, and each was found.
+
+In the simulator rows were written for 22 seconds, one transaction each, while the card was pulled six times, three of them for only 0.05 seconds. 5,584 rows were confirmed, and 5,587 were in the table at the end. None of the confirmed ones was missing. The three others belong to writes that had ended with an error. An error of a write means that nobody knows the outcome, and a program that repeats the write has to be ready to find the row there already.
+
+The same run showed a fault. Six pulls were told as five. That the card was *gone* had been an event at once, but that it was *back* came only with the look every two seconds. The database had been at work again after 0.2 seconds. When the next pull came within the two seconds, the card had never returned for everybody else, and so its going was no news. A state that is reported quickly in one direction and slowly in the other loses events.
+
+What neither shows is a real card that loses its power in the middle of a block. For the database's file this had been tested before, with 20,000 cuts within blocks. For the card itself only a person can do it.
+
+### 15.4 An error that was waited away
+
+The script that counted the rows at the end first said: *the database, with the card in the reader, did not come in 20,000 ms*. The database was there, and content. The script asked for all rows and repeated the question as long as it got an error, because a card that was just put back needs a moment. This error was another one: an answer has at most 1,000 rows, and there were more than 7,000. It came at once, every time, for 20 seconds.
+
+Whoever repeats a question until it succeeds should say which error they expect, or at least keep the last one and show it when the time is up.
+
+### 15.5 Too much current
+
+A port gives a device 5 V. If too much current flows, a switch in the port takes the voltage away by itself, and the port sets a bit: *over-current*. The hardware is safe without a driver. What remains is a decision: when is the port switched on again? The device may have been pulled out, or the fault may have been the short moment in which a plug goes in. But if the fault is still there, each new attempt puts the current through it again.
+
+Linux waits 100 ms and tries again, as often as it takes. Ours waits a second after the port has said that all is well, and tries three times, as long as less than a minute lies between one fault and the next. Then it leaves the port off until a person asks for it. The limit costs a person one command in a rare case. Without it a broken plug would be heated every second for as long as the laptop is on.
+
+Nobody provokes this on the laptop. There the bits are read, and they should be zero.
+
+### 15.6 Working rules, continued
+
+- For every device, ask which of its changes the hardware cannot report. Look for the answer of a failed command there, and tell everybody.
+- Name a thing that can be replaced by its *visit*, and not only by its identity.
+- If a few transfers do the work, stop before each of them instead of at random.
+- A loop that waits for success hides every other error. Let it keep the last one.
+- Give every automatic repair of something electrical an end.
+
 ## Sources
 
 - Universal Serial Bus Specification, Revision 2.0: sections 9.1.2, 9.4.5, 11.1.2.1, 11.11 and 11.12; Table 7-13 for the times.
@@ -420,6 +480,7 @@ On the laptop, once, without a memory card: Wi-Fi had its firmware after 408 ms,
 - eXtensible Host Controller Interface for USB, Revision 1.2c: sections 4.3, 4.5.3, 4.6.4 and 4.19.2.
 - Linux 6.8, `drivers/usb/core/hub.c`: `hub_port_connect()`, `hub_event()`, and the lock `address0_mutex`.
 - QEMU 8.2.2, `hw/usb/hcd-xhci.c`, `xhci_address_slot()`; `hw/scsi/scsi-disk.c`, `scsi_write_data()`.
+- Universal Serial Bus Mass Storage Class, *Bulk-Only Transport*, Revision 1.0, section 5; USB 2.0, section 11.12.5, and xHCI 1.2c, table 5-27, for too much current; Linux 7.3, `drivers/usb/core/hub.c`, lines 5805 to 5818.
 - RFC 2131, Dynamic Host Configuration Protocol, sections 3.2 and 4.3.2.
 - Linux 6.8, `Documentation/driver-api/usb/persist.rst`.
 - Chrome EC as published by Framework, `include/ec_commands.h`: host events.
