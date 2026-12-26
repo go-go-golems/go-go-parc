@@ -259,6 +259,10 @@ The engine ran at 200 MHz, which is slow for it. Nothing in our kernel asks for 
 >
 > The browser program can now choose for each film. It looks at the format, the size and the rate, which it calculates from the durations of the first four pictures. It asks the video service for a film only if nobody else uses the engine. If the engine gives up in the middle of a film, the processor begins again at the last key picture and skips what has been shown. This choice is tested on Linux and in a simulator and is switched off, because a rule from before the first measurement asks for the same comparison on the battery.
 
+> **Fifth note of 26 December 2026.** The choice has been tested on the laptop, and each film took the expected way. When the engine was taken away in the middle of a VP9 film, the processor went on, and the longest gap between two pictures was 17 ms, one step of the film. This is one case with a key picture at most two seconds back. A film with fewer key pictures may show a gap.
+>
+> One detail of the fourth note has changed. The rate is no longer calculated from the durations. A WebM film has one duration for all its pictures, and the browser engine cuts it to whole milliseconds. A film of 60 pictures a second then says 16 ms, which looks like 62.5, and a film of 48 says 20 ms, which looks like 50. For VP9 the program now takes the time from the first to the fourth picture. It finds 60.0 for the first film and at most 48.4 for the second. H.264 may send its pictures in another order than they are seen, so there the durations still count. MP4 files have them with a finer unit.
+
 ## 10. A film as a service
 
 A browser and a desk should both be able to play films, and neither should contain a driver. So the driver lives in a service. A program sends the bytes of one picture and gets back the next one that can be shown:
