@@ -132,6 +132,68 @@ None of this shows that the laptop's engine wants this order. The model was writ
 - Whether the pointer follows the finger better under load. The program that reports its place still has to get a processor.
 - Photos of the screen lack the pointer, because it is in no picture any more.
 
+## 8. Two older questions about ways back (added on 26 December, noon)
+
+Section 5 is about changes that are tried and taken back. Two questions from the day before belong to the same subject. How long does a way back take? And what should be done with a change that nobody has ever taken back?
+
+### 8.1 How long the way back takes
+
+Each kernel that ends gives the engine the address of the firmware's picture again, so that the next kernel finds the screen as the first one did. That is one write, and it takes effect only when the next frame begins. A kernel that ends before that leaves the engine reading a picture in memory that the next kernel may already be using.
+
+So `display_end()` writes the address and then waits until the engine's second register, the address in use, shows it. The rule from before the first run was: at most two frames, 33 ms. At first the log could only say that the picture was back, and an upper limit of 40 ms followed from the program's own patience. Then one line was changed to say the time:
+
+```text
+devloop: display: the firmware's picture is back; it took 11632 us
+```
+
+From the logs kept since, 32 different values can be read:
+
+| | |
+|---|---|
+| shortest | 0.37 ms |
+| mean | 10.14 ms |
+| longest | 16.66 ms |
+| one frame of the panel | 16.67 ms |
+| in the first half of a frame | 9 of 32 |
+
+No way back took longer than one frame, and none failed. That agrees with the explanation: the wait lasts for the rest of the frame in which the write happened to fall.
+
+The table also shows something that the explanation does not predict. If the end of a kernel fell anywhere in a frame with equal chance, the mean would be half a frame, 8.3 ms, and about 16 of the 32 values would lie in the first half. A mean as far off as this one comes up by chance in about 3 of 100 such series. So either it is chance, or something that the kernel does before its end is tied to the beginning of a frame. This has not been looked into. It changes nothing about the limit.
+
+The number has a limit of its own. It counts from the write of the address on. The four extras of this report are switched off *before* that, and giving back a share of the buffer waits for a frame too. With an extra on, the whole way back is therefore longer than the line says. How much longer has not been measured, since none of them has run on the laptop.
+
+### 8.2 Four bits that are set and never cleared
+
+Intel publishes lists of known mistakes in its display engines, each with a way around it. One of them, number 14011508470, asks for four bits in register 46434h. [Another report](<../25/PROJECT REPORT - F12-OS - Who keeps the processor of an idle laptop awake.md>) needed them for a test of the memory's sleep, and describes what they are for. Before that test ran, its author asked whether the register may be written while a picture is shown. The only argument for it was that Linux does so.
+
+An argument of the form "Linux does so" is worth as much as the reading behind it. What had to be found out was not whether Linux writes the bits, but *when*. A driver that switches everything off first and then sets them would be no example for a lit screen. The order can be read in the start of Linux 7.3's display driver, `intel_display_driver.c`:
+
+```text
+line 237   intel_display_power_init_hw()      ends in the write of the four bits
+line 501   intel_modeset_setup_hw_state()     reads which screens the firmware has lit
+line 505   intel_initial_plane_config()       takes over the firmware's picture
+```
+
+The firmware's picture is taken over after the write, so it was still shown during the write. Nothing between these lines was seen to switch it off, which is an observation and not a proof. With that, setting the bits on a lit screen has an example that runs on many machines at every start.
+
+The other half of the question had the opposite answer. The first version of the test put the four bits back at its end, as it did with the other registers. But in the files of Linux that were read, they are only ever set, and Intel's list calls the way around permanent. So clearing them on a lit screen was a write for which no example had been found, and nothing needed it.
+
+So the bits stay until the next reset, and the kernel says so:
+
+```text
+devloop: display: 46434h was 16, and with Intel's repair 14011508470 it reads f000016; it stays so until the next reset
+```
+
+The guard accepts one value for this register, the one found with the four bits added, and only after the kernel has read the register.
+
+The two sections lead to a rule that is narrower than "put everything back":
+
+- **Taking a change back is a change too.** It needs a source, an order and a moment, like the first one.
+- **If the old value has been in use before the change, going back to it is safe as a state.** That holds for all four extras, and the difficulty is only the order in between.
+- **If the old value is a known mistake, leave the new one.** The next reset puts the old state back without anybody's help. Say in the log that the register differs from now on.
+
+A way back can also be the longer of the two ways. For a panel that has been switched off, it is a list of writes with a training of the link in it. That was first tried on the laptop on 26 December and is described in section 8.4 of [the report about sleep](<../25/PROJECT REPORT - F12-OS - What has to be given back before a laptop can sleep.md>).
+
 ## Where to look
 
 In the repository, under `book/kern/devloop`:
