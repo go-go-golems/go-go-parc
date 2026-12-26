@@ -18,12 +18,12 @@ repo: /home/manuel/code/wesen/2026-12-24--f12-os
 
 # Decoded, drawn, shown and seen
 
-Glimmung is a small kernel for the Framework Laptop 12. Two of its programs contain Blink, the part of Chromium that turns HTML into a picture: `browser` draws the desktop, and `page` shows a page from the Internet. This report describes how `<video>` works in them. It follows a film from its compressed bytes to the panel, first through the processor and then through the laptop's video engine and 3D engine, where no program copies a point any more. It also describes four measurements that were nearly understood wrongly.
+Glimmung is a small kernel for the Framework Laptop 12. Two of its programs contain Blink, the part of Chromium that turns HTML into a picture: `browser` draws the desktop, and `page` shows a page from the Internet. This report describes how `<video>` works in them. It follows a film from its compressed bytes to the panel, first through the processor and then through the laptop's video engine and 3D engine, where no program copies a point any more. It also describes four measurements that were nearly understood wrongly, and one explanation that was.
 
 > [!summary]
 > - Chromium's pipeline for films can be used without its player and without its compositor. What has to be supplied is small and has clear edges: bytes, a loudspeaker with a clock, and a place for the pictures.
 > - Decoding by hardware saves little if the pictures are copied afterwards. For a film of 1080 lines in which little moves, the hardware even cost more processor time than FFmpeg, until the film got a window of its own.
-> - With that window and films in which everything moves, the three programs of a film need 591 instead of 1401 ms of processor time for ten seconds of 1080 lines, and 527 instead of 730 ms for 720 lines.
+> - With that window and films in which everything moves, the three programs of a film need 374 instead of 1401 ms of processor time for ten seconds of 1080 lines. The first version with the engine needed 591 ms, before the JavaScript of its service was made faster.
 > - Lending pictures between programs needs three rules: give each back exactly once, reserve the room before asking, and close only after the last one has come back.
 > - *Decoded*, *drawn*, *shown* and *seen* are four claims. Our first test printed all four numbers and compared none. In one run, 299 pictures were drawn and nobody could have seen one.
 
@@ -187,7 +187,7 @@ With our first test film the engine seemed hardly worth it: 420 against 458 ms a
 | 1080 lines, FFmpeg | 1330 ms | – | 71 ms | 1401 ms |
 | 1080 lines, engine | 112 ms | 399 ms | 80 ms | 591 ms |
 
-FFmpeg's time doubles with the number of points. The way through the engine hardly grows, since no program touches the points. The kernel's own time is not in this table.
+FFmpeg's time doubles with the number of points. The way through the engine hardly grows, since no program touches the points. The kernel's own time is not in this table. A later version of the service needs less; its numbers are at the end of this section.
 
 ### An average since the beginning
 
@@ -199,20 +199,34 @@ For 1080 lines the engine worked 5.0 ms on a picture, while 8.1 ms passed until 
 
 ### Where the rest of the time went
 
-`inside`, the time that a unit spends in the service, was still 3.3 to 3.9 ms longer than the engine's part. Two reasons were found.
+`inside`, the time that a unit spends in the service, was still 3.3 to 3.9 ms longer than the engine's part. One reason was found and removed. A second explanation fitted the numbers and did not hold where it was tested.
 
-*A loop in JavaScript.* The service is written in JavaScript and runs in an interpreter. To find the parts of a compressed picture it looks for the bytes `00 00 01`, one step for about every third byte. With pictures of 163 bytes nobody notices. For 21,543 bytes the loop takes 0.5 ms on our build computer. `indexOf`, which the interpreter carries out in compiled code, does the same search in 0.012 ms. The change is proposed and not yet in the kernel. The quiet films had hidden this, too.
+*Two loops in JavaScript.* The service is written in JavaScript and runs in an interpreter. To find the parts of a compressed picture it looked for the bytes `00 00 01`, one step for about every third byte. With pictures of 163 bytes nobody notices, so the quiet films had hidden this, too. For 21,543 bytes the loop took 0.5 ms on our build computer. `indexOf`, which the interpreter carries out in compiled code, does the same search in 0.012 ms. A second loop took out bytes that H.264 puts in only so that no mark appears by accident. With both changed, reading a whole picture of 1080 lines takes 0.13 instead of 1.20 ms there. The list for the engine is also put together with less work now.
 
-*Standing in line.* `inside` begins when a unit arrives. The browser sends up to four at once, so some wait for those before them. In a later run the service listed its parts, for a VP9 film of 640 × 360:
+On the laptop, the service then needed 192 instead of 399 ms of processor time for the film of 1080 lines:
 
-| ms for a picture | One unit at a time, from a script | From the browser, up to four |
-|---|---|---|
-| headers and the list for the engine | 0.48 | 0.75 |
-| the engine | 0.40 | 0.33 |
-| not explained by any part | 0.08 | 0.73 |
-| `inside` | 0.96 | 1.81 |
+| Ten seconds, 1080 lines | `page` | `video` | `draw` | Together |
+|---|---|---|---|---|
+| FFmpeg | 1330 ms | – | 71 ms | 1401 ms |
+| engine, before | 112 ms | 399 ms | 80 ms | 591 ms |
+| engine, after | 111 ms | 192 ms | 71 ms | 374 ms |
 
-The unexplained part is large only where units can stand in line. That fits the explanation, but it is not a proof: the two films are different ones. For a film it does no harm, because a picture is due only every 33 ms.
+That is 27 % of FFmpeg's way. Each row is one run, and the last one comes from a later kernel.
+
+*Standing in line: an explanation that did not hold.* The browser sends up to four units at once. We concluded that 2 to 2.5 ms of each picture were time spent behind other units. A comparison seemed to support that: with one unit at a time from a script, 0.08 ms of `inside` had no name, and from the browser 0.73 ms, though with different films. Then the service got a counter for exactly this wait. It starts at the same moment as `inside`, when the service begins with a question. For 186 pictures from the middle of the film it gave:
+
+| ms for a picture, 1080 lines | |
+|---|---|
+| waiting for other units, or for a free picture | 0.02 |
+| reading the headers | 0.10 |
+| the list for the engine | 0.58 |
+| the engine, with 0.35 until that was noticed | 5.94 |
+| without a name | 0.05 |
+| `inside` | 6.69 |
+
+While the film runs, a unit waits for next to nothing. The older numbers were means over the whole film with its beginning and a jump, where 16 units arrive quickly. Whether units wait there has not been measured. So we do not know where the 2 to 2.5 ms were spent. They belong to a version of the service that no longer runs, and cannot be divided up afterwards.
+
+What went wrong is easy to name. "Fits the numbers" was all that spoke for the explanation, and the control used another film. A counter around the suspected wait took a few lines, and should have come before the conclusion.
 
 ## 7. What holds elsewhere
 
@@ -220,6 +234,7 @@ The unexplained part is large only where units can stand in line. That fits the 
 - A film's picture, its page and its captions change at different times. Every system with a compositor or with display planes makes use of that.
 - Whoever lends buffers reserves the room before the question, and for every question that can bring one.
 - An error path of a library may work only at the beginning. Chromium's change of decoder is an example. Let a stand-in refuse unit 100 instead of unit 1.
+- If you suspect a wait, put a counter around it before you conclude. An explanation that fits the total can still be wrong.
 - Choose a test film by the bytes in a typical picture, and write that number beside the result.
 - Say which claim a test has checked: decoded, drawn, shown at a moment, seen. For the last one there is an instrument on Intel's display engines, the checksum of each frame, and Linux uses it in its own graphics tests.
 - In a simulator on a busy computer, a program's time is no measure. Our drawing took between 0.7 and 6 s there with nearly the same code.
@@ -233,7 +248,7 @@ The unexplained part is large only where units can stand in line. That fits the 
 
 ## 9. Where to look
 
-In the repository: `book/kern/devloop/user/browser/blink/` with `media.cc` (player, source, loudspeaker), `video.cc` (decoder, loans, change of decoder), `layers.cc` (what lies where) and `regions.h` (shared memory); `book/kern/devloop/js/services/video/`; the ticket F12-MEDIA with its guide, its rules for passing and scripts 01 to 17; the diary entries 85, "How a picture finds its tone", and 107, "Drawn 299, seen 0". The records of the laptop are `notes/hw-runs/2026-12-25-cycle50-gen16-turns-video-beside.txt`, `-gen17-films-beside-the-page.txt`, `-busy-films.txt` and `-vp9-in-the-browser.txt`.
+In the repository: `book/kern/devloop/user/browser/blink/` with `media.cc` (player, source, loudspeaker), `video.cc` (decoder, loans, change of decoder), `layers.cc` (what lies where) and `regions.h` (shared memory); `book/kern/devloop/js/services/video/`; the ticket F12-MEDIA with its guide, its rules for passing and scripts 01 to 17; the diary entries 85, "How a picture finds its tone", and 107, "Drawn 299, seen 0". The records of the laptop are `notes/hw-runs/2026-12-25-cycle50-gen16-turns-video-beside.txt`, `-gen17-films-beside-the-page.txt`, `-busy-films.txt`, `-vp9-in-the-browser.txt` and `-busy-film-waiting.txt`.
 
 Outside, all in Chromium 122.0.6261.171: `media/filters/decoder_stream.cc` (when a decoder may be changed), `media/filters/decoder_selector.cc`, `media/renderers/audio_renderer_impl.cc`, `third_party/blink/renderer/core/paint/video_painter.cc`, and `base/memory/platform_shared_memory_region_posix.cc`.
 

@@ -23,12 +23,12 @@ F12-OS is a set of small kernels, written for one laptop and explained in a text
 
 > [!summary]
 > - The video engine decodes one picture at a time. Which earlier pictures it needs, in which order they are counted, and when a picture may be shown, the driver has to know.
-> - No signed firmware is needed for JPEG, H.264 and VP9. 165 pictures of nine H.264 films and 693 pictures of sixteen VP9 films are equal to FFmpeg's in every byte.
+> - No signed firmware is needed for JPEG, H.264 and VP9. 165 pictures of nine H.264 films and 1,189 pictures of 26 VP9 films are equal to FFmpeg's in every byte.
 > - For most compressed pictures no single right result exists. A picture can be built for which there is exactly one, and it tests a decoder and an encoder without any tolerance.
 > - An H.264 picture of 1920 × 1080 takes 4.2 to 7.9 ms at a clock of 200 MHz. At 30 pictures a second that is 19 per cent of the engine's time.
 > - A picture that took the engine 0.7 ms reached the program after about 20 ms. Two explanations were plausible and wrong. The kernel rested, and nothing told it when to look at the engine.
 
-**Status.** 25 December 2026. JPEG in both directions, H.264 and VP9 work on the laptop, the two film formats also as a service that other programs ask. The browser has played films of both kinds with the engine. The delay of 20 ms is gone. Ten of 26 test films for VP9 have not run on the laptop yet. The power that the engine takes, compared with a decoder on the processor, has not been measured. All measurements come from one laptop on one day, with the engine at 200 MHz.
+**Status.** 25 December 2026. JPEG in both directions, H.264 and VP9 work on the laptop, the two film formats also as a service that other programs ask. The browser has played films of both kinds with the engine. The delay of 20 ms is gone. The power that the engine takes, compared with a decoder on the processor, has not been measured. All measurements come from one laptop on one day, with the engine at 200 MHz.
 
 ## 1. Two kinds of work in one film
 
@@ -321,7 +321,9 @@ The table also explains why the runs without copies had been faster. They no lon
 
 **What remains of the 2 ms.** With each number explained, the next largest part becomes visible. For a picture of 640 × 360 the driver needs 0.39 ms to read the headers and 0.54 ms to write the list and hand it over. Both are JavaScript. The first number had a simple reason. The marks between the parts of a picture were searched for byte by byte in a loop. A search with `indexOf()`, which runs in C, and the same change at a second place made the reader six to nine times faster in a test on another computer. Both versions gave the same result for all 14,456 pictures of the test films.
 
-A larger picture shows the limit of the correction. At 1920 × 1080 the engine works for 5.7 ms, and 1.55 ms passed unseen, because the next look came only after a quarter of the time. The rule is a sixteenth now, by which at most 0.36 ms should pass. This change has not run on the laptop when this is written.
+A larger picture shows the limit of the correction. At 1920 × 1080 the engine works for 5.7 ms, and 1.55 ms passed unseen, because the next look came only after a quarter of the time. The rule is a sixteenth now, by which at most 0.36 ms should pass.
+
+Both changes ran on the laptop later that evening. Two goals had been fixed before, and both were narrowly missed. At 1920 × 1080 the unseen time fell from 1.55 to 0.41 ms, and the goal was less than 0.4. As the calculation allowed 0.36 at most, something else still delays the look a little. It is not known what. For the list, the driver had been changed so that the words that are the same in every command are made only once. For a picture of 640 × 360 whose points stay where they are, this brought 0.38 ms instead of 0.44, and the goal was 0.3. So the constant words were not the largest part of the work. Reading the headers fell from 0.39 to 0.09 ms. With these changes the service needs 192 ms of the processor for ten seconds of a busy film of 1920 × 1080. Before, it needed 399.
 
 **What was wrong with the two explanations?** Each named something that *can* cost 20 ms or that was present in the slow case. The simulator had shown that the scheduler's rule is able to cause such a delay, and the agreement of the numbers did the rest. The comparison with and without copies changed two things at once, the copying and what the asking program did afterwards. What finally helped was no better idea about the cause. It was a measurement that divided the time into parts, and the question what exactly each part's clock measures. The word "engine" had been read as "the engine works". It meant "the kernel does not know yet that it has finished".
 
@@ -364,9 +366,11 @@ For these films FFmpeg's decoder and libvpx, which share no code, had given the 
 
 The first picture of the last large film took six times as long as the others. It is a key frame of 425,341 bytes, where the film's mean is 12,090. The engine got through about 1.1 bits in each beat of its clock. The first picture of the 640 × 360 film has 66,623 bytes, which gives 1.2 bits. For such frames the reading of the bits seems to decide the time. Two pictures are not many for this conclusion.
 
-**What this does not prove.** Ten of the 26 films have not run on the laptop. Two of them contain frames that refer to nothing and are no key frames. For these the rules about resetting probabilities have the most cases, and a mistake there would show only in a later picture.
+**The other ten films** ran later the same evening: 496 pictures, and all of them were right. One contains frames that refer to nothing and are no key frames. For these the rules about resetting probabilities have the most cases, and a mistake there would show only in a later picture. With this all 26 films are right, 1,189 pictures. Of the largest film only the first 60 pictures have been compared.
 
 Through the service a VP9 picture of 640 × 360 takes 1.4 ms from the question to the answer. In the browser a film of ten seconds had 300 of 300 pictures decoded by the engine, and none was left out.
+
+**YouTube** chooses the format from what the browser says it can decode. At first it sent AV1, which our driver does not know, and the processor decoded the film. After the page had been told that there is no AV1, YouTube sent VP9, 854 × 480 with 30 pictures a second. The engine decoded 2,632 pictures in 87 seconds, 19 were left out, and nothing broke. The service used 31 ms of processor time in each second.
 
 ## 13. What holds elsewhere
 
@@ -381,12 +385,12 @@ Through the service a VP9 picture of 640 × 360 takes 1.4 ms from the question t
 
 ## 14. What is open
 
-- The ten VP9 films that have not run on the laptop, and the finer rule for looking at the engine.
+- What still delays the look at the engine by some tenths of a millisecond, and which part of writing a list takes the time.
 - The power of the engine against a decoder on the processor.
 - Why a large picture takes 17 per cent longer than calculated from small ones.
 - The reset of an engine that stands still in the middle of a decoded picture.
 - H.264 as an encoder without the HuC, at a fixed quality.
-- AV1. By the sources a third unit decodes it without signed firmware. Nothing has been written for it.
+- AV1. By the sources a third unit decodes it without signed firmware. YouTube prefers it. A design exists, and no list has gone to that unit. Intel's manual asks the driver to read first whether the unit is switched off in the chip, and does not say where.
 
 ## 15. Where to look
 
@@ -402,7 +406,7 @@ In the repository, under `book/kern/devloop`:
 | `kernel/graphics.c`, `kernel/loop.c` | handing over, the end of a list, and the loop that rests |
 | `kernel/gfxfakeavc.c` | the imitation |
 
-The tickets F12-GRAPHICS and F12-VIDEO contain the guides, whose rules were fixed before the runs. The records are in `notes/hw-runs/`, for this report mainly `2026-12-25-cycle49-gen24-video-film.txt`, `…gen29-h264.txt`, `…gen31-h264.txt`, `…gen33-h264-1080p.txt`, and `2026-12-25-cycle50-gen16-video-copied.txt`, `…way-back-video-wifi.txt`, `…vp9-first-time.txt` and `…vp9-in-the-browser.txt`. Section 17.7 of the book teaches the same subject with things to try out.
+The tickets F12-GRAPHICS and F12-VIDEO contain the guides, whose rules were fixed before the runs. The records are in `notes/hw-runs/`, for this report mainly `2026-12-25-cycle49-gen24-video-film.txt`, `…gen29-h264.txt`, `…gen31-h264.txt`, `…gen33-h264-1080p.txt`, and `2026-12-25-cycle50-gen16-video-copied.txt`, `…way-back-video-wifi.txt`, `…vp9-first-time.txt`, `…vp9-in-the-browser.txt`, `…youtube-vp9-by-the-video-engine.txt`, `…finer-look-and-ten-more-vp9-films.txt` and `…busy-film-waiting.txt`. Section 17.7 of the book teaches the same subject with things to try out.
 
 Outside:
 
