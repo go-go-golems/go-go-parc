@@ -36,7 +36,7 @@ One difficulty returns in almost every section. Three times our code was wrong a
 > - While a file comes or goes, everything else waits 0.12 to 0.16 s. In one direction the queue stands in the access point, in the other it is ours.
 > - If the new kernel has no network after three minutes, it goes back to the last good one by itself, once.
 
-**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Also on the laptop, switched on by a call: 802.11ac at 20 MHz. It has also stayed connected for an hour, almost without traffic, and has carried four minutes of full load with the same memory at the end (6.4). Every start asks for it since then, which is not yet seen on the laptop. Not seen yet: a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
+**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Also on the laptop, switched on by a call: 802.11ac at 20 MHz. It has also stayed connected for an hour, almost without traffic, and has carried four minutes of full load with the same memory at the end (6.4). Every start asks for it since then, and it came by itself after a start, after flight mode and with a kernel received by radio. Not seen yet: a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
 
 ## 1. The card is a computer that has no program
 
@@ -424,7 +424,7 @@ Counting also showed waste. For each place of the ring the driver kept four smal
 
 That run has taken place and has passed. In four minutes 2.3 million frames went through, at 115 Mbit/s to the laptop and 95 from it. The driver needed 2.831 MB after the first turn and 2.835 MB after the last of 28; between the first and the last third it grew by 0.006 MB. 560 of 982,000 frames of ours were lost, none for us was missing, and the six files sent afterwards were right. The higher speed from the laptop has a second reason: the card may now have 64 of our frames at one time instead of 32, which gave 20 % more in a run that compared both.
 
-So 802.11ac is the usual kind since then: every start asks for it. With the imitated access point a start ends in it by itself. On the laptop that is still to be seen: after a start, after flight mode, and with a kernel received by radio. One failure is enough to bring back the old kind, and it stays until somebody asks again: 802.11ac cannot join where the old kind can, the router does not answer for ten seconds, the connection ends within a minute, or for the third time in half an hour, or the card stops. Wi-Fi may be the only way to this laptop, so a second try with the way that has just failed is worth less than a slow connection. These ways back have run against the imitation only.
+So 802.11ac is the usual kind since then: every start asks for it. On the laptop it came by itself each time that was tried: after a start, one second after flight mode, and two seconds after the first answer of a kernel that had come by radio, 6.3 MB in 0.9 s. That is one run with one event of each kind; that every start does it is a conclusion from the code. One failure is enough to bring back the old kind, and it stays until somebody asks again: 802.11ac cannot join where the old kind can, the router does not answer for ten seconds, the connection ends within a minute, or for the third time in half an hour, or the card stops. Wi-Fi may be the only way to this laptop, so a second try with the way that has just failed is worth less than a slow connection. These ways back have run against the imitation only.
 
 ## 7. What the imitation can and cannot do
 
@@ -439,6 +439,8 @@ It has let three mistakes pass, and in the same way each time:
 | eight bytes too far (3.2) | filled a field as we understood it | the bytes of a refused frame |
 
 Section 6 adds two of another kind. The imitation read element 191 as we had written it, and it sent groups from a ring of 128 places. In both the driver was correct by its own understanding, and only slow. The imitation has no opinion about speed.
+
+The scripts that judge the real laptop have the same weakness. The first run of the test for "by itself" reported that nobody answered. The laptop had answered some forty times, with `SyntaxError: unexpected end of string`. The question was JavaScript inside a Python text, Python had replaced `\n` by a real line break, and the script counted every answer that it could not read as silence. It had been tried before with an invented laptop, which gave prepared answers and never read the question. A test of a distant machine has three results: right, wrong, and "could not ask". The script now stops with the machine's own words in the third case, and each question is put once to a real kernel in the simulator before it goes to the laptop.
 
 The conclusion is not to test less against it. It is to know what such a test shows: that the code does what its author means. Whether the author is right needs a source that the author has not written. In practice three habits came out of this:
 
@@ -461,7 +463,7 @@ The conclusion is not to test less against it. It is to know what such a test sh
 ## 9. Next steps
 
 - A shorter queue for what the laptop sends with the old kind: at most 10 ms in the card, and a ping under 30 ms beside a file, for at most 5 % of the speed.
-- 802.11ac by itself on the laptop after a start, after flight mode and with a new kernel. A change of the group key, with either kind, and joining again after a sleep.
+- A day without the cable: the address has to be renewed after 24 hours, and a change of the group key has not been seen yet with either kind. Then joining again after a sleep.
 - 80 MHz, after that.
 - The kernel asks for more time before the lease of its address ends. It runs on the laptop, and the kernel knows its lease of two days there; the question itself, after one day, has been seen in the simulator only.
 - Low power while joined and idle. A first test lost a few of a hundred pings, and the watts have not been measured.
