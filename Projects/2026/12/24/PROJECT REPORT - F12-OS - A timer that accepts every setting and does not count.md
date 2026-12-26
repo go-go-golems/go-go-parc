@@ -31,8 +31,9 @@ This report follows the search for the reason. It contains a suspect that was pl
 > - The test program had reported the failed run as a success, because it never checked how the laptop came back.
 > - When the count does reach zero, the laptop's firmware takes the processor from the kernel and keeps it. The reset follows 2.4 seconds later. So a kernel has one countdown and not two, and our settings had been twice as long as the truth (sections 13 and 14).
 > - Two numbers that fitted well were wrong: a step of the timer is 0.586 s and not 0.6, and one measured time was the difference of two clocks (sections 15 and 16).
+> - The watchdog does not end every stop. Twice the laptop stopped inside the firmware's part of the way into sleep, with the timer armed, and stayed there until somebody held the power button (section 18).
 
-**Status.** Updated on 25 December 2026. The timer counts on the laptop, it resets a kernel that has stopped, and it is measured what happens in between. Sections 1 to 11 were written before any answer was known, and only a few remarks were added to them. Section 12 is from the evening of the first day and tells why the timer had stood still. Sections 13 to 19 are from the second day and tell what happens at zero. All observations come from one laptop on two days.
+**Status.** Updated on 26 December 2026. The timer counts on the laptop, it resets a kernel that has stopped, and it is measured what happens in between. Sections 1 to 11 were written before any answer was known, and only a few remarks were added to them. Section 12 is from the evening of the first day and tells why the timer had stood still. Sections 13 to 17 are from the second day and tell what happens at zero. Section 18 is from the third day and discusses two stops of the second. All observations come from one laptop on two days.
 
 ## 1. Why a kernel needs something outside itself
 
@@ -441,20 +442,72 @@ Three rules follow for reading such registers:
 
 The firmware leaves more behind. After each reset by the watchdog there is a record in the ACPI table for boot errors, about 3,300 bytes long. Its identifier is the one that coreboot gives to Intel's CrashLog, the state that the processor and the chipset save from their units in a crash. Linux finds the record and skips it, because it is longer than what Linux prints. Its contents have not been read.
 
-## 18. What is still open
+## 18. Two stops that it did not end
+
+Until here the report could be read as "the watchdog now works". What had been tried was one kind of stop: the kernel hangs while the machine is awake. In the afternoon of the second day the laptop stopped twice in another place.
+
+### 18.1 The last step into sleep belongs to the firmware
+
+To send a PC into S3, the sleep in which only the memory keeps its power, a kernel writes the number of the state and a bit called `SLP_EN` into a register of the chipset. On this laptop a second register has the bit `SMI_ON_SLP_EN` set. The write then does not start the sleep. It raises a system management interrupt, SMI. The processor runs a program of the firmware, in a mode that the kernel can neither see nor interrupt, and that program is expected to write `SLP_EN` once more, this time with effect.
+
+```text
+kernel:    reload the timer; write the state; empty the caches; write SLP_EN
+firmware:  its own preparations; SMI_ON_SLP_EN := 0; empty the caches; write SLP_EN; wait for ever
+chipset:   takes the power away
+```
+
+Twice the kernel's last line was "now SLP_EN", and nothing followed. The picture stood still and the power light did not pulse. The cause was found the same day: the display engine went on sending to a port whose plug had been pulled out. The timer had been armed with 50 steps, and reloaded a few instructions before the write. The first of the two stops lasted eleven minutes, until the button was held.
+
+### 18.2 What it was not
+
+| Explanation | Why not | How it is known |
+|---|---|---|
+| The kernel had halted the timer | For S3 it only reloads it. (In an earlier stop, and before every power off, it does halt it.) | read in the code of that day |
+| The timer could not reset the machine | 50 steps, "never reset" clear, its clock switched on, each read back | in both logs |
+| The first zero calls the firmware, and that is locked | True, but the second zero needs no program at all | data sheet 743845, 31.1.5 |
+| A processor in system management mode holds the reset back | In the run of section 14 it was in that mode from the first zero on, and was reset 2.4 s later | the time is measured; the mode follows from the silence |
+| A processor that does not answer holds the reset back | The chipset waits four seconds for its answer and then resets everything | data sheet 763122, 22.1.11 |
+
+During the firmware's program the first zero cannot be served, since a processor in that mode takes no further SMI. The second countdown may then be a full one. Two full countdowns of 50 steps are 58.6 s. Eleven minutes are more than eleven times that.
+
+### 18.3 What is left
+
+| | Who stopped the timer | What speaks for it |
+|---|---|---|
+| 1 | an earlier program of the firmware | a few seconds before each sleep the kernel itself calls one, to receive the events of the power button. Nobody had looked at the timer after it |
+| 2 | the firmware's program for `SLP_EN` | Linux's driver leaves the timer on before S3, because it "will be stopped by the platform firmware before the state is entered" |
+| 3 | the chipset, as soon as `SLP_EN` is written | Intel's note of 2002: the timer "only counts down in an S0 state", and the platform "is assumed to go to a sleeping state when the SLP_EN bit is set" |
+| 4 | nobody: the reset came and was dropped | the chipset does that in the deeper sleeps S4 and S5. Nothing is written about S3 |
+
+The second is the most probable and is not proved. The firmware of this laptop is not public. A search through 91 files of published firmware code for system management mode, from Intel and from coreboot, found no line that halts, reloads or forbids the timer.
+
+The first line of the table corrects a sentence of ours. The project's notes said that the timer "was counting" at the second stop. What the logs show is that it had been armed when the kernel started. Between the two moments a foreign program had run. The kernel now prints the state of the timer after that program and once more just before the write, so that the next sleep, for whatever purpose, says whether explanation 1 is out. In the simulator the line is there and the timer runs.
+
+A longer test is written down with its rules and has not been run. The kernel can clear `SMI_ON_SLP_EN` and do the last step by itself. If the laptop then sleeps in the same state, the firmware's program was what waited, and what stopped the timer. If the processor goes on, two readings five seconds apart must differ by eight or nine steps, or the chipset does not count in this state.
+
+### 18.4 What it means for a kernel
+
+A table of the states in which one relies on a watchdog, each with the run in which it was tried, says more than the sentence "armed". For this laptop it reads: awake, yes; with the processor package resting lightly, yes; from one kernel to the next, the timer runs on; before a kernel has armed it, no; at the last step into sleep, no; on the way to power off, no, because the kernel halts it itself. Where it does not reach, the cause of a stop has to be removed. The kernel now gives the display's port back before every sleep.
+
+Linux has no net under this step either. For hangs there it can write the last step into the clock on the battery and read it after the next start.
+
+## 19. What is still open
 
 - Whether the firmware or the chipset makes the second round short. No observation from the kernel can separate the two.
+- What holds the timer at the last step into S3 (section 18).
 - What the CrashLog of a stopped kernel says, and whether it names the place where it stopped.
 - Whether the timer counts while the processor package is in its deepest idle states. In the two lighter ones, C2 and C3, it does: with all processors resting for three seconds, five and six steps passed.
 - Another version of this laptop's firmware may behave differently, and other laptops certainly do. The test takes half a minute and one restart.
 
-## 19. Working rules, continued
+## 20. Working rules, continued
 
 9. To learn what happens after an event that stops a kernel, let a healthy kernel run into it.
 10. A data sheet's "approximately" is a tolerance that somebody has to measure before a rule is built on it.
 11. Subtract two times only if one clock gave both.
 12. Be as careful with a number that fits as with one that does not. The 59.9 s were never questioned, because they were so close to 60.
-13. When a prediction fails on a side issue, say so before drawing the conclusion, and say which part of the evidence the conclusion rests on.
+13. A safety net is worth what has been tried. Try it in each state in which you will rely on it.
+14. A setting that was read back at the start may be gone later, if a program that is not yours has run in between. Read it again.
+15. When a prediction fails on a side issue, say so before drawing the conclusion, and say which part of the evidence the conclusion rests on.
 
 ## Sources
 
@@ -475,6 +528,8 @@ In the repository, `/home/manuel/code/wesen/2026-12-24--f12-os`:
 | `notes/hw-runs/2026-12-25-cycle38-*.txt` | The run of section 14 |
 | `ttmp/2026/12/25/F12-WATCHDOG…/design-doc/01-…guide.md` | All observations, the explanations, and the rules fixed before the run |
 | `ttmp/2026/12/25/F12-WATCHDOG…/scripts/02-run-38.py` | Every number of sections 14 to 16, computed from the logs |
+| `notes/hw-runs/2026-12-25-cycle44-gen0-stopped-at-SLP_EN.txt`, `…-cycle47-…` | The two stops of section 18 |
+| `ttmp/2026/12/25/F12-WATCHDOG…/scripts/04-who-touches-the-timer.py` | The search through published firmware code |
 
 Documents:
 
@@ -485,6 +540,7 @@ Documents:
 - Intel, [*Using the Intel ICH Family Watchdog Timer (WDT)*](https://www.uefi.org/sites/default/files/resources/Watchdog%20Descriptor%20Table.pdf), application note AP-725, 2002, pages 16 to 20.
 - Intel, [*700 Series Chipset Family On-Package Platform Controller Hub Datasheet, Volume 1*](https://cdrdv2.intel.com/v1/dl/getContent/763122), document 763122, chapter 4: the "hard-coded" second timer.
 - Linux, the four changes of mind: [1fccb73011ea](https://github.com/torvalds/linux/commit/1fccb73011ea), [fc61e83a2930](https://github.com/torvalds/linux/commit/fc61e83a2930), [cb011044e34c](https://github.com/torvalds/linux/commit/cb011044e34c), [6e7733ef0bb9](https://github.com/torvalds/linux/commit/6e7733ef0bb9).
+- Linux, [commit f321c9cbf3bb](https://github.com/torvalds/linux/commit/f321c9cbf3bb), 2015, and [`drivers/base/power/trace.c`](https://github.com/torvalds/linux/blob/v7.3/drivers/base/power/trace.c#L23-L60), for section 18; document 743845, section 4.2.4, for `SMI_ON_SLP_EN`; document 763122, table 62; AP-725, pages 16, 17 and 21.
 - coreboot, [`cper.h`](https://github.com/coreboot/coreboot/blob/f3f6db9d9a2934e2407db6ea383fdec18be029a2/src/include/cper.h#L512-L514): the identifier of a CrashLog record.
 
 With this report: the readings in [watchdog-count-simulator.txt](_assets/watchdog-count-simulator.txt) and [watchdog-count-laptop.txt](_assets/watchdog-count-laptop.txt), and [watchdog-figures.py](_assets/watchdog-figures.py), which draws the figure.
