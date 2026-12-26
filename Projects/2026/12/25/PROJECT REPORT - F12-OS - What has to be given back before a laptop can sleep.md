@@ -21,9 +21,9 @@ repo: /home/manuel/code/wesen/2026-12-24--f12-os
 
 # What has to be given back before a laptop can sleep
 
-At 13:24 a Framework Laptop 12 was told to sleep for twenty minutes. The kernel stopped its services, saved its log, parked seven of its eight processors and wrote the last number into the chipset. Nothing happened. The picture stayed on the screen, the light of the power button did not pulse, and no key had any effect. The same kernel had put the same laptop to sleep three times without a fault an hour earlier.
+At 13:24 a Framework Laptop 12 was told to sleep for twenty minutes. The kernel stopped its services, saved its log, parked seven of its eight processors and wrote the last number into the chipset. Nothing happened. The picture stayed on the screen, the light of the power button did not pulse, and no key had any effect. Forty minutes earlier the same laptop had slept three times without a fault.
 
-The reason was a cable that somebody had pulled out before. It took eighty-four minutes and seven more attempts to find it, because the last step into this kind of sleep is not the kernel's own. The firmware takes it, and a firmware that does not come back leaves no message.
+The reason was a cable that somebody had pulled out before. It took eighty-four minutes and eight more orders to sleep to find it, because the last step into this kind of sleep is not the kernel's own. The firmware takes it, and a firmware that does not come back leaves no message.
 
 F12-OS is a set of small kernels, written for this laptop and explained in a textbook. One of them, Glimmung, has a core in C and its services in JavaScript. This report describes how it learned to sleep: what it has to save, what it has to give back, what every device needs afterwards, and what the sleep costs.
 
@@ -135,7 +135,7 @@ The light of the power button pulses in S3. It pulses under Ubuntu in S0ix as we
 
 The third one carries the most weight. A processor that only rested would have gone on counting.
 
-## 4. The first night, 21 seconds long
+## 4. The first sleep: 21 seconds
 
 At 12:39 the order was given for 20 seconds. The person beside the laptop said that the light was pulsing, and a `ping` on another computer lost its answers. After 29 seconds they came back. The kernel that woke had these lines in its log:
 
@@ -181,7 +181,7 @@ That is possible because the write does not go straight to the hardware. A bit i
 
 So there are two cases that look the same from outside. Either the firmware's program is stuck in its own work, or it has given the order and the chipset does not follow it. The controller's behaviour narrows it a little: it lets the light pulse when the chipset pulls the line SLP_S3#, and the light never pulsed. The chipset had not begun.
 
-The watchdog, a timer in the chipset that should reset a machine that hangs, had been left running with 30 seconds. It did not end the stop within eleven minutes. Why not is unknown.
+The chipset has a watchdog, a timer that resets a machine that hangs. In the first attempt the kernel had switched it off before the order, as Intel advises, without asking what happens if the sleep does not begin. In the second it was running, with 30 seconds. It did not end the stop within eleven minutes. Why not is unknown.
 
 ### 5.2 A control
 
@@ -242,7 +242,7 @@ There is a second trap in such a series. One register of the chipset has the val
 
 Behind the USB-C sockets sits a small processor of its own, which Intel calls the IOM. It decides whom the wires of a socket belong to: USB, the display, or nobody. While the display holds them, the IOM has to wait for display software before it can take them away.
 
-Intel's manual for the graphics of the 11th generation describes an *early disconnect*. Display software gives a port back although the plug may still be in, and then the IOM can act on a real unplug without waiting for anyone. The manual requires this before states in which software cannot answer for a long time, and it names S3, S4, S5 and the display's own deepest rest. There is no public manual for the 13th generation, which this laptop has. Linux follows the rule for both.
+Intel's manual for the graphics of the 11th generation describes an *early disconnect*. Display software gives a port back although the plug may still be in, and then the IOM can act on a real unplug without waiting for anyone. The manual requires this before states in which software cannot answer for a long time, and it names S3, S4, S5 and the display's own deepest rest. There is no public manual for the 13th generation, which this laptop has. Linux gives these ports back before every suspend.
 
 The steps are: switch off the pipe and the port, switch off the power of the port's side channel and wait until it is off, then give up the ownership of the wires.
 
@@ -306,7 +306,7 @@ These tests were started by hand. A service called `waking` now does this with o
 
 ### 8.3 The screen
 
-Lighting the built-in screen takes about ninety writes in the right order: power for the display engine, its clock, the supply of the panel, a clock generator, the electrical settings of the link, a training of that link, the timing, the picture, and last the lamp.
+Lighting the built-in screen takes a long list of writes in the right order: power for the display engine, its clock, the supply of the panel, a clock generator, the electrical settings of the link, a training of that link, the timing, the picture, and last the lamp.
 
 Copying the registers of the lit screen before the sleep would be shorter, and wrong in one place. The firmware tells the hardware to wait 0.1 ms after switching on the panel's supply, where the panel's own data ask for 200 ms. It probably waits by other means. A copied number would be right only together with a program that we do not have.
 
