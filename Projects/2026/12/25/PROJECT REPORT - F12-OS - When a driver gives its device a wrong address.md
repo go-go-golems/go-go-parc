@@ -31,7 +31,7 @@ F12-OS is a set of small kernels, written for the Framework Laptop 12 and explai
 > - After a refused *read* the memory was safe as well, but no new driver could start the drive until the laptop was restarted. "Is the memory safe?" and "Can the device be used again?" are two questions. The unit answers the first.
 > - The simulator could not show four of the things that mattered: a cache that nobody flushed, two of the three false interrupts, a masked interrupt that arrives all the same, and a drive that does not come back.
 
-**Status.** All parts have run on the laptop, most of them in a single kernel. One problem is not solved: after a refused read the drive needs a restart of the laptop, and three kinds of resets did not help. The last change, more patience with the drive's controller, has run only in the simulator. The protection is switched on by tests and is not yet the usual state of the system.
+**Status.** All parts have run on the laptop, most of them in a single kernel. One problem is not solved: after a refused read the drive needs a restart of the laptop, and three kinds of resets did not help. The last change, more patience with the drive's controller, has run only in the simulator. The protection is switched on by tests and is not yet the usual state of the system. Sections 14 to 16, added on 26 December, describe the switch that can make it so, a fourth reset, and a cheaper way to take pages back; none of them has run on the laptop yet.
 
 ## 1. Two ways into memory
 
@@ -348,12 +348,120 @@ What remains: in no state was the drive slower than in the slower of the two mea
 - A timeout should say what it was waiting for, and what it saw last.
 - Fix the rule for judging before the measurement. If the rule turns out bad, say so and leave the numbers.
 
+## 14. Added on 26 December 2026: the protection as the usual state
+
+> [!warning]
+> Everything in sections 14 to 16 is written, built and started once in a simulator. **None of it has run on the laptop.** The rules for judging the runs on the laptop are written down already and are given here with it.
+
+### 14.1 What "usual" needs
+
+Until 25 December two tests switched on own domains and the table of interrupts, for the kernel in which they ran. Glimmung changes its kernel many times a day without a restart of the laptop. Each new kernel began with the unit off, and afterwards nobody could tell in which kernels it had been on. Three things were missing: one switch for both tables, the wish in the next kernel, and numbers that decide whether the switch may stay on.
+
+```js
+bench.guard()                              // how it is
+bench.guard(true)                          // on, now and in the next kernels
+bench.guard(false)                         // off, now and in the next kernels
+bench.guard({ on: true, next: false })     // on, in this kernel only
+```
+
+No driver had to change for it. A reading of every place where the kernel gives a device a physical address showed that all of them end in the same function, which enters the page into the device's table whether the unit is on or not. A page is lent under its own physical address, so a driver sees the same number in both states. The touchpad and the touchscreen need no domain: the processor moves each of their bytes. The graphics unit stays outside, because it has a remapping unit of its own that this kernel leaves off.
+
+### 14.2 On before the first device
+
+The order at a start decides what the protection is worth. The kernel now switches on both tables before it touches the USB controllers, which are the first devices that it drives. At this moment the tables are empty. A device that the firmware has left at work is refused from here on, until its driver has reset it and has lent it pages.
+
+An earlier plan wanted to switch on the table of interrupts only after the last source had got its interrupt. That order would have been needed in a running system, where existing entries must change from the old format to the new one. With an empty table there is nothing to change, and each source gets its entry when it is made.
+
+What is refused before the controllers have been reset is counted apart. It is a mistake of the kernel before or of the firmware, and a rule that says "nothing was refused" must not count it as ours.
+
+### 14.3 From one kernel to the next
+
+A kernel that starts its successor has to leave the unit in a state that the successor can work with. There are two ways. The unit can stay on, with an empty table that the next kernel takes over. Or it goes off at the end and on again at the start.
+
+The first way has no gap, but the table then has to lie in memory that the next kernel does not overwrite, and an older kernel that knows nothing of it would overwrite it. Glimmung uses the second way. Before the unit goes off, every device that has a driver loses its right to send requests (bit 2 of the PCI command register). The gap is measured with the time-stamp counter. In the simulator it was 384 to 417 ms.
+
+```mermaid
+flowchart TD
+  A["kernel A: guard on"] --> B["each driven device: Bus Master off"]
+  B --> C["a page 'guard' for the next kernel:<br/>on, kernels in a row, time"]
+  C --> D["unit off"]
+  D --> E["kernel B starts, finds the page"]
+  E --> F["empty tables, unit on,<br/>then the USB controllers"]
+  X["a crash, a reset by the watchdog,<br/>a start by the firmware"] --> Y["no page: guard off"]
+  style F fill:#d6f5d6
+  style Y fill:#f5e6d0
+```
+
+The wish itself is one page of memory in the list that a kernel hands to the next one. It is deliberately not a file. If the protection should ever stop the kernel, there is no orderly end, so there is no list, and the next start is without it. Nobody has to remember to remove a setting from a machine that does not start.
+
+The same page has a counter. A kernel adds one if the protection was on from its first moment to its end and nothing was refused, and writes 0 otherwise. The rule for making it the default asks for five kernels in a row. If a person kept that count, a bad kernel could be left out. The kernel itself cannot do that.
+
+### 14.4 The unit that was left on
+
+The specification warns that a kernel can find a remapping unit switched on by whoever ran before. Switching it off is then dangerous, because a device whose requests were refused until now reaches all of the memory in the same moment. The project's book had asked since 25 December that every device loses its right to send requests before such a unit is switched off. None of our kernels did it. The new code does.
+
+On this laptop the case has not occurred, and the logs say how close it is. The kernel prints the status of the unit at its start. In 37 of 37 logs of a kernel that the firmware had started, the value is `40000000h`. Bit 31, translation, is 0. Bit 30 is 1: a root table has been set, and only a reset clears this bit. So the firmware prepares the unit or uses it, and switches it off before it starts another program. The value had been in the logs for two days, and I had read only "off".
+
+Linux 7.3 does the same as we do at an orderly change of kernels: it switches off translation in every unit. After a crash it does something else. The new kernel copies the old tables and goes on with them, because nobody has stopped the devices (`drivers/iommu/intel/iommu.c`, `copy_translation_tables`). Glimmung does not need this: after a crash the watchdog or the firmware resets the machine.
+
+### 14.5 The rules, written before the runs
+
+| Rule | What runs | Met, if |
+|---|---|---|
+| G1 | one test on a kernel in use, with a person at the power button | on in one step; every device with memory reaches exactly this memory; every source of interrupts is checked; nothing refused in 3 s; the SSD reads the same block as before |
+| G2 | eight phases of 60 s with the unit off, on, on, off, on, off, off, on; power by least squares with a term for time | the difference with its margin is below 0.1 W, and no sleep state of the package changes by 2 points |
+| G3 | 16 rounds in the same kind of order | a read of 4 KiB takes less than 2 µs longer, and reading in large pieces is less than 2 % slower, margins included |
+| G4 | five kernels in a row, ten minutes each | nothing refused; all tests of the devices as good as without the unit; every kind of device was in use, and one service was started anew |
+
+The scripts can also answer "undecided". With made-up numbers and a price of 0.2 W, the script for G2 found it in 300 of 300 trials at a noise of 0.02 W; at a noise of 0.3 W it said "undecided" in 280 of 300. In the simulator, which counts no energy, it first said "met", because the difference between 0.00 W and 0.00 W is small. A script that judges has to know when it has measured nothing.
+
+## 15. Added on 26 December 2026: a wire for the drive that does not come back
+
+Section 6 ended with a drive that only a restart of the laptop brought back. A restart does one thing that the three resets of section 6 do not. Those go through a register of the drive or through the link, so some part of the drive must still listen. A restart pulls a wire of the slot low, `PERST#`, and the drive begins anew whether it listens or not.
+
+The firmware's own tables name the pad of the chipset that moves this wire: `GPP_F20`. They name a second pad for the drive's supply, `GPP_D14`. The laptop's list of pads shows that the output of the second one is switched off. So nobody can cut the supply on this board, although the firmware's method for it, `_OFF`, exists and can be called. Under Linux the state "D3cold" is here a reset with the clock off. This is read from the tables and the registers, and not tried.
+
+The kernel can now pull the wire. The order matters at both ends:
+
+```text
+may it?   this board; only the drive behind the bridge; the pad is ours,
+          its output on, its level high and not locked
+begin     the bridge gives up its link (Link Disable), then the pad goes low
+hold      100 ms, and the kernel's loop goes on meanwhile
+let go    the pad goes high, then the bridge looks for its link again
+then      up to 1 s for the link, 100 ms, and the question "who are you?"
+```
+
+If the link vanished under the bridge, that would be an error for it ("surprise down"). If the bridge looked for its link while the wire was still low, it would find nobody. The model has a planted mistake for each, and it notices both, and all 38 others.
+
+In the model a deaf drive comes back 671 ms after the refused read. The laptop will say whether the pad really reaches the slot: a healthy drive first, then a refused read, then twenty of them. Until then the switch is off in each new kernel, and the sentence of section 6 stands.
+
+## 16. Added on 26 December 2026: the page waits, not the processor
+
+Section 10 measured 1,804 ns for taking one page back, and about 1.6 µs of it are spent waiting for the unit's answer. The kernel need not stand still in this time. What must not happen is that somebody else gets the page before the answer. So a driver can now give a page up and go on, and the page belongs to nobody until the unit has forgotten it.
+
+```c
+struct iowait w = iommu_give_up(d, page, 1);   /* cleared, flushed, asked for; returns at once */
+if (!iommu_waits(w)) …                         /* the unit has answered: it may have a new owner */
+```
+
+If pages come back faster than the unit answers, they are collected, and one answer covers all of them. No clock is needed: if nothing is on its way, a command goes out at once; otherwise the next one waits for the answer. Linux makes a different choice in its default setting. There the page can have a new owner at once, and what waits is the address.
+
+Two mistakes with the numbers of the answers are possible, and simple tests do not show them:
+
+- **A later answer does not imply an earlier one.** A wait command is complete when the commands between it and the wait command before it are complete (VT-d 4.1, section 6.5.2.11). Its fence bit, FN, keeps the unit from beginning with anything behind it. As long as a kernel has only one wait command on its way, it does not need the bit.
+- **A number can be given to somebody else's command.** A collected page waits for the next number. If another part of the kernel then sends a wait command, the unit confirms a page that it has never been told to forget. So every wait command has to take along what was collected before it.
+
+The simulator's unit does each command at once, so nothing is ever on its way there. The model of section 3.1 was therefore given units that delay, reorder and answer early as far as the specification allows. It notices all 94 planted mistakes. Four of the new ones it did not notice at first: one of them was harmless, one pointed at code that existed twice, and for two the model had to be made less friendly.
+
+The unit also accepts one command for a block of 2^AM pages, and eight neighbouring entries share one cache line. The kernel now uses both, which makes the immediate way cheaper as well. The rules for the laptop, written before the run: 256 aligned pages in less than a quarter of 41,784 ns, and lending plus giving up one page in less than 487 ns, a quarter of today's 1,950 ns. If the second is not met, waiting pages are worth their trouble only for blocks.
+
 ## Sources
 
 Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-os`.
 
-- **Design and diary**: ticket F12-DRIVER in `ttmp/2026/12/24/`. The guide is in `design-doc/`; section 16 has the design as built, the results and the four resets. `reference/01-diary.md` has eleven steps.
-- **Code**, in `book/kern/devloop/`: `kernel/iommu.c`, `kernel/devices.c`, `kernel/refusals.c`, `kernel/apic.c`, `js/tests/iommu.js`; the model `host/iommutest.c`; the planted mistakes, `scripts/02-break-the-iommu.py` in the ticket.
+- **Design and diary**: ticket F12-DRIVER in `ttmp/2026/12/24/`. The guide is in `design-doc/`; section 16 has the design as built, the results and the four resets. `reference/01-diary.md` had eleven steps on 25 December; steps 14 and 15 belong to sections 14 and 15 here, and ticket F12-IOMMU-BATCH in `ttmp/2026/12/25/` to section 16.
+- **Code**, in `book/kern/devloop/`: `kernel/iommu.c`, `kernel/devices.c`, `kernel/refusals.c`, `kernel/apic.c`, `js/tests/iommu.js`; `kernel/guard.c` and `kernel/slot.c` for sections 14 and 15; the models `host/iommutest.c` and `host/resettest.c`; the planted mistakes, `scripts/02-break-the-iommu.py` in the ticket.
 - **Logs**, in `notes/hw-runs/`: `2026-12-25-run34-gen31-log.txt`, `2026-12-25-run34-gen32-why-reset.txt`, `2026-12-25-cycle35-gen0-masked-interrupt.txt`, `2026-12-25-cycle36-bench1.txt`, `2026-12-25-cycle36-kernel.txt`.
 - **The book**: chapter 21; sections 6.4 for masked interrupts, 11.6 to 11.9 for the unit, the flush and the return of a device.
 - Intel, *Virtualization Technology for Directed I/O, Architecture Specification*, revision 4.1: sections 3.14 and 3.15 for posted writes and interrupts, 5.1.4 for both formats at once, 6.5 for invalidation and drain, 11.4.7.6 for the record.
