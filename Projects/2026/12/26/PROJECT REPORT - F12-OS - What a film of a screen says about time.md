@@ -28,7 +28,7 @@ F12-OS is a set of small kernels, written for one laptop and explained in a text
 > - The film ends with the newest picture once more, because a player has to know how long it was seen. The first version repeated a picture that had been replaced ten times since. A sum of pictures found the mistake.
 > - A program may watch the screen only if one word in its first line says so, and a red disc that the kernel paints is on the screens all that time.
 
-**Status.** 26 December 2026. Single pictures and the first four films have been made on the laptop, and another computer has decoded every picture of them (section 9). Sound in the film, a tile that is followed and hidden windows work in the simulator and wait for the laptop. Films with a modern codec are a later step.
+**Status.** 26 December 2026. Single pictures and the first four films have been made on the laptop, and another computer has decoded every picture of them (section 9). Sound in the film, a tile that is followed and hidden windows have been tested on the laptop too (notes in section 10). Films with a modern codec are a later step.
 
 ## 1. When is there something to copy?
 
@@ -188,9 +188,16 @@ The other result is the size. A window that changes completely 30 times a second
 >
 > The uncompressed film of the first test has no room. It is late by up to 521 ms beside the painting alone, and by 624 ms beside painting and recording. That misses the limit that was set before. The recording gave way, with 8 pictures in 20 s, and one run cannot say whether it caused the difference. But the painting explains only half a second of the first 3.7 s, so most of that came with the recorder. The imitation of the engine did not predict it: it knows nothing of the memory and the processor, which both programs share as well.
 >
-> The other tests of that run: a window that is marked as private was in none of 44 pictures of the screen while it moved, and the same window without the mark was found in 37 of 43. A film of one tile showed its neighbour in none of 12 pictures. Sound has not been measured on the laptop yet.
+> The other tests of that run: a window that is marked as private was in none of 44 pictures of the screen while it moved, and the same window without the mark was found in 37 of 43. A film of one tile showed its neighbour in none of 12 pictures. Sound had not been measured on the laptop at that time; the next note has it.
 >
 > For the still desk there is a trial on another computer. H.264 has a word for "this block is as before" and one for "here are the points, uncompressed". A film of only these two needs no video engine and has 4.3 MB a minute instead of 50, for the same pictures. FFmpeg decodes it exactly.
+
+> [!note] Added on 26 December 2026, 05:46
+> The sound has been measured on the laptop. In the file each white picture stands 2.0 to 2.1 ms before its beep, five times, and 40 ms were allowed. So most of the 6 ms in section 7 belonged to the simulator. The 2 ms that are left are no error of the recorder: a picture can only appear when the panel begins a frame, and the painting program was told the same 2.09 to 2.16 ms.
+>
+> These numbers grow by 0.018 ms with each beep. That looks like two clocks that part, but it is the panel, whose 30 frames take 499.98 ms and not 500. In a long film the difference goes through half a frame early and half a frame late, again and again. A test of a long film therefore has to compare with the moment at which the picture was really shown.
+>
+> Sound and picture do not drift apart on this laptop. Each picture and each piece of sound has its own time from one clock, the processor's, and the clock of the sound device comes from the same crystal: over eight seconds the two differed by less than 10 parts in a thousand million. For ten minutes that is less than 5 µs. This is calculated; no film of ten minutes has been measured. A loudspeaker on USB has a crystal of its own. If it were off by 100 parts in a million, that would be 60 ms in ten minutes.
 - **Seen in a browser that stands for the panel:** a rectangle drawn by hand on a picture of the source, a film that follows a tile without memory of its own, and a window with private things that is grey in the film.
 - **Not built:** drawing the rectangle on the desk itself, the next picture while this one is encoded, and a codec that stores differences. With JPEG each letter that somebody types costs a picture of some 400 KB. That is the price for an encoder without foreign firmware that worked on the first evening.
 
