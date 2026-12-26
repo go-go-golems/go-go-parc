@@ -269,7 +269,44 @@ A synthetic test repeats the assumptions of whoever writes it. This one containe
 
 A sixth fault did not come from the new parts, and an old check found it. For programs without the special call, the list of services got the field `opens: undefined`. The usual function that writes JSON leaves such a field out, and nobody notices. One address used a function of its own to print JSON in a readable form, and it failed at that word, for every service. The check of the start menu, written in the morning, also opens the page "look inside" of a service, and that page reads this address.
 
-## 9. Ways not taken
+## 9. A new window asks for its place
+
+*Added on 26 December 2026.*
+
+A tree of tiles has many places for a new window: each of the four sides of each tile, and the tile itself, as a tab. Until the evening of 25 December the desk chose one. The new window went beside the one used last, on the longer side, and became a tab where there was no room. The rule is reasonable, and its result was often not what the person at the laptop wanted. Correcting it cost two movements: find the title, and drag it.
+
+A better rule would guess right more often. Asking removes the guess, but a question usually costs more than it saves. It does not here, because the answer is a movement that the hand is able to make at once: the pointer has just pressed an entry of the menu, and one more press at the right place says everything.
+
+The desk already had all the parts of this question in the function that drags a window: a mark over the place where the window would go, a word such as "left" or "as a tab", and the arithmetic from a position to a place in the tree. That function began with a pressed button. The work consisted mainly of separating the parts from this beginning:
+
+```text
+choose(window):
+    if window is open:             show it, done
+    if the desk is empty:          put it there, done
+    if the screen is narrow:       the old rule, done
+    goal = the place that the old rule would take
+    repeat:
+        draw the mark at goal
+        pointer moved   -> goal = the place under the pointer
+        arrow key       -> goal = the next side, or the next tile
+        press or Enter  -> look the place up again in the tree of now
+                           put the window there, done
+        Esc, or a press outside, or a key with Ctrl or Alt -> nothing, done
+```
+
+Three lines in it are less obvious than the rest.
+
+- **The old rule is still there, as the first goal.** Enter accepts it. A default that is shown before it acts can be corrected for the price of one movement. The same default, carried out at once, has to be undone first.
+- **The place is looked up again at the end.** The layout belongs to a service, and several screens can show it. While one screen asks, another may close the tile that the mark is on. The answer would then name a tile that does not exist.
+- **Each way out is written down.** While the desk asks, it takes every key and press of the page. A mode of this kind that lacks one exit is a desk that has stopped.
+
+A window that a *program* opens is placed by the rule as before. The question is meant for a person who has just asked for something, and nobody else can answer it.
+
+The same mark now also ends on the names of the saved arrangements and on a **+**, which makes an empty one. A window that is dropped on a name leaves its present arrangement and joins the other. Its page is loaded anew there, because a frame that is moved within a document begins again. The desk hands over the place inside the page, such as an open chapter. A sentence that was half typed into a field is lost.
+
+The check of this part, 22 statements in a browser without the kernel, found a fault only after somebody had looked at its picture. The name of an arrangement should turn red while a window is above it, and the class for this was set, as the check confirmed. The background stayed white, since another rule of the style sheet was stronger, and the letters turned white too. The check now reads the colour that the browser computed. *A hand has not tried this part on the laptop's own screen yet.*
+
+## 10. Ways not taken
 
 - **A number for each window with the service beside it**, as in `{ id: 7, page: "log" }`. This is what a program would choose. A person has to write and read these layouts at a prompt, and `"log 2"` is shorter.
 - **Every movement changes nothing until somebody saves.** A restart, or a second screen, would then lose the windows. The dot is a smaller disturbance.
@@ -277,7 +314,7 @@ A sixth fault did not come from the new parts, and an old check found it. For pr
 - **A wide invisible element over each edge.** It takes the taps.
 - **A mode for touching, with wider gaps.** The laptop knows when it is folded round, so this would be possible. It would change the look of everything for the sake of the edges, and a person can use a finger also when the keyboard is there.
 
-## 10. What holds elsewhere
+## 11. What holds elsewhere
 
 - Let a program carry the facts about itself that a menu needs, and let the menu accept words that it does not know. An unknown word should cost a wrong place, never the program.
 - If an identity can be written down by a person, storage, comparison and scripting follow without further formats.
@@ -286,8 +323,10 @@ A sixth fault did not come from the new parts, and an old check found it. For pr
 - A pointer that hovers and a pointer that touches need different treatment, also when it is the same pen.
 - Joining events must keep the order towards all other events and must not lose places that a page can want.
 - Ask of each number that crosses a border between two programs how large it can become.
+- Where a program has to guess what a person wants, show the guess and wait, if the answer costs one movement.
+- Test a visible state by what is visible, such as the computed colour, and not by the name of the class that should cause it.
 
-## 11. What is open
+## 12. What is open
 
 - **A hand on the glass.** Ten edges with a finger and with the pen, ten taps beside them, a moved window, a film in full screen and back without the keyboard. *The result is to be added here.*
 - A real film in full screen has been tried in no stage; the check used a button that fills the screen.
