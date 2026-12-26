@@ -31,9 +31,10 @@ On 25 December 2026 threads of programs began to run on the other seven, althoug
 > - A system call from a small core takes 5.2 µs and from a large core 3.3 µs, against 0.1 µs on the first processor.
 > - Random work that calls the kernel all the time became 2.0 times as fast with one other processor and 3.0 times with four. With more, the first processor is the limit.
 > - A thread that returned from another processor was always served first. One program could thereby keep all others from the first processor for more than a second. The advantage now ends after one millisecond.
-> - Not known yet: whether a film gains from this, and what it means for the watts.
+> - An idle laptop takes no more power with the feature on: +0.005 W, with a margin of 0.008. This holds for the lightest rest of the chip, the only one that the laptop reached during the measurement.
+> - Not known yet: whether a film gains from this, and what a film then costs.
 
-**Status.** The feature is in the kernel and off by default. Run on the laptop: the hand-over, the old translations, seven minutes of random load, and the display of each processor's load. Written but not run on the laptop: a program that asks for the feature in its own first line. Not measured: power, films, and an hour of random load. The repository is private; short excerpts are shown here.
+**Status.** The feature is in the kernel and off by default. Run on the laptop: the hand-over, the old translations, seven minutes of random load, and the display of each processor's load. Written but not run on the laptop: a program that asks for the feature in its own first line. Measured: the power of the idle laptop. Not measured: films, their power, and an hour of random load. The repository is private; short excerpts are shown here.
 
 ## 1. The problem
 
@@ -212,12 +213,12 @@ The counter must be higher, because it includes the way in and out of a thread a
 
 ## 7. What is missing
 
-- **Power.** Spreading work does not save energy by itself, because the same instructions are executed. It can save if the processors then run at a lower speed, or if small cores need less energy for the same work. An idle laptop must not take more than before. Both comparisons have a script and a rule for judging them. The first run of the idle one does not count, for the reason in the next section.
+- **Power.** Spreading work does not save energy by itself, because the same instructions are executed. It can save if the processors then run at a lower speed, or if small cores need less energy for the same work. An idle laptop must not take more than before. The idle laptop has been measured, as the next section describes. The same film on one processor and on several has not.
 - **Films.** The program with the web engine, which also decodes films, has not used another processor yet.
 - **Duration.** The rule asks for an hour of the storm. There are seven minutes.
 - **The cost while it is off.** Giving up the processor and getting it back takes about 2.6 µs. An older kernel took 2.4, but it was measured right after its start and the new one after several tests, and one and the same kernel differs by 0.17 µs between two such states. The cost is too small to be seen in these runs.
 
-## 8. A measurement that said "met"
+## 8. A measurement that said "met", twice
 
 The first comparison of the idle laptop with the feature off and on ran in the following night. Before each phase a storm of two seconds was to work on the other processors, so that the phase would show whether they find back into deep rest. The script reported +0.13 W, less than two equal phases differed, and by its rule that was "met".
 
@@ -228,6 +229,17 @@ The result was worthless, for two reasons.
 **The rule was too easy.** The watts rose from phase to phase, 5.25, 5.50, 5.68 and 5.68, whatever the switch was. A rule that compares with the difference of two equal phases becomes easier to pass the more the laptop is disturbed. The new rule fits a line through eight phases, with one term for the time and one for the switch, and asks that the term for the switch *and its margin of error* together stay below 0.1 W. It can also answer "undecided". For the four phases of that night it gives -0.03 W with a margin of 1.8 W, which is the correct description of what they showed.
 
 One result remained: the other processors were started four times with the feature on, and each time none was in use 15 seconds later. They stop by themselves.
+
+**The repetition.** With the corrected kernel and the new rule, eight phases of a minute counted. Before each phase with the feature on, 4.1 to 4.2 s of work had been done on other processors:
+
+| Feature on, against off | Difference | Margin, 95 % | Limit |
+|---|---:|---:|---:|
+| Power of the chip | +0.005 W | 0.008 W | 0.1 W |
+| Share of time in the state C2 | +0.02 points | 0.05 | 2 |
+
+So after work the seven processors return to a state that costs as much as if they had never been started, to about 0.01 W. Three more phases were discarded and repeated, because the web service had used the network once during each. With them included the difference is 0.009 W, so discarding them did not decide the result.
+
+The measurement has a limit of its own. A chip as a whole has states of rest too, C2 to C10, and it can only enter a deep one if all its processors rest deeply. During all phases the panel was lit, a screensaver painted 19 times a second, and the chip was in C2 for 91 % of the time and never deeper. In C2 there is little to lose. Should the laptop one day rest in C8 or C10, a processor that prevented this would cost far more, and this measurement would not have shown it. It has to be repeated then.
 
 ## 9. What holds elsewhere
 
