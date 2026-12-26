@@ -32,6 +32,9 @@ F12-OS is a set of small kernels, written for the Framework Laptop 12 and explai
 > - A filter that replaces a secret in every result knows only the forms that somebody has thought of. The wall is in the database, which refuses the table by the name of the program that asks.
 > - Three faults appeared only with the real kernel below the service. A test with a replaced kernel would have passed with all three.
 
+> [!warning] Correction, 25 December 2026, evening
+> The rule of section 7 was weaker than this report says. That a replaced service passes it is written there. But any line could also read the card's raw blocks on the running laptop, and the key with them. Both are closed now, and the agent has no key any more: see [[PROJECT REPORT - F12-OS - A key that is used and never given away]].
+
 **Status.** The agent runs on the laptop, and a real model has answered questions there. Most tests use an imitation of three providers' interfaces, in a simulator. Of these three, only one has been tried with a real provider. One limit, the time in which others are answered while a line loops forever, was missed twice on a busy computer and passed at other times.
 
 ## 1. A loop around a request
