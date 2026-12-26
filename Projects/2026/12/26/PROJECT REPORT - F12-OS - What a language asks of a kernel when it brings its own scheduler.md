@@ -30,8 +30,9 @@ Go is an instructive case because it brings so much along. Every Go program cont
 > - Programs for Linux are generous with addresses, because Linux counts memory when it is touched. On a kernel that promises memory this appears as a bill for 32 MiB that nobody uses.
 > - A compiler whose output is reproducible can be tested with one number. On the laptop it was equal, and a changed service answered 138 ms after its text had been handed over.
 > - A test that looks whether anything was left behind finds only what its author thought of.
+> - A pointer that is nil costs one question and not the service, since the kernel gives a fault back to the program. On the laptop that took 53 µs, and showed that the kernel had relied on a bit of the processor that the firmware sets, or does not.
 
-**Status.** 26 December 2026. A service in Go and Go's compiler have run on the laptop once each. The package with which one writes such services exists as an experiment with four examples. The service that will turn a folder of sources into a running program is designed and not written.
+**Status.** 26 December 2026. A service in Go has run on the laptop three times, the last time by rules that were fixed before, and Go's compiler once. The package with which one writes such services exists as an experiment with four examples. The service that will turn a folder of sources into a running program is designed and not written.
 
 ## 1. Four words
 
@@ -139,12 +140,16 @@ The first line of a service says how much memory it may have, and the kernel end
 |---|---|---|
 | an index out of range, a division by zero | this one call | `index out of range [3] with length 0 (main.go:202)` |
 | an endless loop | the service; it is back after 0.2 s without its state | `calculated for 1.6 s without a pause, at main.go:206` |
-| a nil pointer | the service | `page fault, a read from 0x0, at 0x53c80f` |
+| a nil pointer | this one call | `invalid memory address or nil pointer dereference (main.go:204)` |
 | too much memory | the service | `exit 2`, and the whole stack in the log |
 
 The second row needed help from the compiler. Without signals nobody can interrupt a loop that calls no function. Go's compiler has an experiment, `preemptibleloops`, that puts a look into each loop. So the service itself notices after 1.5 s which goroutine still calculates, asks for its stack, and ends with a sentence that names the line, before the kernel's limit would end it with less to say.
 
-The third row is the weak one, because a nil pointer is the most frequent mistake in Go. On Linux it is a signal, and Go makes an error of one call from it. A proposal for the kernel is written: a thread names an instruction, a stack and a place for its registers, and its next fault goes there. The question that took longest is how such a program is prevented from hiding an endless loop of faults. The answer is that a fault is no pause: the two seconds go on, and the kernel looks at them at each fault.
+The third row was the weak one at first: the kernel ended the program with `page fault, a read from 0x0`, and a nil pointer is the most frequent mistake in Go. On Linux it is a signal, and Go makes an error of one call from it. Now a thread of Glimmung can name an instruction, a stack and a place for its registers, and its next fault goes there. The question that took longest was how such a program is prevented from hiding an endless loop of faults. The answer is that a fault is no pause: the two seconds go on, and the kernel looks at them at each fault. On the laptop a program that did nothing but fault was ended after 2.0 s and 7.1 million faults, 0.28 µs each.
+
+**A bit that somebody else had set.** Ten of eleven kinds of fault came back on the laptop. After an error of the old floating-point unit, x87, the program stood still until the kernel ended it. In every simulator the same test had passed. The cause is bit 5 of the register CR0, called NE. If it is 1, such an error is an exception. If it is 0, the processor reports it over a wire to the interrupt controller, as computers of the 1980s did, and waits. The kernel had never written this bit. The firmware in the simulator sets it and the laptop's does not. On an Intel processor the simulator could not even have shown it: a virtual machine on those that were tried runs with the bit set, whatever its kernel writes, and only a kernel that reads the register back sees the difference. On an AMD processor the same kernel stands still in the simulator too.
+
+The kernel sets the bit now, and all eleven came back on the laptop. The more useful result is a list: 43 bits of three control registers, with who sets each one, what it has to be, and a test that compares them on all processors. Twelve are the kernel's own. Most of the others were simply found as the firmware had left them, and two of those decide about protection.
 
 ## 7. On the laptop, and why the simulator had it the wrong way round
 
@@ -157,9 +162,18 @@ One question there and back, the middle one of 2,000, three rounds in turns:
 | memory on the laptop, fresh | 3.3 MiB | |
 | memory after 8,001 and 6,001 questions | 7.7 MiB | 1.2 MiB |
 
-This was a first look and not a measurement by the rules that had been fixed for it; those are still to come. It shows one thing clearly: in the simulator Go was behind, and on the machine it is ahead. A simulator says whether something works. It does not say which of two things is faster.
+This was a first look. The measurement by the rules that had been fixed before came later the same day, with 2,000 questions in each of five rounds, in turns:
 
-The memory grows because the collector begins only when the heap has doubled, and not below 4 MiB. A service that makes little garbage should therefore stay near 8 MiB. That is a guess until somebody has asked 100,000 questions.
+| | Go | JavaScript | C |
+|---|---|---|---|
+| the middle one, best round | 25.5 µs | 28.2 µs | 15.4 µs |
+| the longest of all | 3,709 µs | 621 µs | 2,383 µs |
+
+One thing is clear: in the simulator Go was behind JavaScript, and on the machine it is ahead. A simulator says whether something works. It does not say which of two things is faster. The longest times say little about the language, because C has no collector and had one of 2.4 ms as well; other programs work on the same processor.
+
+The memory grows because the collector begins only when the heap has doubled, and not below 4 MiB. So a service that makes little garbage should stay near 8 MiB, and it does: 8,092 KiB after 10,000 questions, 8,276 after 30,000, 8,284 after 100,000.
+
+**Zero, and what a zero proves.** In ten minutes without a question the service with its thousand waiting goroutines used 0 µs, called the kernel 0 times and ended the processor's rest 0 times. The next question is what else would have given three zeros. For the third number there was an answer: it came from a table with 64 rows, a program without a row of its own was read as 0, and the script did not print whether there was one. So that number proves nothing by itself. The test now goes on after the rest: the same service gets a clock that rings every second, and all three counters have to notice. In the simulator they do, with 619 µs, 73 calls and 19 ends of the rest in 20 seconds. On the laptop this second half has not run yet.
 
 ## 8. A compiler, and one number that tests it
 
@@ -207,16 +221,17 @@ An earlier version of the same rule had failed for the opposite reason. It allow
 - Count what a program asks for before deciding how to bring it over. The number says where the work is, and here more than half of the calls were for a mechanism that could be left out.
 - Look into the program's own ports. Somebody has already solved the absence of signals, or a stricter way of counting memory, for another system.
 - "How often does it wake up when nobody asks" is a question of its own. The answer was not zero, and one line made it zero.
+- After a zero, ask what else would have given it, and make the same counter show something that is not zero.
+- A register that the firmware has filled is an assumption. Write down which bits were set by whom, and compare.
 - Reproducible output turns a doubtful experiment into a comparison of two numbers.
 - Take the layer that imitates another system where a finished program cannot be changed, and leave it out where the source is at hand. Here the compiler has it, for now, and the services do not.
 
 ## 11. Open questions
 
-- Does the memory of a service in Go really stop growing near 8 MiB?
 - The compiler can be built with the same nine files. It links. It cannot run yet, because the port answers no question about files; some ten calls are missing.
 - Is a build service on the laptop worth having, beside a Linux guest that can do everything `go` can and needs 5 s to start?
-- A fault that comes back to the program is written for the kernel and not tested.
+- What does the laptop's firmware leave in these registers? A new kernel is handed over to by the one before it, so it finds what that one left; only a start from the firmware can answer this. The missing bit had come down through 48 such handovers.
 
 ## Where to read
 
-All in the repository named above: the guides of the tickets F12-GO and F12-GO-BUILD in `ttmp/2026/12/26/`, with their scripts and outputs; the nine files in `book/kern/devloop/user/go/port/`; the package and its examples in `book/kern/devloop/user/go/glim/`; the two runs on the laptop in `notes/hw-runs/`, generations 133 and 140.
+All in the repository named above: the guides of the tickets F12-GO and F12-GO-BUILD in `ttmp/2026/12/26/`, with their scripts and outputs; the nine files in `book/kern/devloop/user/go/port/`; the package and its examples in `book/kern/devloop/user/go/glim/`; the runs on the laptop in `notes/hw-runs/`, generations 133, 140, 149 and 150; the table of bits in the ticket's proposal 03.
