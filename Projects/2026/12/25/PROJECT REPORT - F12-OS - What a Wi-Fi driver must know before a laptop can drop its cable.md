@@ -364,12 +364,13 @@ The conclusion is not to test less against it. It is to know what such a test sh
 - **Likely, not proved:** that lost answers to everybody caused the slow DHCP; that all 412 refused frames were repetitions like the 32 that were looked at.
 - **Shown only without the laptop:** the way back, a silent router, the faster frame code, 802.11ac.
 - **Unknown:** why the register of section 1.3 reads 0 after it was written; what really leaves the antenna, because no second receiver has listened; why the access point once sent us away 16 ms after it had accepted us.
-- **Not seen yet:** a new group key during a connection. The longest watched connection before this evening had 26 minutes; a longer one is running.
+- **Watched for 70 minutes, once a minute:** the laptop was in the network at all 71 looks. The driver's counter `lost`, frames of ours for which the card reported no acknowledgement, stood at 0 after some 2,700 more frames. This is what the driver counts. It says nothing about frames on the air that nobody received, or that had to be sent more than once. Of our access point's beacons about 96 % arrived, and never so few in a row that the driver had to ask whether it is still there.
+- **Not seen yet:** a new group key during a connection. None came in these 70 minutes. Whether this access point ever changes it is not known.
 - **True for this card only:** the reset between question and start, the field that counts 32, the layouts. **True for every WPA2 network with CCMP:** the four messages, the packet number, the difference between repeated and replayed.
 
 ## 9. Next steps
 
-- The way back on the laptop, then a longer connection with a change of the group key.
+- The way back on the laptop. A change of the group key needs a longer connection, or another access point that is known to change it.
 - The new frame code measured with the real radio, then 802.11ac at 20 MHz, later 80 MHz.
 - The kernel asks for more time before the lease of its address ends. Written and tested as a program on the development machine, not in a running kernel.
 - Low power while joined and idle. A first test lost a few of a hundred pings, and the watts have not been measured.
