@@ -288,6 +288,35 @@ The cheaper way of painting also makes the comparison harder for the engine. Wit
 
 Three more pictures can take the poster's place since this night, called questions, sand and embers; the processor paints them too, and their watts belong to another report.
 
+### 7.4 Less memory
+
+*Added in the afternoon of 26 December.*
+
+The figure's positions are painted once and kept (section 4). Somebody noticed what that takes: the service had 40 MiB more after the poster had begun. The canvas is 8.8 of them, and what stands still another 8.8. The rest were kept layers. Are they worth their memory? The comparison on the development machine can answer that, because it can leave out one group after the other:
+
+| Not kept, but painted in every picture | Time for a picture | Memory that is saved |
+|---|---:|---:|
+| nothing | 2.66 ms | |
+| arms | 2.88 ms | 1.9 MiB |
+| hands | 2.85 ms | 2.3 MiB |
+| body | 2.99 ms | 6.7 MiB |
+| legs | 3.06 ms | 8.1 MiB |
+| all of them | 3.83 ms | 19.3 MiB |
+
+*1,200 pictures at 1920 × 1200 for each row. The times are those of the development machine and not of the laptop.*
+
+They are worth it. Without them each picture takes 44 % more, and time is what the energy follows. But the first count had said 29.4 MiB and not 19.3, for the same layers. Ten were waste, for two reasons.
+
+**The smallest piece that fits.** A layer is painted on a sheet as large as its box, and then only the part with points in it is copied into memory of its own. The sheet is free again after that. A new layer took the smallest free piece that was large enough, and took it whole. So the sheet of the body, 0.4 MB, went to a hand that needs 35 KB and keeps it for ever. The next position of the body found no sheet and got a new one. The rule "smallest that fits" is good when the sizes are alike. Here large and small requests took turns, and the small ones stayed. Now there is one sheet for all layers, and a free piece is cut to the size that is asked for.
+
+**The same picture under two names.** Arms and hands swing, and pass every place twice, once on the way there and once on the way back. The program had named a position by the time within a step, which gives 64 names for 33 pictures.
+
+Over 1,200 pictures, no point of the new version differs from the old one.
+
+### 7.5 A dark screen
+
+The poster also went on while the laptop had switched its panel off, twenty pictures a second for nobody. The program could not notice: exchanging two pictures works as before when the panel is dark, and the call answers with the number of a frame. The part of the system that switches the panel off now says so to all who want to hear it, and the poster waits for the next such word. This has passed in the simulator, and has not been tried on the laptop yet.
+
 ## 8. Mistakes, and what found them
 
 | Mistake | What found it |
@@ -318,7 +347,7 @@ The last one changed the test and not the poster. A missed aim and a broken mach
 - The low speed, with all eight processors asking.
 - The second plane on the laptop: whether it works, and to how many bits the display engine rounds when it mixes. Its use for this poster is doubtful.
 - The 3D engine, by the rule of section 7.3. The energy of an awake engine at rest comes first.
-- Would ten pictures a second be enough? At the edge of the screen a ray would then move by six points at a time instead of three. No meter can answer this.
+- Would ten pictures a second be enough? At the edge of the screen a ray would then move by six points at a time instead of three. No meter can answer this. A script is ready that shows three paces with their watts, and asks only if one of them saves at least 0.15 W.
 - On the battery the poster changes to one picture a second after a minute. What it takes in that state has not been measured.
 
 ## 11. Working rules
@@ -329,6 +358,7 @@ The last one changed the test and not the poster. A missed aim and a broken mach
 - Compare watts only within one run. If they come from two, name everything that differed.
 - When a remedy has no effect, check whether it was applied at all. Here the speed showed that it was not.
 - Judge a new engine against the best version of the old way, and count the energy of keeping it awake.
+- Before you give up a cache because of its size, count what is in it. A third of this one was empty.
 
 ## Sources
 

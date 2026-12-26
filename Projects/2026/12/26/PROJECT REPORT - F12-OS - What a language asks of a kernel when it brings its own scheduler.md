@@ -173,7 +173,7 @@ One thing is clear: in the simulator Go was behind JavaScript, and on the machin
 
 The memory grows because the collector begins only when the heap has doubled, and not below 4 MiB. So a service that makes little garbage should stay near 8 MiB, and it does: 8,092 KiB after 10,000 questions, 8,276 after 30,000, 8,284 after 100,000.
 
-**Zero, and what a zero proves.** In ten minutes without a question the service with its thousand waiting goroutines used 0 µs, called the kernel 0 times and ended the processor's rest 0 times. The next question is what else would have given three zeros. For the third number there was an answer: it came from a table with 64 rows, a program without a row of its own was read as 0, and the script did not print whether there was one. So that number proves nothing by itself. The test now goes on after the rest: the same service gets a clock that rings every second, and all three counters have to notice. In the simulator they do, with 619 µs, 73 calls and 19 ends of the rest in 20 seconds. On the laptop this second half has not run yet.
+**Zero, and what a zero proves.** In ten minutes without a question the service with its thousand waiting goroutines used 0 µs, called the kernel 0 times and ended the processor's rest 0 times. The next question is what else would have given three zeros. For the third number there was an answer: it came from a table with 64 rows, a program without a row of its own was read as 0, and the script did not print whether there was one. So that number proves nothing by itself. The test now goes on after the rest: the same service gets a clock that rings every second, and all three counters have to notice. In the simulator they do, with 619 µs, 73 calls and 19 ends of the rest in 20 seconds. On the laptop they do too: 287 µs, 72 calls and 27 ends of the rest. The table had 44 rows then, and none for the service until its clock had ended a rest for the first time. So a missing row does mean zero as long as the table is not full, and the script now prints the number of rows, so that one can see it.
 
 ## 8. A compiler, and one number that tests it
 
@@ -230,7 +230,7 @@ An earlier version of the same rule had failed for the opposite reason. It allow
 
 - The compiler can be built with the same nine files. It links. It cannot run yet, because the port answers no question about files; some ten calls are missing.
 - Is a build service on the laptop worth having, beside a Linux guest that can do everything `go` can and needs 5 s to start?
-- What does the laptop's firmware leave in these registers? A new kernel is handed over to by the one before it, so it finds what that one left; only a start from the firmware can answer this. The missing bit had come down through 48 such handovers.
+- The test of the registers has passed on all eight processors of the laptop. But what does the laptop's firmware leave in them? A new kernel is handed over to by the one before it, so it finds what that one left; only a start from the firmware can answer this. The missing bit had come down through 48 such handovers.
 
 ## Where to read
 
