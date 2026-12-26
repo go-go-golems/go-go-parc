@@ -206,6 +206,25 @@ The last point is the general one. A stack that waits is harmless as long as onl
 
 What was not done: one candidate, AmiLisp, was read and not measured, because the safety check of the tool refused to build it. NPT, another Common Lisp in plain C, could be built and stopped at every start for a reason that is not known. The numbers come from a computer on which others worked at the same time; those that stand beside each other were measured in turns.
 
+## 10. Added later on 26 December: the files come back, as questions
+
+Section 6 took 46 names for files and streams out of ECL. A Common Lisp without `load` and `open` is a strange one, though, and a service may want to keep something. So the words are there again, and none of the 46 names is. Two services keep files: one those of the person, and one those of each service, which no other service can see. `load`, `open`, `probe-file`, `directory` and the others are now functions of about 250 lines that ask these two by messages. A path says which one is meant: `home:/letters/a.lisp`, `private:/names.txt`.
+
+Three questions had to be decided, and each has an answer that holds for other systems without files of their own.
+
+**When is a file written?** The stream collects what is written, and only `close` sends it. `with-open-file` closes with `:abort t` when an error leaves its body, and then nothing is sent: the old file is still there, whole. So the language's own rule gives what a program under Unix has to build itself with a second file and a new name. The price is that a file has to fit into the service's memory.
+
+**Which file is read?** An answer has at most 1 MiB. A larger file is several answers, and between two of them somebody may write the file. Then the first half would be from the old content and the second from the new one. Therefore the loader first asks about the file, gets a number that stands for exactly this content, and gives the number with each further question.
+
+**Which errors mean "there is none"?** Common Lisp has the condition `file-error`, and programs handle it by going on without the file. Only the answer "missing" becomes such a condition. "The card is away" does not: a program that takes "I could not look" for "there is none" would begin with an empty state and later write it over the good one.
+
+Two traps cost time:
+
+- **`home:` belonged to somebody.** When ECL starts, it defines a *logical host* with the name `HOME`. Such a name comes before a volume, and its paths have other rules. `home:/notes/today.lisp` came back as `HOME:/NOTES/TODAY.LISP`. The list of logical hosts is now emptied before the engine's memory is stored.
+- **A stream that never came back.** ECL 26.5.5 has a stream that writes octets into a vector. When the vector is full, the function reads its size once, makes the vector larger and compares with the old size again, for ever. The count of jumps from section 5 did not see it, because the loop is in C and not in the interpreter. In the test a limit of processor time around the whole program ended it. That is why both walls are needed: the interpreter's own, which ends one call, and the one around the program.
+
+A file of 1,048,577 bytes was read and written again in 50 to 92 ms in the simulator. On the laptop this has not been measured yet.
+
 ## Where to read
 
-In the repository, ticket F12-LISP: the guide (`design-doc/01-…`), the diary with all errors (`reference/01-diary.md`), `scripts/02-ecl-without-unix/strands.c` for sections 3 to 5, `build.sh` for section 6, `snapshot.py` for section 7, and the outputs in `scripts/results/`. The rules for all languages are in ticket F12-SCHEME, the contract.
+In the repository, ticket F12-LISP: the guide (`design-doc/01-…`), the diary with all errors (`reference/01-diary.md`), `scripts/02-ecl-without-unix/strands.c` for sections 3 to 5, `build.sh` for section 6, `snapshot.py` for section 7, and the outputs in `scripts/results/`. The rules for all languages are in ticket F12-SCHEME, the contract. Section 10 is `book/kern/devloop/user/ecl/files.lisp`, with the shared test in `host/languagetest.py`, group `files`.
