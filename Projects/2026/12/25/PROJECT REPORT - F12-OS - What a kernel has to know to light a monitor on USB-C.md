@@ -20,16 +20,18 @@ repo: /home/manuel/code/wesen/2026-12-24--f12-os
 
 # What a kernel has to know to light a monitor on USB-C
 
-F12-OS is a set of small kernels, written for one laptop and explained in a textbook. The laptop is a Framework Laptop 12 with a 13th-generation Intel processor. This report describes how its kernel learned to drive a second screen: first with a picture of its own on a link that the firmware had set up, then from nothing, and at last each time that somebody puts the plug back in.
+F12-OS is a set of small kernels, written for one laptop and explained in a textbook. The laptop is a Framework Laptop 12 with a 13th-generation Intel processor. This report describes how its kernel learned to drive a second screen: first with a picture of its own on a link that the firmware had set up, then from nothing, then each time that somebody puts the plug back in, and at last on a start on which nobody had lit the monitor before.
 
 > [!summary]
 > - A monitor that the firmware has lit needs one register for a picture of its own. A monitor that is dark needs 22 steps. Both are worth having: the first never flickers, the second survives a pulled cable.
 > - On this laptop the board agrees on DisplayPort with the monitor. The kernel has to ask whether it has happened. The answer is in an unexpected bit.
 > - From nothing to a proven picture takes 54 ms. More than half of that is waiting for two whole frames.
+> - "From nothing" has to be tested on a start on which nobody else has lit the monitor. Until then a missing step could be hidden by what the firmware left.
+> - A check after a write has to ask for the value that was just written. One of the 22 steps accepted an older value, and equal times in three runs gave it away.
 > - The laptop's own panel shares clocks, buffers and power switches with the monitor. A list of permitted *bits*, not registers, protects it. During 20 times off and on every frame of the panel had the same checksum.
 > - A test failed after ten minutes because of its own time limit, while the thing it tested was in order. A limit that has never been reached has not been tested.
 
-**Status.** 25 December 2026. One monitor of 1920 × 1080 points at 60 Hz, one port, one laptop. The monitor was lit from nothing 24 times, three of them after its plug had been pulled and put back. A person read four of four random words on it. Not shown yet: that a plug which is turned round works as well, a film on both screens, and a test picture for the colours and edges.
+**Status.** 25 December 2026, afternoon. One monitor of 1920 × 1080 points at 60 Hz, two USB-C ports, one laptop. In the morning the monitor was lit from nothing 24 times on one port, three of them after its plug had been pulled and put back. In the afternoon the kernel lit it on the other port, after a start on which the firmware had lit none, and again after the plug had been turned round. A person read four of four random words on it in the morning. Not shown yet: a word read after the turned plug, a film on both screens, a test picture for the colours and edges, and the monitor after a sleep.
 
 ## 1. One plug, four fast pairs
 
@@ -168,27 +170,88 @@ The rule for the plug had been written before the first line of code: three time
 - Four words were read correctly. The record does not say which of them after which plug.
 - Five seconds were estimated, not measured.
 
-It is tempting to change such a rule when the result looks good. The rule stays, and one more plug will complete it. The kernel now writes the orientation into its log whenever the monitor is lit. The general lesson: an instruction to a person needs a line in the log that shows it was followed. That line has to be planned together with the instruction.
+It is tempting to change such a rule when the result looks good. The rule stayed. The kernel now writes the orientation into its log whenever the monitor is lit, and in the afternoon the plug was turned: the controller's byte was 1 before and 0 after, and the monitor came back in 52 ms. Nobody read a word after it, so one clause of the rule is still open.
 
-## 10. What holds elsewhere
+The driver does nothing special for a turned plug. The four fast pairs arrive on the other side of the socket, and some part between the socket and the display engine sorts them. Linux's code for these ports has no line about it either. Which part it is has not been looked up.
+
+The general lesson: an instruction to a person needs a line in the log that shows it was followed. That line has to be planned together with the instruction.
+
+## 10. A start on which nobody had lit it
+
+At midday the monitor stayed dark. The laptop had been started without it, and it was plugged in later. Two faults were behind that, and each would have been enough:
+
+- The kernel lit a monitor by itself only after a command. That had been a precaution until the cable was tried. The cable had passed three hours before, and the precaution was forgotten.
+- The driver knew one port, the one on which the monitor had hung when it was written. Now it hung on another. The numbers of a port are a table today, with a line for each.
+
+Two faults that hide each other have one symptom. After the repair of the first, the screen would have been as dark as before.
+
+The more interesting question was a third one. All 24 lightings of the morning had happened on a machine on which the firmware had once lit the monitor. If the 22 steps needed something that only the firmware had switched on, no test so far could have found it. A comparison with Linux's order showed nothing missing, but that is reading and not measuring.
+
+So the kernel was made to write 13 registers into its log on a start without a monitor. The answers:
+
+| What | Found | Consequence |
+|---|---|---|
+| The bus between the picture buffer and the pipes | not joined for the panel alone | half of the buffer is free for a second screen |
+| Looking for plugs | on for all four ports | the driver has nothing to set |
+| Power for the port's side channel | off | step 3 has to switch it on, and does |
+| The state of the wires | "ready", with nothing plugged in | "ready" does not mean "in use" |
+
+Then the plug went in. 179 ms after the display engine had noticed it, the monitor was lit: 100 ms of waiting for the contacts and 72 ms for the steps. No write was refused, and no step was missing.
+
+## 11. Twenty milliseconds too many
+
+After a pulled plug the same list takes 52 ms. At the first light it took 72. The steps show where the difference lies:
+
+| Step | After a pulled plug | First light |
+|---|---|---|
+| what both screens share | 0.002 ms | 3.44 ms |
+| the plane | 3.61 ms | 16.78 ms |
+| two frames | 30.24 ms | 33.71 ms |
+| the other 19 | 18.5 ms | 18.6 ms |
+
+The first line is honest work. The kernel checks once that the graphics' page table leads to the monitor's two pictures. These are 4,608 entries of two words, and each read from the device takes 0.37 µs.
+
+The next two lines differ by 16.65 ms together, one frame at 60 Hz. The **plane** is the part that reads the picture from memory, and it takes a new address at the next frame. The first explanation was therefore chance: the address had just missed the end of a frame. But after the three plugs of the morning the step had taken 3.607, 3.609 and 3.610 ms. Chance does not repeat itself to a few microseconds.
+
+The step waits until the plane's register for "the address in use" names one of the monitor's two pictures:
+
+```c
+static int ours(void) {
+    u32 at = display_shown(PIPE_B);
+    return at >= PICTURES * PICTURE_STEP && at < ALL_PICTURES * PICTURE_STEP;
+}
+```
+
+That register keeps its value while the pipe is off. After a pulled plug it still names the old picture, which is also one of the two. The answer is yes before the plane has done anything, and the step ends when the painting ends. At the first light the register names nothing of ours, so the step does wait for the frame.
+
+The fault had no consequence, because the next step waits for two whole frames and then asks the monitor whether it receives them. It is a fault all the same: a check that cannot fail. The repair is to compare with the address that was just written. It is not made yet.
+
+Both sections have the same subject. What somebody left behind can answer in place of what was just done. In section 10 that somebody was the firmware, and in this one it was the kernel itself.
+
+## 12. What holds elsewhere
 
 - **For any DisplayPort link:** the monitor's registers, its description, the training loop, the counters of wrong symbols. The loop is about 60 lines of C, and it would work behind any graphics chip.
 - **For any driver at its start:** what the firmware has lit can be taken over with very little. It should be done only if every value has been understood.
 - **For any shared register:** permit bits, not registers. Compare with the present value before each write.
+- **For any check after a write:** ask for the value that was written. Find out which registers keep their value while the part behind them is off.
+- **For any driver that runs after a firmware:** test it on a start on which the firmware has done nothing for the device.
 - **For any test with a person:** the picture on the screen must look different from the fault.
 - **For this laptop:** who makes the agreement on the cable, the odd bit in the controller's answer, and the numbers of all registers. Those for the PHY differ from one processor generation to the next.
 
-## 11. What is open
+## 13. What is open
 
-- One plug that is turned round, with the orientation in the log and a word read after it.
+- A word read on the monitor after a turned plug.
+- The repair of the check in section 11.
+- Both ports in one session, with the driver that knows both. The first port was lit in the morning by the driver before it.
+- The monitor after a sleep to memory, in which the display engine loses its power. Before such a sleep the kernel gives the port back. On this laptop the sleep did not begin in three runs in which a pipe was still sending to a port without a plug, and it began when the pipe had been switched off.
 - A test picture with a frame at all four edges, eight colours and sixteen greys, judged by a person.
 - A film on both screens, with at most one late frame in 100.
 - A handover to the next kernel in the middle of the 22 steps. It passes in the model after each step, and has not been tried on the laptop.
-- Other ports, larger pictures, two monitors on one plug, the faster rates. The kernel refuses what it has not been written for.
+- The other two USB-C ports, larger pictures, two monitors on one plug, the faster rates. The kernel refuses what it has not been written for.
 
-## 12. Where to look
+## 14. Where to look
 
-In the repository: `book/kern/devloop/kernel/monsteps.c` (the steps), `kernel/monguard.c` (the list), `kernel/monitor.c` (the plug and the questions to the monitor), `kernel/monfake.c` and `host/monitortest.c` (the model and its test), `js/drivers/monitor.js`, `js/services/monitor/`; the ticket F12-MONITOR with its guide; the records `notes/hw-runs/2026-12-25-run34-gen29-*` and `…-gen30-monitor-cable.txt`; sections 14.8 and 17.6 of the book.
+In the repository: `book/kern/devloop/kernel/monsteps.c` (the steps), `kernel/monguard.c` (the list), `kernel/monports.c` (a line for each port), `kernel/monitor.c` (the plug and the questions to the monitor), `kernel/monfake.c` and `host/monitortest.c` (the model and its test), `js/drivers/monitor.js`, `js/services/monitor/`; the ticket F12-MONITOR with its guide; the records `notes/hw-runs/2026-12-25-run34-gen29-*` `…-gen30-monitor-cable.txt` and `2026-12-25-cycle49-gen0-monitor-from-nothing-TC1.txt`; sections 14.8 and 17.6 of the book.
 
 Outside:
 
@@ -196,4 +259,4 @@ Outside:
 - Linux 7.3, [`include/linux/usb/typec_dp.h`](https://github.com/torvalds/linux/blob/v7.3/include/linux/usb/typec_dp.h): the words that the two ends exchange, with the pin assignments.
 - USB Implementers Forum, *Billboard Device Class*, revision 1.2.2.
 
-Related notes: [[PROJECT REPORT - F12-OS - When a display engine reads the picture]], [[PROJECT REPORT - F12-OS - What a laptop's second computer answers and what it waits for]], [[PROJECT REPORT - F12-OS - What a USB controller must be told about a device behind a hub]].
+Related notes: [[PROJECT REPORT - F12-OS - What has to come back when a cable does]], [[PROJECT REPORT - F12-OS - When a display engine reads the picture]], [[PROJECT REPORT - F12-OS - What a laptop's second computer answers and what it waits for]], [[PROJECT REPORT - F12-OS - What a USB controller must be told about a device behind a hub]].
