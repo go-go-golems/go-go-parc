@@ -30,7 +30,7 @@ A list of the system calls of a program can be recorded in a minute. It says wha
 > - Comparing pictures point by point with Linux gave a clear answer where looking would have given an opinion.
 > - The most serious mistake was in what had worked before, and the test that finds it already existed. It had been put off.
 
-**Status.** Programs without a window and the calculator's window: proven on the laptop. There the calculator's picture was fetched and compared by a script; nobody has used it by hand yet, so keys, pointer and touch through the desk are open. The time of a whole program against a Linux guest is still to be measured. The code is in a private repository, and short excerpts are shown here.
+**Status.** Programs without a window and the calculator's window are proven on the laptop. Of the ten rules that were fixed beforehand, one was checked on the development computer (that the files are unchanged), and one is not complete: the browser has not been started with the repaired library. There the calculator's picture was fetched and compared by a script; nobody has used it by hand yet, so keys, pointer and touch through the desk are open. The code is in a private repository, and short excerpts are shown here.
 
 ## 1. The task and its border
 
@@ -157,7 +157,7 @@ Ten rules were written into the design document before anything ran. "Linux" in 
 | a fault stays in its service | passed on the laptop: a wild write, an endless loop, too much memory, too many threads |
 | at most 1 MiB of the kernel's memory missing afterwards | laptop 712 KiB, passed; simulator over 2 MiB, failed, of which a service that keeps the log held 1,988 KiB |
 | one call at most 1 µs | 97 ns on the laptop |
-| a whole program against a Linux guest | not measured yet |
+| `sqlite3` at most 1.5 times as long as in a Linux guest on the same laptop | passed: 1.044 times, middle of five pairs (1.002 to 1.094) |
 | `galculator` at most 80 MiB | 39,964 KiB on the laptop |
 | the picture the same as on Linux | passed on the laptop: no point differs, before the calculation and with 408 |
 | nothing at rest | passed on the laptop: no picture, no call and 5 µs in ten seconds |
@@ -166,6 +166,14 @@ Ten rules were written into the design document before anything ran. "Linux" in 
 ![The unchanged calculator after "12*34" and Enter, from the simulator; the one from the laptop is the same](_assets/f12-linux-calculator-408.png)
 
 The rule about the picture turned out to be the most useful one. The first comparison said that 1,138 points differ. By eye the picture was a good calculator. It showed "1", because it had been saved before the other keys were painted. Two further pictures differ on purpose: a second window lies elsewhere, because on Linux the test server chooses its place and here the desk's rules do. For those only the eye was left, and the report of the test says so.
+
+### What the quotient of 1.044 says
+
+`sqlite3` ran as a service and in a Linux guest on the same laptop, in turn, five pairs of rounds with 20 runs each. One clock measured both sides, Glimmung's, from outside of the guest. One run took 34 to 37 ms on either side.
+
+It does not follow that a service is 4 % slower. The five rounds of the service lie 8 % apart from each other, and the middle difference is about half of that. There is also a limit in the measurement itself: a round of the guest begins and ends with a word on its console, and by the guest's own clock its rounds were 11 to 26 ms longer than by ours, out of about 690. With that clock the middle quotient would be 1.01. All five quotients are above 1, which would happen by chance once in 16 times if both sides were equal. So there may be a small difference, and this measurement cannot say what it consists of. One part can be excluded: 377 calls at 97 ns are 0.1 % of a run.
+
+The comparison has a narrow subject. It is one program that calculates and sorts in memory, with about eleven calls in a millisecond. Programs that ask more often, or that wait for a disk or a network, were not compared. Nor was Linux without a monitor around it: a guest pays for a second set of page tables, while a service pays for the way of each call, for copying the program at each start, and for messages.
 
 ## 6. Mistakes
 
@@ -189,7 +197,7 @@ The five new programs use the new way and noticed nothing. The browser on the la
 ## 8. Open questions
 
 - How does the window behave in a person's hands: fingers, keys, and tiles of changing size?
-- How long does `sqlite3` take here and in a Linux guest on the same laptop? The rule allows 1.5 times the guest's time.
+- Is there a real difference in speed for `sqlite3`, and where? That would need longer rounds, more pairs, and the service's own count for every run. And how do programs compare that make many calls?
 - Programs with glibc, the C library of most distributions, need no other design; the browser is one. None has been tried unchanged.
 - A folder of the memory card for such programs, and copy and paste between windows, are not there.
 
