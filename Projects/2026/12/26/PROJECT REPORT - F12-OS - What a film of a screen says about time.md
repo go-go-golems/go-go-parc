@@ -175,6 +175,13 @@ The other result is the size. A window that changes completely 30 times a second
 - **Seen in the simulator:** films with times that are 0.1 ms off at most; the count of pictures; a second file after another size; the disc, and that it goes when its program is ended by force; sound beside the pictures; 3,000 pictures, after which neither program held more memory than after 1,000.
 - **Tested on the host:** the file format, cut at 1,000 places, and a film of an hour.
 - **Not known:** whether a film that plays is disturbed by a recording. Both use the same engine; the player goes first by design, and the test for it is written.
+
+> [!note] Added on 26 December 2026, 05:10
+> The test has run, and "the player goes first by design" was not true. A decoder that keeps no picture in reserve was late by 3.7 s after 20 s of film while a recording ran. The design let the encoder go ahead after 16 ms of waiting, and it only looked at what was waiting, not at what would come next. An engine that cannot be interrupted has to be asked another question: will this list be done before the film needs the engine again? The service now answers it from the beat of the film's questions, the time that its pictures take, and the number of pictures that the player has in reserve. If there is no time for both, the recording does without its picture and counts it. In a test with an invented engine the film is as punctual as without the recorder. The laptop has not confirmed it yet.
+>
+> The test itself had two mistakes. Its film was not compressed, 1.4 MB for each picture, so that it was late in half of the cases without any recorder. And a window was painted beside it only while the recording ran, so the cost of the painting cannot be told from that of the recording. The next run has both: a compressed film, and a time with the painting alone.
+>
+> A film of the pattern, 30 pictures a second, was not disturbed: none left out in 60 s, at 6.4 % of one processor for the recording. A still desk needed 45 MB in a minute, because a clock changes 190 points once a second and each time a whole picture is stored.
 - **Seen in a browser that stands for the panel:** a rectangle drawn by hand on a picture of the source, a film that follows a tile without memory of its own, and a window with private things that is grey in the film.
 - **Not built:** drawing the rectangle on the desk itself, the next picture while this one is encoded, and a codec that stores differences. With JPEG each letter that somebody types costs a picture of some 400 KB. That is the price for an encoder without foreign firmware that worked on the first evening.
 
