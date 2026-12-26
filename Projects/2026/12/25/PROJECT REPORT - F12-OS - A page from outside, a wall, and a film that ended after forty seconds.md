@@ -371,6 +371,10 @@ The first rule proved itself before the work was finished. The database gives by
 > *Added at 15:35: the WebSocket is measured now, and it is worse than the source had suggested.* A WebSocket that the foreign worker opened to the server of the outer page arrived there with the outer page's origin **and with that page's cookies**, also with those that are marked `SameSite=Strict`, which a request from another site must never carry. A server that recognises its visitor by a cookie would have taken the connection for one of its own page. Workers from a file, from a module, from `blob:` and within another worker all did this. Requests by `fetch` were right: they had the frame's own origin and no cookies of the outer page. In the same test Chromium 139 sent the frame's origin and no cookie.
 >
 > The earlier test asked from pages and from frames, and had no worker in it. Its result was right, and the word "all" was too wide. The repair is under way: a worker gets the identity of the frame or worker that starts it, at the moment when it starts.
+>
+> *Repaired on 26 December, 15:46.* The identity of an asker is a value now: the storage key (which site, within which outermost page), the origin, and the origin of the outermost page. It is made once, from the frame, and a worker receives a copy when it starts. The mechanism uses something that was there already. Every document and every worker in Blink has a *broker*, a connection over which it asks for services by their names, and the broker itself is a service with a name. So whoever starts a worker asks its own broker for the worker's broker, and the answer carries the identity of the one who asked. No table from workers to sites is needed, which would have to be emptied when a worker ends.
+>
+> The test compares 27 askers with Chromium 139: workers from a file, from a module, from `blob:` and `data:` addresses, workers within workers, sandboxed frames, a frame of the outer site within the foreign one, and a worker whose frame has been removed. The repaired program gives the same answers for all 27. The program from before gives other answers for 19 of them, in the same test. Both were measured on Linux; a shorter version of the test ran on Glimmung in the simulator, where the old program fails and the new one passes. On the laptop it has not run yet.
 
 #### 8.3 What is not protected
 
@@ -451,7 +455,7 @@ One measurement for it is worth telling. While an article scrolled, our counter 
 | Ordinary things that work, of 74 | 48, then 55 | Linux |
 | Forms: letters, lists, a date, sending, going back | 21 of 21 | Linux |
 | Storage: rules for keeping and forgetting | all | Linux and simulator |
-| Storage: separation of sites | holds for pages and frames; **does not hold for workers** (correction in 8.2) | Linux |
+| Storage: separation of sites | holds for pages and frames; did not hold for workers until 26 December, 15:46 (correction in 8.2); since then 27 of 27 askers as in Chromium 139 | Linux |
 | Storage: kept over the program's end, closed to other services, forgotten | 8 of 8 checks | laptop, 26 December, 12:17 |
 | The walk through the shop | 6 of 6 rules | Linux |
 | Ten pages | 5 as in Chromium, 3 different, 2 not judged | Linux |
@@ -511,7 +515,7 @@ Three properties follow.
 
 The test kills the program at 20 random moments while a page writes records in pairs. Of 501 pairs none was ever half there, and no pair was missing before one that was present. At most the last complete pair was lost for each kill. That loss is intended and has a name in the standard, *relaxed durability*: the page is told "complete" when the change is under way. The test ends a program and not a machine; what the card does at a power failure was examined for the database service separately.
 
-> **Correction, 26 December 2026, 15:10.** The databases of this section are separated by site for pages and frames, and not for workers: a worker of a frame from another site reads and changes the databases of the page around it. The passage at the end of 8.2 says what was measured. None of the tests in this part had a worker of another site in it.
+> **Correction, 26 December 2026, 15:10.** The databases of this section are separated by site for pages and frames, and not for workers: a worker of a frame from another site reads and changes the databases of the page around it. The passage at the end of 8.2 says what was measured. None of the tests in this part had a worker of another site in it. Repaired on the same day at 15:46.
 
 #### 14.3 Bytes that outlive their program
 
