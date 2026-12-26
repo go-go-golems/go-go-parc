@@ -251,6 +251,10 @@ The engine ran at 200 MHz, which is slow for it. Nothing in our kernel asks for 
 >
 > The engine took less for every film, and the difference grows with the number of points. By the rules that were fixed before this run only one of the eight counts as won, H.264 with 1080 lines and 30 pictures. Six were not judged, because the count of pictures that reached the screen was cut off while the film was playing and could be wrong by one. The count has been repaired for a second round. That round also needs a third way, which is the default today: the processor decodes and paints into the page, and the graphics can sleep.
 
+> **Third note of 26 December 2026.** The second round has compared all three ways for one film, H.264 with 1080 lines and 30 pictures a second. Watts above rest, processor package / whole laptop: 3.68 / 3.61 with the processor and a window for the film, 2.86 / 2.72 with the video engine and such a window, 2.74 / 3.29 with the processor painting into the page. So the engine takes less than the processor when both show the film in the same way. Against today's way the question is open, because the two counters contradict each other, and that happens where one side keeps the graphics awake and the other lets them sleep. A measurement on the battery has to decide which counter is right.
+>
+> The other films of this round do not count. While the second one was being measured, the film's window was hidden on the desk, and the kernel reported 2700 pictures as shown and none as seen. Both numbers were right. "Shown" says that a picture had its turn in a frame, "seen" that a part of its window was visible. The script had checked the window only at its beginning. It now checks in every step.
+
 ## 10. A film as a service
 
 A browser and a desk should both be able to play films, and neither should contain a driver. So the driver lives in a service. A program sends the bytes of one picture and gets back the next one that can be shown:
