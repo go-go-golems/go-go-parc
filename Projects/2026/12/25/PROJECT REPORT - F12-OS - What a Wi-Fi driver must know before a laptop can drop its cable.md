@@ -31,11 +31,12 @@ One difficulty returns in almost every section. Three times our code was wrong a
 > - Joining is 15 steps, each with its opposite. Before each frame a separate function reads it once more from the memory from which the card will fetch it, and refuses what is not on a short list.
 > - A test that was written from the same understanding as the code confirms the understanding, not the code. A second source found each mistake: the card's own error report, another function of Linux, the numbers in a refused frame.
 > - A frame that arrives twice is not a replayed one. The access point repeats what it got no acknowledgement for. This has to be recognised before the packet number is compared.
-> - A new kernel of 7.1 MB comes over Wi-Fi in 4.7 s and answers 5.8 to 7.7 s after the handover begins. The speed is 9 to 13 Mbit/s between two computers that share the same air. The processor is idle for 70 % of the time, so it does not limit it: a driver with half of the processor time was not faster.
+> - A new kernel of 7.1 MB comes over Wi-Fi in 4.7 s and answers 5.8 to 7.7 s after the handover begins. With the oldest kind of data frame the speed is 9 to 13 Mbit/s between two computers that share the same air. The processor is idle for 70 % of the time, so it does not limit it: a driver with half of the processor time was not faster.
+> - With 802.11ac in a channel of 20 MHz it is 78 to 97 Mbit/s to the laptop and 67 to 72 from it, with the other computer on a cable. Two omissions had made it slower than the old kind, or no faster: the driver did not say how wide it listens, and the list from which the card takes frames was too short for groups. Neither gave an error.
 > - While a file comes or goes, everything else waits 0.12 to 0.16 s. In one direction the queue stands in the access point, in the other it is ours.
 > - If the new kernel has no network after three minutes, it goes back to the last good one by itself, once.
 
-**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Written and tested only against an imitation of the card: a faster kind of transmission (802.11ac). Not seen yet: a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
+**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Also on the laptop, for a few minutes at a time and switched on by a call: 802.11ac at 20 MHz. Every start still begins with the old kind. Not seen yet: an hour with 802.11ac, a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
 
 ## 1. The card is a computer that has no program
 
@@ -326,7 +327,7 @@ The connection uses the oldest kind of data frame for its band: one frame, one a
 
 One run each. "Now" is the driver with the faster frame code described below, and with packets of 1500 bytes. The programs need half of the processor time that they needed before, and the speed is the same. The differences of up to 0.7 Mbit/s go in both directions and are within what one run can say. That is the plainest proof that the processor was not the limit. The air is: about one in ten of the frames that arrived at the highest speed carried the retry bit.
 
-What a computer behind a cable would reach has not been measured. The numbers are for two ways through one air.
+The numbers of this table are for two ways through one air. With the other computer on a cable, the same kind of frame brought 14 to 15 Mbit/s in each direction (one run, 26 December).
 
 The first two columns have a history. Their first version showed a negative share for the kernel. I explained it with a guess: programs run on other processors at the same time, so our JavaScript must be what limits the speed. I passed this on as a fact. It was wrong. Programs run on one processor in this kernel. The script had divided the times by the kernel's own time instead of the time that had passed. Divided correctly, the processor rested half of the time. A negative share is a statement about the script.
 
@@ -364,9 +365,56 @@ What each answer would mean was written down before the run. Towards the laptop 
 
 The receiver could shorten the first queue by allowing fewer bytes on the way. That has a price here. With 44,000 bytes on the way the ping fell to 31 ms, and the speed fell by 22 %. The second queue is ours to repair. The plan is to give the card 10 ms of frames, counted at the present speed, and not a fixed number.
 
-### 6.2 What is written and waits
+### 6.2 A faster kind that was slower
 
-The code for 802.11ac with block acknowledgements exists on a branch and passes its tests against the imitation of the card. After sections 1 to 3 it is clear how much that says. It is switched on only for a limited time, falls back by itself, and waits for a day on which a person sits beside the laptop.
+The code for 802.11ac with block acknowledgements first existed on a branch, tested against the imitation of the card. On the laptop it joined at once, lost nothing, and brought 8 Mbit/s where the old kind brings 15. The other computer is on a cable from here on, so a byte uses the air once.
+
+The sender of a frame chooses its speed among numbered *steps*. Towards the laptop the sender is the access point, so our driver could only look at the result: the steps 0 and 1, the two slowest, 14 Mbit/s on the air, with a strong signal and few repeated frames. Groups held 4 to 5 frames. That was a consequence: one transmission may last about 5.5 ms, and at 14.4 Mbit/s these are 9,900 bytes, six packets.
+
+What holds a sender at its slowest steps? Its choice depends on what the receiver said about itself when it joined. This access point uses a channel of 80 MHz, and our driver listens to 20 MHz of it. The request to join has an element for each kind of Wi-Fi:
+
+| Element | What it can say about the width | What we said |
+|---|---|---|
+| 45, for 802.11n | "20 MHz only", or 20 and 40 | 20 MHz only |
+| 191, for 802.11ac | one of three values, each of which includes 80 MHz | the one for 80 |
+
+Element 191 has no value for "20 MHz only". Linux does not offer 802.11ac on such a connection at all (`net/mac80211/mlme.c`, line 6587 in version 7.3). There is a second way: element 199, *operating mode notification*, one byte with the width and the number of streams. With it, and without a bit that claimed a short pause for frames of 80 MHz, the next run brought this:
+
+| Towards the laptop, one run | On the air | Frames in a group | TCP |
+|---|---|---|---|
+| the old kind | 53 Mbit/s | 1 | 15.0 Mbit/s |
+| 802.11ac, element 191 alone (the run before) | 14 | 4.4 to 4.6 | 8.2, 8.3 |
+| 802.11n, "20 MHz only" | 141, 142 | 14 to 15 | 55.1, 57.9 |
+| 802.11ac with element 199 | 170, 172 | 16 to 18 | 62.1, 65.8 |
+
+What the access point did before is a guess: it may have sent wide frames that nobody heard, and gone down until it tried narrow ones. No counter on our side shows a frame that was too wide for our receiver.
+
+### 6.3 A list that was long enough to work
+
+From the laptop nothing changed: 13 Mbit/s, every frame alone. A sender needs an agreement with the receiver before it may send in groups. With this firmware the driver does not ask for it; the firmware does, when it wants to. It never wanted to, and it did not say so.
+
+What we give to the card was compared with Linux field by field. One difference was left. The card takes our frames from a ring, a list in memory that is used again from the beginning. Ours had 128 places. Linux names two minimums for this family of cards: 128 for any ring, and 1,024 for a ring "used for aggregation" (`iwl-config.h`, lines 168 to 170; `cfg/ax210.c`, lines 57 and 59). We had read the first.
+
+Only the ring was made longer. The rule stood before the run: more frames in groups than alone, and the ring was the reason; otherwise not.
+
+| From the laptop, 802.11ac | Alone / in groups | Frames in a second | Each on its way | TCP |
+|---|---|---|---|---|
+| 128 places | all alone | 1,031 | 28.4 ms | 13.0 Mbit/s |
+| 1,024 places | about 50 / 28,000 | 5,314 to 5,726 | 4.5 to 5.0 ms | 67.0, 71.2, 72.4 |
+
+Three files of 7 MB arrived with the right checksum in each direction. Linux itself gives only 256 places when the access point does not speak 802.11ax. Whether 256 are enough here has not been tried, and why the firmware wants more than 128 is not known.
+
+The memory hardly grows. Only the list has to be long; the frames themselves need room for as many as are on their way at one time.
+
+**What the same run corrected.** The way to the laptop rose too, to 78.4, 94.2 and 97.0 Mbit/s, because TCP's confirmations now travel in groups. That had been predicted. A second prediction was wrong: the time there and back should have fallen below 60 ms, and it was still 155 to 183. Our confirmations need about 20 ms of it. The rest most likely waits in the access point, as section 6.1 found for this direction with the old kind.
+
+The wrong prediction came from a wrong inference. TCP may have 2,000,000 bytes on the way, and these divided by the time there and back gave the measured speed. So I took the window for the limit. But when a sender always fills its window, this division gives the speed in any case, whatever holds the bytes up. The equation is true and says nothing about the cause.
+
+**The processor.** In one-by-one sending each frame cost our driver 152 µs. In groups it costs 66: the interrupt, the card's answer and the waking of the program are shared. The driver then takes 38 % of one processor, which rests for 55 % of the time. The extrapolation in section 6, a full processor at 46 Mbit/s, was wrong for the same reason. It multiplied the price of a frame that comes alone.
+
+### 6.4 Which kind a connection begins with
+
+The old one, until 802.11ac has lasted an hour with a change of the group key. When it is chosen for all connections, one failure is enough to bring back the old kind, and it stays until somebody asks again: joining fails, the router does not answer for ten seconds, the connection ends within a minute, or for the third time in half an hour, or the card stops. Wi-Fi may be the only way to this laptop, so a second try with the way that has just failed is worth less than a slow connection. These ways back have run against the imitation only.
 
 ## 7. What the imitation can and cannot do
 
@@ -380,6 +428,8 @@ It has let three mistakes pass, and in the same way each time:
 | 20 bytes instead of 40 (2.3) | demanded 20 | the function of Linux that sends the command |
 | eight bytes too far (3.2) | filled a field as we understood it | the bytes of a refused frame |
 
+Section 6 adds two of another kind. The imitation read element 191 as we had written it, and it sent groups from a ring of 128 places. In both the driver was correct by its own understanding, and only slow. The imitation has no opinion about speed.
+
 The conclusion is not to test less against it. It is to know what such a test shows: that the code does what its author means. Whether the author is right needs a source that the author has not written. In practice three habits came out of this:
 
 1. **Correct the imitation before the driver.** The old driver has to fail with it, and in the same way as on the real card. Then the cause is known and not only gone.
@@ -390,7 +440,8 @@ The conclusion is not to test less against it. It is to know what such a test sh
 
 - **Measured on the laptop:** the times in sections 1, 2, 4 and 5, the counters in section 3, the speeds and the waiting in section 6, one run each.
 - **Likely, not proved:** that lost answers to everybody caused the slow DHCP; that all 412 refused frames were repetitions like the 32 that were looked at.
-- **Shown only without the laptop:** the way back after three minutes with a network that is really gone, a silent router, 802.11ac.
+- **Shown only without the laptop:** the way back after three minutes with a network that is really gone, a silent router, and the return to the old kind after a failure of 802.11ac.
+- **Measured with 802.11ac at 20 MHz, on 26 December 2026:** the tables of 6.2 and 6.3, one run for each row. **Guessed:** what the access point did when it was told the wrong width, and that the bytes now wait there. **Unknown:** what the firmware does with the length of the ring.
 - **Unknown:** why the register of section 1.3 reads 0 after it was written; what really leaves the antenna, because no second receiver has listened; why the access point once sent us away 16 ms after it had accepted us.
 - **Seen later, with another kernel:** after a transfer with 96,078 frames received, 162 were counted as repeated and none as older than the last one. So the distinction of section 3.3 holds outside the test.
 - **Watched for 70 minutes, once a minute:** the laptop was in the network at all 71 looks. The driver's counter `lost`, frames of ours for which the card reported no acknowledgement, stood at 0 after some 2,700 more frames. This is what the driver counts. It says nothing about frames on the air that nobody received, or that had to be sent more than once. Of our access point's beacons about 96 % arrived, and never so few in a row that the driver had to ask whether it is still there.
@@ -399,9 +450,10 @@ The conclusion is not to test less against it. It is to know what such a test sh
 
 ## 9. Next steps
 
-- A shorter queue for what the laptop sends: at most 10 ms in the card, and a ping under 30 ms beside a file, for at most 5 % of the speed.
-- The speed with a computer behind a cable as the other side. A change of the group key needs a longer connection, or another access point that is known to change it.
-- 802.11ac at 20 MHz, later 80 MHz, with a person beside the laptop.
+- A shorter queue for what the laptop sends with the old kind: at most 10 ms in the card, and a ping under 30 ms beside a file, for at most 5 % of the speed.
+- An hour with 802.11ac at 20 MHz, with a change of the group key in it. Then it may become the usual kind.
+- More than 32 frames with the card at one time, with a rule written before: at least 15 % more speed, or 32 was not the limit.
+- 80 MHz, after that.
 - The kernel asks for more time before the lease of its address ends. It runs on the laptop, and the kernel knows its lease of two days there; the question itself, after one day, has been seen in the simulator only.
 - Low power while joined and idle. A first test lost a few of a hundred pings, and the watts have not been measured.
 
@@ -412,4 +464,4 @@ The conclusion is not to test less against it. It is to know what such a test sh
 - [[PROJECT REPORT - F12-OS - What a received byte costs a small kernel]]: the same kernel with a cable, at 932 Mbit/s
 - [[PROJECT REPORT - F12-OS - Who answers when a host asks a Bluetooth radio]]: the other radio on the same card
 
-In the repository: ticket `F12-WIFI` with four design documents, the drivers in `book/kern/devloop/js/drivers/`, the service in `js/services/wifi/`, the logs in `notes/hw-runs/`. Sources outside: Linux 7.3, `drivers/net/wireless/intel/iwlwifi`; RFC 2131, 2202, 3394 and 6070.
+In the repository: ticket `F12-WIFI` with five design documents, the drivers in `book/kern/devloop/js/drivers/`, the service in `js/services/wifi/`, the logs in `notes/hw-runs/`. Sources outside: Linux 7.3, `drivers/net/wireless/intel/iwlwifi`; RFC 2131, 2202, 3394 and 6070.
