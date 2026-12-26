@@ -311,11 +311,26 @@ They are worth it. Without them each picture takes 44 % more, and time is what t
 
 **The same picture under two names.** Arms and hands swing, and pass every place twice, once on the way there and once on the way back. The program had named a position by the time within a step, which gives 64 names for 33 pictures.
 
-Over 1,200 pictures, no point of the new version differs from the old one.
+Over 1,200 pictures, no point of the new version differs from the old one. On the laptop, 60 pictures painted in parts had the same checksums as the whole ones.
 
 ### 7.5 A dark screen
 
 The poster also went on while the laptop had switched its panel off, twenty pictures a second for nobody. The program could not notice: exchanging two pictures works as before when the panel is dark, and the call answers with the number of a frame. The part of the system that switches the panel off now says so to all who want to hear it, and the poster waits for the next such word. This has passed in the simulator, and has not been tried on the laptop yet.
+
+### 7.6 Fewer pictures
+
+The simplest way to work less is to paint less often. Three paces were compared on the laptop, 25 s each, with the still screen before and after every one of them. The limits were fixed before the run. The still screen may differ by at most 0.2 W between two readings, and the first pace is measured a second time at the end. A slower pace is worth a question to the owner only if it saves at least 0.15 W.
+
+| Pace | Pictures a second | Processor's package | Whole laptop |
+|---|---|---|---|
+| everything 20 times, as it is | 19.9 | +0.63 W | +0.81 W |
+| the rays 10 times, the rest 20 times | 19.9 | +0.51 W | +0.72 W |
+| everything 10 times | 10.0 | +0.33 W | +0.54 W |
+| everything 20 times, again | 19.9 | +0.64 W | +0.91 W |
+
+The still screen differed by 0.03 W at most, and the first and the last row by 0.01 W in the package, so a difference of 0.1 W means something here. Slower rays save 0.12 W, too little to ask about. Half of the pictures save 0.30 W.
+
+The numbers also check the assumption of section 6 once more. Twenty pictures take 50 ms of each second and 0.64 W, which are 12.7 J for a second of work. Ten take 26.5 ms and 0.33 W, 12.5 J.
 
 ## 8. Mistakes, and what found them
 
@@ -343,11 +358,11 @@ The last one changed the test and not the poster. A missed aim and a broken mach
 
 - The energy rule has to be judged in its proper form: without, with and without the poster, on the battery. The readings before and after the change come from different states of the machine, one on the battery and one on the charger.
 - The gains of the scene, the repeated positions and the new brush are known only together.
-- How much of the remaining 0.6 W is calculation, and how much is the loss of deep rest because somebody wakes the processor nineteen times a second? Run 50 shows both as one number.
+- How much of the remaining 0.6 W is calculation, and how much is the loss of deep rest because somebody wakes the processor twenty times a second? With half as many pictures both are halved (section 7.6), so that comparison cannot tell them apart.
 - The low speed, with all eight processors asking.
 - The second plane on the laptop: whether it works, and to how many bits the display engine rounds when it mixes. Its use for this poster is doubtful.
 - The 3D engine, by the rule of section 7.3. The energy of an awake engine at rest comes first.
-- Would ten pictures a second be enough? At the edge of the screen a ray would then move by six points at a time instead of three. No meter can answer this. A script is ready that shows three paces with their watts, and asks only if one of them saves at least 0.15 W.
+- Would ten pictures a second be enough? They save 0.30 W (section 7.6). At the edge of the screen a ray would then move by six points at a time instead of three. No meter can say whether that looks good.
 - On the battery the poster changes to one picture a second after a minute. What it takes in that state has not been measured.
 
 ## 11. Working rules
@@ -373,7 +388,7 @@ In the private repository:
   - section 2: `notes/hw-runs/2026-12-25-cycle36-gen0-power-budget.txt`
   - sections 3 to 5: ticket F12-SAVER, `various/2026-12-25-savertest-1200.txt`
   - section 6: `notes/hw-runs/2026-12-25-cycle40-gen1-saver.txt`, `2026-12-25-cycle42-gen4-pace.txt`, `2026-12-26-cycle50-memory-sleeps.txt`; the shares of run 34 are from the ticket F12-TASKS
-  - section 7: `2026-12-25-cycle42-gen4-pace.txt`, `2026-12-25-cycle42-gen4-speed-timers.txt`, `2026-12-25-run42-gen4-plane-2-at-rest.txt`, `2026-12-25-cycle49-gen4-render-time.txt`, `2026-12-25-cycle49-gen16-render-tiles.txt`
+  - section 7: `2026-12-25-cycle42-gen4-pace.txt`, `2026-12-25-cycle42-gen4-speed-timers.txt`, `2026-12-25-run42-gen4-plane-2-at-rest.txt`, `2026-12-25-cycle49-gen4-render-time.txt`, `2026-12-25-cycle49-gen16-render-tiles.txt`, `2026-12-26-cycle50-saver-paces.txt`
 
 ## Related notes
 
