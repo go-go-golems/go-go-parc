@@ -260,3 +260,83 @@ Outside:
 - USB Implementers Forum, *Billboard Device Class*, revision 1.2.2.
 
 Related notes: [[PROJECT REPORT - F12-OS - What has to come back when a cable does]], [[PROJECT REPORT - F12-OS - When a display engine reads the picture]], [[PROJECT REPORT - F12-OS - What a laptop's second computer answers and what it waits for]], [[PROJECT REPORT - F12-OS - What a USB controller must be told about a device behind a hub]].
+
+## 15. 26 December 2026: a second monitor, built and not yet lit
+
+The first fourteen sections describe one monitor. This one describes what changes when there are two, together with the laptop's own panel: three screens, three pictures. The code is written and tested against a model. **It has not run on the laptop.** Every statement below says what it rests on.
+
+### 15.1 What has to exist twice
+
+A display engine of this family is built from stages. A *plane* reads a picture from memory. A *pipe* joins its planes into one stream of points. A *transcoder* gives the stream the rhythm of a screen, and a *port* sends it. Two screens with different pictures need two of each. This engine has four pairs of pipe and transcoder, A to D (Linux 7.3, `intel_display_device.c`, lines 1161 to 1175). The panel uses A, the first monitor B, the second one now C.
+
+The port belongs to the socket. With it go the PLL, the PHY, the channel over which the monitor is asked, and their power. So the driver's state falls into two halves, and the second monitor is a new pairing of a pipe with a port:
+
+| Belongs to the pipe | Belongs to the socket |
+|---|---|
+| timing, ratio of the clocks, training pattern | the lanes and their strength |
+| planes, watermarks, share of the buffer | PLL and clock of the port |
+| the two pictures in memory | the EDID and the state of the link, asked over the cable |
+
+The registers of pipe C are those of pipe B at another place, mostly 1000h further on. The driver has one list of steps that uses pipe B's addresses as *names*. One function turns a name into a place for the pipe in use. The guard, which decides on every write, judges the name. In outline:
+
+```c
+static const char *set(u32 name, u32 value) {
+    if (!guard_allows(name, value))            /* one list for both pipes */
+        return "that is not in the guard's list";
+    write(place(name, now->pipe), value);      /* the only line that knows */
+    return 0;
+}
+```
+
+So a review of the list for one pipe is a review for both, except for the values that must differ. There are two of them, and both come from what the pipes share.
+
+### 15.2 What all screens share
+
+**The buffer.** The engine keeps points in a buffer, because the memory may answer late. It has 4,096 blocks of 512 bytes, in four slices. Linux has a table for each set of running pipes (`skl_watermark.c`, line 1045). For A, B and C, the panel gets slices 1 and 2, and B and C share slices 3 and 4. Two pictures of the same width get half of that each, 1,024 blocks.
+
+How long does this last? 1,024 blocks hold 131,072 points of 4 bytes, or 68 lines of 1,920. A line of a picture with 1,920 x 1,080 points at 60 Hz takes 14.8 microseconds with its pause. So the memory can be silent for 1.0 ms. The deepest watermark in use asks for 49 blocks. The share is ample.
+
+The danger is in the numbers of the two shares. If they overlap by one block, two planes write into the same place. The firmware had given pipe B exactly the first half, which was read on the laptop: `03FF0000h`, last block 1,023, first block 0. Pipe C gets `07FF0400h`, last block 2,047, first block 1,024. Nothing that is running has to change. In the general case the order matters: the share that shrinks goes first, then a frame passes, and only then may the other one grow.
+
+One thing about this half is not known yet. It is the fourth slice, and each slice has a power switch of its own. Pipe B used only the third one, so its good picture says nothing about the fourth. The driver will read that switch before it lights pipe C, and refuse if the slice is off.
+
+**The bus to the buffer.** Each pipe may have a number of requests under way, its *credits*. The firmware gives pipe B twelve of one kind. Linux gives each pipe eight, however many are on. With two pipes on the same slices the driver does as Linux.
+
+**The clock.** The engine handles two points in each tick, and each pipe has its own logic. So the fastest pipe decides, and not the sum: 148.5 million points a second need 74.25 MHz, and the slowest clock found on this laptop is 179.2 MHz.
+
+**The memory.** Here the sum counts: 640, 594 and 594 million bytes a second. A cautious estimate leaves 7.7 thousand million for the display. That is an estimate. The measurement is made by the engine itself: a pipe that had no point to send says so in one bit, and the driver reads the bit of all three pipes ten times a second for as long as two monitors are on trial.
+
+### 15.3 Which monitor gets which pipe
+
+Two monitors can change their sockets while the kernel runs. A driver could try to recognize this as one event. It is simpler not to. The kernel sees a plug that goes and a plug that comes, on each of two ports, and needs two rules:
+
+1. A monitor keeps its pipe until its plug goes.
+2. A free pipe takes a port that wants a picture and to which no other pipe sends.
+
+A swap consists of four events, and there are four orders in which they can happen: both plugs have to be out before either finds its new socket free, so two pulls in either order are followed by two plugs in either order. The model goes through all four.
+
+Both lists of steps run side by side, one step of each in a turn of the kernel's loop. A monitor that answers slowly does not hold up the other one.
+
+### 15.4 A trial that ends by itself
+
+A second pipe is a change that could disturb a screen that works. It is off after each start, and a person switches it on for 30 seconds. If nobody confirms, it goes off again. If a pipe had no points, it goes off at once and is refused until the next start. Neither needs a screen on which a question could be read.
+
+There is also a way to test the pipe with a single monitor: pipe C takes it, and pipe B rests. This was planned because the second monitor was missing. It turned out to have another use.
+
+### 15.5 Equal devices hide a mistake
+
+In the scripts' language both monitors have the same words. `monitor.link()` asks the first one over its cable whether every lane works, and `monitor.second.link()` the second one. In a simulator with two equal monitors both gave the right sentence.
+
+Both sentences came from the first monitor. In the function that asks, one name was still fixed. As both monitors were equal and both links were good, the answer was correct, and nothing in it showed who had given it. The mistake came to light only in the mode with one monitor on pipe C, where the first pipe has none: the question ended with an error.
+
+This holds for every pair of equal devices. A test that uses both at once shows that somebody answers. To show *who* answers, it needs a case in which only the second device is present, or one in which the two must answer differently.
+
+The driver in C had been tested in the other direction, too. A script puts twelve mistakes into copies of it, one at a time: overlapping shares, a port that counts as free although the other pipe uses it, a trial without an end. The test, 2,057 checks against a model of the registers, notices each of the twelve. It could not notice the one above, because that was in another language, above the part that the test knows. A number of faults found says how good a test is for the code that it covers, and nothing about where the cover ends.
+
+### 15.6 What the laptop has to show
+
+The rules were written before the first run. One monitor on pipe C: lit within five seconds, every lane good, no pipe without points for a minute, the panel unchanged. Two monitors: three pictures for ten minutes, where the number of frames of each pipe agrees with its clock to one frame. One plug pulled while the other monitor goes on, without a lost frame there. Both plugs exchanged. A new kernel while both are lit.
+
+Whether the laptop's two other USB-C sockets can carry a picture is open as well. The firmware's table lists them as DisplayPort outputs. A script that only reads will tell, once somebody has put a monitor's plug into each.
+
+In the repository: the ticket's second guide, `design-doc/02-two-monitors-at-once-and-both-plugs-swapped.md`, with its scripts 07 to 11, and the part "A second monitor" in section 17.6 of the book.
