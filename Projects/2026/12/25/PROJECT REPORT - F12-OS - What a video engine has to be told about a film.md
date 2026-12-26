@@ -219,6 +219,21 @@ From the small films 6.6 ms had been calculated for a B picture of 1080 lines. I
 
 The engine ran at 200 MHz, which is slow for it. Nothing in our kernel asks for more, and for one film there is no reason to. Whether the engine needs less *power* than the processor for the same film is a different question. The rule for that comparison is written down: two films of 30 seconds, each played three times with each decoder in turn, and the engine becomes the default only for sizes where the whole laptop takes less.
 
+> **Note of 26 December 2026.** The power has been measured since, for one film: 1280 × 720, 60 pictures a second, VP9, from YouTube, with the charger connected. The engine lost. In the same film, one after the other, the processor package took 13.5 W with the engine and 10.5 W without it, and the whole laptop 25.2 W against 21.8 W. So the processor stays the default for this size. Larger films, H.264 and a run on the battery have not been compared.
+>
+> A second run took the way of a picture apart, without a browser. The numbers are watts of the package above rest, the mean of two rounds:
+>
+> | Step | W above rest |
+> |---|---|
+> | the engine is awake and has no work | 1.31 |
+> | it decodes 60 pictures a second | 2.12 |
+> | the decoding service lends each picture where it lies | 2.29 |
+> | the service copies each picture and sends it in a message | 3.10 |
+>
+> Two things follow. To lend a picture instead of sending it saves 0.8 W. And the largest single step in this counter is an engine that only waits, because our kernel holds it awake for as long as a program has it open. It works for 1.2 of the 16.7 ms that each picture has.
+>
+> The second conclusion is not safe yet. The counter for the whole laptop, which gets its number from outside of the processor, sees only 0.28 W for the engine that waits, while it sees all the other steps. One of the two counters is wrong there. A measurement on the battery has to decide it before the kernel learns to let the engine sleep between two pictures.
+
 ## 10. A film as a service
 
 A browser and a desk should both be able to play films, and neither should contain a driver. So the driver lives in a service. A program sends the bytes of one picture and gets back the next one that can be shown:
