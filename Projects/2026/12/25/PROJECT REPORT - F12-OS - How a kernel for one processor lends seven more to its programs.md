@@ -1,0 +1,239 @@
+---
+title: "F12-OS: How a kernel for one processor lends seven more to its programs"
+aliases:
+  - F12-SMP report
+  - Multiprocessor scheduling without locks in the kernel
+  - Seats
+tags:
+  - project
+  - operating-systems
+  - multiprocessor
+  - scheduling
+  - tlb
+  - concurrency
+  - testing
+status: active
+type: project
+created: 2026-12-25
+repo: /home/manuel/code/wesen/2026-12-24--f12-os
+---
+
+# How a kernel for one processor lends seven more to its programs
+
+Glimmung is a small kernel for one laptop, the Framework Laptop 12. Its processor, an Intel i3-1315U, has two large cores with two hardware threads each and four small cores, together eight logical processors. The kernel was written for one of them. Its variables have no locks, and every program took its turn on the same processor, while the other seven rested.
+
+On 25 December 2026 threads of programs began to run on the other seven, although the kernel itself still runs on the first one only. This report explains that design: the protocol between the processors, which consists of one word in memory with three values; the treatment of old address translations; and the choice of the next thread. It then reports the first measurements on the laptop, among them one that was wrong by a factor of four because the test disturbed what it measured.
+
+> [!summary]
+> - The kernel stays on the first processor. Another processor runs only a program's own code. For each system call and page fault the thread returns to the first processor.
+> - One word per processor says which side may write next. No lock is needed, because there is one writer at any time.
+> - Before a page of memory is given to somebody else, every processor that runs a thread of its former owner must empty its store of translations. With this step left out on purpose, the old page was still visible in 2,000 of 2,000 rounds; with it, in none.
+> - A system call from a small core takes 5.2 µs and from a large core 3.3 µs, against 0.1 µs on the first processor.
+> - Random work that calls the kernel all the time became 2.0 times as fast with one other processor and 3.0 times with four. With more, the first processor is the limit.
+> - A thread that returned from another processor was always served first. One program could thereby keep all others from the first processor for more than a second. The advantage now ends after one millisecond.
+> - Not known yet: whether a film gains from this, and what it means for the watts.
+
+**Status.** The feature is in the kernel and off by default. Run on the laptop: the hand-over, the old translations, seven minutes of random load, and the display of each processor's load. Written but not run on the laptop: a program that asks for the feature in its own first line. Not measured: power, films, and an hour of random load. The repository is private; short excerpts are shown here.
+
+## 1. The problem
+
+### 1.1 Two kinds of work
+
+A *thread* is a sequence of instructions with registers and a stack of its own. The threads of one program share its memory. While a thread calculates, it needs only its registers and that memory. When it wants to sleep, to wait for another thread, or to get memory, it executes a *system call*, and the processor changes from the program's code to the kernel's. The same change happens without a request when a thread uses an address for which there is no memory yet. This is a *page fault*, and the kernel then supplies a page of 4,096 bytes.
+
+Two threads can calculate at the same moment on two processors without help. The kernel cannot simply run twice. It has a list of free pages, a list of programs, and several hundred other variables that keep their value between calls: a script counted 561 of them. If two processors take a page from the list of free pages at the same moment, both can get the same page, and two programs will write into each other's memory.
+
+### 1.2 Three designs
+
+| Design | A system call costs | What has to be proved |
+|---|---|---|
+| Only programs run on the other processors | a trip to the first processor and back | that the hand-over is right, and the handling of translations |
+| One lock around the kernel | about 0.1 µs more if the lock is free, else the wait for it | that every place in the kernel is right when another processor could have been there before |
+| A lock for each structure | little, also under load | the same, and the order of all locks |
+
+We chose the first design, for two reasons. While a film played, the kernel's own work was 4.5 to 4.7 % of the processor, so the work worth spreading is in the programs. And its correctness depends on one header, one file of C and the paths into the kernel, not on every list in it. Turned off, it leaves a few comparisons in the old paths. The second design remains possible later. It would need the same handling of translations, the same accounts and the same tests.
+
+Kernels that use the second design exist and work well. The authors of seL4, a microkernel, measured one lock against many and found that for short system calls and processors close to each other a single lock is a reasonable choice (Elphinstone and others, arXiv 1609.08372, 2016). Our kernel does not meet that condition. Its main loop also serves the network and the screen, and would hold the lock while doing so.
+
+## 2. One word with three values
+
+### 2.1 Who may write
+
+Each of the seven other processors has a structure called a *seat*. Its central field is one 32-bit word:
+
+```mermaid
+stateDiagram-v2
+  [*] --> EMPTY
+  EMPTY --> GIVEN: the first processor has put a thread there
+  GIVEN --> BACK: the other processor has saved the thread
+  BACK --> EMPTY: the first processor has taken it
+```
+
+In `EMPTY` and `BACK` all data of the thread belong to the first processor: its entry in the kernel's list, its kernel stack, its saved registers. In `GIVEN` they belong to the other one. There is no state in which both may write.
+
+This gives mutual exclusion without a lock, if each processor also *sees* the writes of the other in the right order. The first processor writes the thread's data and then the word. If the word became visible before the data, the other processor would start a thread with old registers. So the word is written with *release* order, which means that everything written before it is visible to whoever sees it, and read with *acquire* order, which is the other half of the same promise:
+
+```c
+static inline void seat_give(struct seat *s, void *who) {
+    s->who = who;
+    __atomic_store_n(&s->recall, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&s->word, SEAT_GIVEN, __ATOMIC_RELEASE);
+}
+```
+
+### 2.2 One call from beginning to end
+
+A thread on processor 4 executes `getpid`, a system call that only returns the number of its program.
+
+```mermaid
+sequenceDiagram
+  participant T as processor 4
+  participant K as processor 0, the kernel
+  T->>T: SYSCALL, registers saved on the thread's kernel stack
+  T->>T: vector registers saved, kernel's page tables loaded
+  T->>K: word = BACK, and an interrupt
+  Note over T: watches the word and rests
+  K->>K: sees BACK, writes EMPTY, the thread is ready
+  K->>K: changes to the thread and does the call
+  K->>T: word = GIVEN
+  T->>T: loads the thread's registers and page tables
+  T->>T: returns to the program
+```
+
+A thread may leave only at one place in the kernel, the end of a system call or of an exception, when its next step is the return to its program. Anywhere else, it would continue in kernel code on the wrong processor.
+
+The other processor waits with the instructions `MONITOR` and `MWAIT`. They let it rest until somebody writes to a given line of memory. No interrupt is needed in that direction.
+
+### 2.3 Testing the order of writes
+
+The lines that read and write the word are in a header of their own, `seat.h`, which contains nothing that needs a kernel. So the same lines can be compiled into an ordinary program with real threads. On the desk computer it made 10,000,002 hand-overs without a mistake. A checker for data races, ThreadSanitizer, reported none. When the word was written too early on purpose, the test failed. That last step matters: without it, a test that never fails might be one that cannot.
+
+## 3. Translations that outlive their page
+
+### 3.1 What goes wrong
+
+Programs use virtual addresses. The processor translates each into a physical address with the help of the page tables, and keeps the translations that it has used in the *translation lookaside buffer*, the TLB. Each processor has one of its own. No hardware updates it when the page tables change.
+
+Suppose that one thread returns a page to the kernel. The kernel removes the entry from the page tables and gives the page to another program. A second thread of the first program, on another processor, still has the old translation. It can go on reading and writing a page that now belongs to somebody else, and no fault is reported.
+
+### 3.2 The question and its answer
+
+Before a page can go to anybody, the kernel does the following for each processor that runs a thread of this program:
+
+```
+ask(processor):
+    if its word is not GIVEN: nothing to do
+    ask = ask + 1                       # written with release order
+    send it an interrupt
+
+there, in the interrupt:
+    n = ask
+    load the page tables again          # this empties the TLB
+    done = n
+
+wait until done >= ask, or the word is no longer GIVEN
+```
+
+A word that is not `GIVEN` is as good as an answer. The other processor writes `BACK` only after it has loaded the kernel's own page tables, and that load has emptied its TLB.
+
+One question is enough for a range of many pages, although they are marked as free before it is asked. Only the first processor hands out pages, and it is still occupied with this call. A kernel that runs on several processors at once cannot use this order without a further precaution.
+
+### 3.3 Seeing the mistake first
+
+The kernel has a switch for tests that leaves the question out for one named program. One thread returns a page and gets a new one at the same address, while another reads there continuously:
+
+| 2,000 rounds on the laptop | Old page still visible |
+|---|---:|
+| the question left out | 2,000 |
+| the question asked | 0 |
+
+The first row makes the second one meaningful. It also shows that this mistake is not a matter of rare timing: on this processor the old translation stayed in every round.
+
+## 4. The cost of a trip, and a test that changed it
+
+### 4.1 An expected number and another one
+
+The estimate before the measurement was 6 to 7 µs for a trip. A rule was fixed with it: above 15 µs, find the reason before anything else. The program calls `getpid` 200,000 times:
+
+| Place of the thread | Mean of one call in the first test |
+|---|---:|
+| the first processor | 0.10 µs |
+| a large core | 3.4 µs |
+| a small core | 20.9 µs |
+| any | 35.2 µs |
+
+The first explanation was the depth of rest. The first processor, when idle, enters a state from which it needs some 64 µs to return. Limiting it to the lightest state changed nothing in the test. But the same program, started by hand, needed 5.2 µs, with either setting.
+
+The difference was the test's way of waiting. It asked for the list of programs, saw that the program was still there, gave up the processor for no time, and asked again, 27,097 times in 6.6 s. Each question occupies the first processor, and every trip needs the first processor. With a pause of 20 ms between questions, the same work took 2,274 ms instead of 6,638.
+
+### 4.2 The program that got no turn
+
+The large core was not slowed by the same questions, which seemed to be good news. The count of questions says otherwise. In 1.6 s, the test that wanted to ask without a pause had asked 14 times, and once it had no turn for 905 ms.
+
+The reason was a rule of the scheduler. A thread that comes back from another processor has already waited, so it was served before all others. From a large core, a thread with short calls returned before the kernel made its next choice. It was therefore first every time, and any other program on the first processor waited until this one ended.
+
+The rule now has a limit. If somebody else is ready, a returning thread goes first for one millisecond at most. Then it is the other's turn:
+
+| Core, pause between questions | Longest gap before | after |
+|---|---:|---:|
+| small, none | 22 ms | 7 ms |
+| small, 20 ms | 969 ms | 23 ms |
+| large, none | 905 ms | 6 ms |
+| large, 20 ms | 1,741 ms | 25 ms |
+
+In the rows with a pause, 20 ms of each gap are the pause. Throughput did not suffer. The mistake appeared in the case that looked fastest, and no measurement of speed alone would have shown it.
+
+## 5. How much more work is done
+
+A program called *storm* starts six threads that calculate, take locks, take and return memory, sleep, and start other threads, at random and with a known seed. Each result is checked. One minute for each row, on the laptop:
+
+| Other processors | Steps | Against none |
+|---:|---:|---:|
+| 0 | 569,323 | 1.0 |
+| 1 | 1,149,876 | 2.0 |
+| 2 | 1,530,691 | 2.7 |
+| 4 | 1,718,378 | 3.0 |
+| 7 | 1,595,022 | 2.8 |
+
+All results were right. The rows were measured before the test's way of waiting was corrected, so the large ones are too low: a storm with seven others and nobody asking made 2.6 million steps, with another seed. Even then there is a limit. In a later storm the first processor was busy for 99.4 % of the time, while the others worked for 29 to 41 %. They waited for system calls, as the design predicts for a program that makes them all the time.
+
+A film should be far from that limit. The threads that decode it, counted on one processor, would need 26 trips for a picture, which is 0.5 % of the first processor. That film has little movement, however, so its decoder also had little to do.
+
+## 6. Is the display of the load true?
+
+With several processors, "how busy is the computer" has several answers. The kernel keeps an account of the time for which each processor was lent to a thread. Independently of it, each processor counts the cycles for which it was awake. The two were compared under load for the two busiest small cores:
+
+| Processor | Awake, by its own counter | Lent, by the kernel's account |
+|---|---:|---:|
+| 4 | 86.7 % | 81.3 % |
+| 5 | 85.3 % | 79.8 % |
+
+The counter must be higher, because it includes the way in and out of a thread and the moments before a rest begins. The limit fixed before was a difference of ten points. The comparison is useful because the two numbers have different origins; a simulator could not provide it, since ours hides these counters.
+
+## 7. What is missing
+
+- **Power.** Spreading work does not save energy by itself, because the same instructions are executed. It can save if the processors then run at a lower speed, or if small cores need less energy for the same work. An idle laptop must not take more than before. Both comparisons have a script and a rule for judging them, and neither has been made.
+- **Films.** The program with the web engine, which also decodes films, has not used another processor yet.
+- **Rest.** The other processors should be stopped ten seconds after the last thread has returned. All readings so far were taken after the feature had been switched off, which stops them at once, so this is not shown.
+- **Duration.** The rule asks for an hour of the storm. There are seven minutes.
+- **The cost while it is off.** Giving up the processor and getting it back takes 0.23 µs longer than before, about a tenth. The limit was 0.2 µs. The reason is not known.
+
+## 8. What holds elsewhere
+
+1. A kernel that was written for one processor can let programs use the others without becoming parallel itself. This pays if the kernel's part of the work is small, and it ends where system calls are frequent.
+2. A word that names the side whose move it is replaces a lock wherever ownership passes back and forth between two sides.
+3. The test for a missing invalidation should be able to leave the invalidation out. Otherwise its zero proves nothing.
+4. A test that waits by asking uses the resource that it measures. With a pause between the questions, and the corrected scheduler, the cost of a trip in the same test fell from 20.9 to 5.9 µs.
+5. Whoever is given precedence needs a limit to it, and the program to watch is the one that is *not* being measured.
+
+## Where things are
+
+In the repository `2026-12-24--f12-os`, below `book/kern/devloop`:
+
+- `kernel/seat.h`: the word and the order of its reads and writes; `host/seattest.c`: the same lines with real threads
+- `kernel/spread.c`: which thread leaves and where to, the questions about translations, starting and stopping the others
+- `kernel/proc.c`, `procs_turn`: the choice of the next thread
+- `user/threads.c`, `js/tests/spread.js`: the storm and the other tests
+- `ttmp/2026/12/25/F12-SMP…`: the design guide, the diary, the scripts
+- `notes/hw-runs/2026-12-25-cycle50-programs-on-several-processors.txt`: the record of the laptop
+- sections 8.2, 8.6 and 8.7 of the book
