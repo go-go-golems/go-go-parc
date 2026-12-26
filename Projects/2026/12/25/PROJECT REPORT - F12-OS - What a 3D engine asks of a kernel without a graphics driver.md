@@ -279,7 +279,7 @@ If the desk's list came before A, the first picture was wrong, and it was right 
 
 This was a conclusion from the code. Two experiments followed. In the simulator, where no desk had been running, a loop with the same habit brought the same failures: 12 of 16 disturbed rounds differed, and none of the 24 others. On the laptop the kernel counts now who calls, and a round counts only if nobody else has. Three runs had 40 equal rounds of 40. Beside them 26, 26 and 31 rounds did not count, and 14, 14 and 13 of those differed. This measures that rounds fail only when somebody else has called. That the caller is the desk is what its code says, because the kernel counts calls and not callers.
 
-One thing remains. By calculation two lists a second should disturb 13 to 23 rounds, fewer than there were. Either something calls more often than described, or the calculation makes the rounds too short. This has not been measured yet.
+One thing did not fit. By calculation two lists a second should disturb 13 to 23 rounds, fewer than there were. So the test was made to print how often somebody else had called. The answer of the next run was 30 lists in 10.1 s, three a second, and the pointer had not been set once. Which part of the desk sends the third list has not been looked for.
 
 A comparison of two things should begin by comparing each with itself. A test that had shown the reference twice would have pointed away from the engine at its first failure. Linux's documentation is careful in a similar way about these checksums: all a program can do is ["to compare the reported CRCs of frames that should have the same contents"](https://docs.kernel.org/gpu/drm-uapi.html).
 
@@ -318,7 +318,7 @@ For one triangle with a texture, Mesa made 116 requests of 19 kinds to Linux's k
 - The power: does the engine save anything against a core that draws the same?
 - What 50 of the 80 µs are, and why the third plane of a large film costs so much.
 - The kernel waits while the copy engine works. Going on meanwhile would free 0.8 ms of the processor for each picture of a film.
-- Who else tells the kernel where windows are, beside the two calls a second that we know of.
+- Which part of the desk sends the third list of windows in each second. Two are explained by its code.
 - The clock. The engine runs at 200 MHz because nobody asks for more. How it is asked is written down, and nobody has done it.
 
 ## 17. Where to look
