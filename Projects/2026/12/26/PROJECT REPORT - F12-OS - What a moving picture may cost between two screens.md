@@ -360,12 +360,17 @@ Three attempts before that had tried to save a reading. The first sent the readi
 
 The first draft of the new order would not have run at all. It had moved constants out of the program into the numbers that the driver brings with a picture. There were 26 of them then, and the driver brings 20. The model of the shaders, the browser and 220 tests accepted the program, because none of them has this limit. The simulator, which runs the engine's own instructions through the laptop's own driver, refused it. The limit is checked now where a transition is written, and the message names the transition and its numbers.
 
-The new version has not run on the laptop. The two accounts disagree about it: 5.6 ms by waiting, and 6.8 by work, as before, since the work is the same. The rule was written down before the run: between 5.3 and 5.9 ms the account of waiting holds, and from 6.3 on it is refuted.
+The two accounts disagree about the new version: 5.6 ms by waiting, and 6.8 by work, as before, since the work is the same. The rule was written down before the run: between 5.3 and 5.9 ms the account of waiting holds, and from 6.3 on it is refuted.
+
+The laptop took 5.95 ms. The limit of 6 is kept, by 0.05. By the rule the account of waiting is neither confirmed nor refuted, because the time lies between the two bounds. The account of work is refuted: it gives two programs with the same work the same time, and the second one is 0.47 ms faster, or 7 per cent. Transitions that were measured twice without a change differ by less than 2 per cent.
+
+The forecast was 5.6 per cent too low. The account is off by 5.2 per cent on average, so this is an ordinary error of it, and the mistake was in the rule. Its bounds lay 5 per cent to each side of the forecast, closer than the forecast is good. A rule for a forecast has to start from the forecast's usual error. The gain itself was foretold as 0.66 ms and measured as 0.47, about two thirds.
 
 ### What holds, and what is open
 
 - **Measured on the laptop for all twenty:** both ends, point for point, on the small screen; no missed picture among 4,710; the first picture 13 to 30 ms after the call; 2.5 to 5.7 ms of the engine for a picture at 200 MHz, and 6.42 for the first version of *Shards*.
-- **Calculated:** 5.6 ms for its second version.
+- **Measured for its second version:** 5.95 ms, with 1 of 239 pictures missed. So all twenty keep the limit. The forecast had been 5.6.
+- **Not decided:** whether the account of waiting is right within its bounds. It is better than the account of work in every comparison so far.
 - **Not explained:** on a small picture of 480 × 320 points the account of waiting is 8 to 26 per cent too low, with the right order. For *Globe* it is 15 per cent too low on the large screen as well. At a higher clock the prices will be different, because the memory does not become faster with the engine.
 - **Not judged:** whether they are pleasant on the laptop's own screen. Its owner has seen the first nine in a browser, and has not looked at all twenty yet.
 - **Elsewhere:** a set of small programs that share one store, one memory and one name space needs the tests of a set, and not twenty tests of one. Most errors of this round lay between two of them, between two places in one, or between two sizes of the screen.

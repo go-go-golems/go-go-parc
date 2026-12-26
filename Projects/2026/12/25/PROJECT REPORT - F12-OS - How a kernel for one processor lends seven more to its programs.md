@@ -34,6 +34,8 @@ On 25 December 2026 threads of programs began to run on the other seven, althoug
 > - An idle laptop takes no more power with the feature on: +0.005 W, with a margin of 0.008. This holds for the lightest rest of the chip, the only one that the laptop reached during the measurement.
 > - The same film took 5 % less power, for the whole chip, when the decoding threads could use one small core as well. With four small cores it took as much as with none, and with one large core 2 % more. No picture was lost.
 > - Sixty minutes of random load, in two parts, gave no wrong result: 139 million steps, 48 of the minutes at a reduced clock.
+> - Beside a program that calculates, a menu of the desk is painted 88 ms after the press of its button, and 54 ms after it when that program uses a small core. The desk itself gains nothing on another processor.
+> - The order in which programs get the first processor mattered more than the number of processors: beside six threads that wait for each other, the same menu took 970 ms with one rule and 95 ms with another.
 
 **Status.** The feature is in the kernel and off by default. Run on the laptop: the hand-over, the old translations, an hour of random load in two parts, the taking back of windows, and the display of each processor's load. Written but not run on the laptop: a program that asks for the feature in its own first line. Measured: the power of the idle laptop, and that of one film. Not measured: what happens when such a program is ended from outside or the kernel is replaced meanwhile (tried in a simulator only), other films, ordinary web pages, and battery operation. The repository is private; short excerpts are shown here.
 
@@ -215,7 +217,7 @@ The counter must be higher, because it includes the way in and out of a thread a
 ## 7. What is missing
 
 - **Power.** Spreading work does not save energy by itself, because the same instructions are executed. It can save if the processors then run at a lower speed, or if small cores need less energy for the same work. An idle laptop must not take more than before. The idle laptop has been measured, as section 8 describes, and one film, as section 9 does.
-- **A benefit that a person notices.** The film needs less power. Whether pages are built faster, or the desk answers sooner while a film plays, has not been measured. A Linux guest gains nothing, because it runs inside a system call and those stay on the first processor.
+- **A benefit that a person notices.** The film needs less power. Whether the desk answers sooner is the subject of section 12. A Linux guest gains nothing, because it runs inside a system call and those stay on the first processor.
 - **The highest clock.** Of the hour of random load only 12 minutes ran without a power limit.
 
 **The hour.** The rule fixed before the first run asked for an hour of the storm in all, with the test of old translations after each minute. It was met in two parts. After 12 minutes the processor was at 100 °C, its limit, and a guard ended the run. The other 48 minutes ran with the chip limited to 15 W for the first and 12 W for the rest, at 85 °C or less with 12 W. All 60 storms were right, with 139 million steps; in 1.2 million rounds no old translation was seen; and no page was left without an owner. The free memory fell by 54 MiB in the 48 minutes. That memory has owners, probably services that grow, but the record does not name them.
@@ -341,9 +343,74 @@ Three things follow for others. A constant from a manual's example is a value th
 
 ### 11.3 Still open
 
-Whether a person at the desk notices the other processors at all is a question with its own test: what a tap on the screen takes until the picture has changed, at rest and beside a load, with and without them. The first attempt ended in its first row, because the test had wanted to pretend a finger and the services of the input devices do not let it. That wall is meant to be there. The test uses another way now and had not run on the laptop when this was written.
+Whether a person at the desk notices the other processors at all is a question with its own test, whose results are in section 12: what a tap on the screen takes until the picture has changed, at rest and beside a load, with and without them. The first attempt ended in its first row, because the test had wanted to pretend a finger and the services of the input devices do not let it. That wall is meant to be there. The test uses another way now.
 
 Evidence: guide of ticket F12-SMP, section 19, and diary, steps 20 and 21; logs `2026-12-26-cycle50-trip-1-with-verw.txt`, `…-trip-2-without.txt`, `…-starts-with-10-ms.txt`, `…-gen131-starts.txt`; `kernel/smp.c`, `kernel/spread.c`; Linux 7.3, `arch/x86/kernel/smpboot.c`, lines 804 to 840 and 918 to 934.
+
+## 12. Added on 26 December: what a person at the desk gets from it
+
+### 12.1 The question and the measurement
+
+The sections before this one show that programs can use the other processors without a wrong result, and what that costs. They do not show that anybody is better off. The test for that is the desk itself. Its Start button is pressed by a program, twenty times at random moments, and the time runs until the menu has been painted. Meanwhile something else happens: nothing, a film, a program that copies memory without a pause, or six threads that call the kernel and wait for each other all the time. Every arrangement is measured twice, once on the way through the list and once on the way back. What counts as a gain was fixed before the first run: in both rounds the median has to be 10 ms shorter, or the time that nine of ten presses keep has to be 16 ms shorter.
+
+A table of such numbers needs one number that is not in it: how far two rows are apart that measure the same thing. For the idle desk this was 1.3 ms in eight rows. For the loading of a web page it was up to 122 ms with six loads in a row of the table. In one round a page seemed 120 ms faster with its threads on a small core, in the other 48 ms slower. Both numbers are smaller than the difference between equal rows, so they say nothing.
+
+### 12.2 One millisecond in twenty-two
+
+With everything on the first processor the menu took 48 ms beside nothing, about 65 beside a film, 89 beside the calculation, and 970 beside the six threads.
+
+The last number had an obvious explanation. Seven threads want the processor, the desk is one of them, and the menu needs about 45 ms of calculation. A seventh of the processor gives about 320 ms. This is a third of what was measured, so the explanation is wrong.
+
+The kernel gives a program a turn of 1 ms and then chooses again. The rule for the choice had two classes. A program that had not used up its last turn came first, because it probably needed little. One that had used it up came when no other was ready, or after 20 ms. The desk uses up its first turn and belongs to the second class from then on. The six threads wait for each other. When one of them sleeps, the next one continues in the same turn, so at most one of the six is marked in each turn, and almost always another one is ready that is not. The desk gets a turn of 1 ms after each wait of 20 to 22:
+
+```text
+45 ms of calculation = 45 turns, and 44 waits between them
+45 + 44 * 20 ms =   925 ms
+45 + 44 * 22 ms = 1,013 ms          measured: 954, 972, 962
+```
+
+This is read from the code and agrees with the number. The single turns were not recorded.
+
+The other rule keeps an account for each program: how much time it has had. The one with the least is next. The threads of a program have one account together. Linux has worked with such accounts since version 2.6.23. With this rule the six threads are one program and the desk is another, and the menu took 95 ms in all three rounds. Everywhere else it took as long as before. The kernel now begins with this rule.
+
+| Beside the desk | two classes | accounts |
+|---|---:|---:|
+| nothing | 48.2, 47.6 ms | 47.7, 47.3 ms |
+| a film | 64.4, 66.0 ms | 65.3, 61.9 ms |
+| one program that calculates | 88.2, 90.0 ms | 88.5, 88.7 ms |
+| six threads that wait for each other | 972, 962 ms | 94.6, 95.4 ms |
+
+The third row is the one that occurs in daily use, and there the new rule changed nothing. Both rules divide the processor in halves between two programs that calculate.
+
+### 12.3 Who should leave
+
+| Who is where, beside one program that calculates | The menu is there after |
+|---|---:|
+| both on the first processor | 88.2, 90.0 ms |
+| the calculation on a small core | 54.1, 53.6 ms |
+| the calculation on the other large core | 71.4, 69.6 ms |
+| the desk on a small core | 108.0, 105.9 ms |
+| the desk on the other large core | 67.5, 67.7 ms |
+
+The program for which nobody waits belongs on the small core. The desk calls the kernel about every 15 µs, and from another processor each call is a trip. Alone on a large core of its own, with nothing beside it, it was 5 to 7 ms slower than at home in all four rounds.
+
+The cores are not independent even when their programs are. Seven threads that only calculated on the seven other processors needed nothing from the first one, and the menu took twice as long as on an idle machine: about 100 ms while the chip was held at 15 W, and 121 ms at 12 W. All cores share one limit of power. One of the seven threads also shared a core with the first processor. How much belongs to each has not been separated.
+
+### 12.4 A verdict that had not seen everything
+
+The measurement was interrupted and ran in two halves. The program that measures ends with a verdict, and the one of the second half said that whole programs on other processors gave something "with: NONE of these loads". This was passed on as the result. The second half contained neither the film nor the calculation. They were in the first half, which had stopped before its verdict. Judged by the same rule, the calculation is a clear gain, 34 to 36 ms in both rounds.
+
+The verdict was correct for the rows that it had. It did not say which rows were missing. A program that judges has to name what it has not measured, because a reader cannot see an absence. It does so now, and a second program judges the stored records, also of a run that ended early.
+
+### 12.5 What this leaves open
+
+All arrangements with other processors were measured with the two classes. How they do with accounts is not known, and some of the slow ones may have waited for the same 20 ms.
+
+The account has a limit of its own. A program that has slept may be 5 ms ahead of the others and no more; otherwise one that has slept for an hour would be alone for an hour. The menu needs 45 ms, so the desk calculates 5 ms alone and shares the rest. A model of the rule says that a limit of 50 ms would bring the menu after 48 ms instead of 88, on one processor. The model has a weakness that is known: the 5 ms of today should be visible in the third row of the first table, and they are not. So this has to be measured before it is believed, and a film beside it has to keep all its pictures.
+
+What holds elsewhere: a rule that favours programs which seldom use up their turn is a common first design, and it fails for a program that needs slightly more than a turn beside others that hand the processor to each other. More processors hide this weakness and do not remove it.
+
+Evidence: guide of ticket F12-SMP, sections 19 and 20, and diary, step 22; `scripts/18`, `20` and `21`; logs `2026-12-26-cycle50-gen146-how-fast-is-the-desk.txt` and `…-desk-2.txt`; `kernel/proc.c`, `procs_turn`; Linux 6.8, `Documentation/scheduler/sched-design-CFS.rst`, sections 1 to 3.
 
 ## Where things are
 

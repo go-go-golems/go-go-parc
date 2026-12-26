@@ -225,6 +225,8 @@ A service, `usbc`, joins the answers and writes one sentence for each socket, fo
 
 **Which number belongs to which socket?** For the two on the right, runs on the laptop had shown it. For the left side the first version of the table claimed the same. The run that it cited had shown that two of the *USB* numbers belong to one socket. It had not shown the embedded controller's number. The table now has a field for how each number is known, and the page says "read, not tried" where nobody has measured.
 
+The first run on the laptop then found a mistake that the tests could not find, because they had been written from the same table. A card reader was plugged in, and its socket said only *A device.* The table gave the SuperSpeed ports as 1 to 4 of their controller. Port 1 of that controller is one of USB 2, so the four are 2 to 5, and the reader at port 5 belonged to no socket. With the right numbers something else appeared: on the left side the order of the USB 2 ports crosses the order of the SuperSpeed ports. The remaining question, which of the embedded controller's two left ports is which, can be answered only while one of the two sockets is empty. The service now notices that moment by itself.
+
 ## 9. From a place to a character
 
 A keyboard says only *where* a key is. The key right of T has the same number on every keyboard; an American one has Y printed there, a German one Z. The table that turns places into characters is the layout, and until midday of 26 December four programs of this system had one of their own: the text prompt, the browser, the program that lends the keyboard to a guest, and the driver of the built-in keyboard, whose table nobody read any more.
@@ -263,10 +265,10 @@ What is missing: dead keys, which wait for a second key and give one character f
 | ready 186 to 208 ms after the plug | simulator, 26 December 2026 |
 | `hid` ends and comes back | simulator, and tests with models |
 | Bluetooth keyboards through `hid` | a model of the radio only |
-| any real USB keyboard on the laptop | **not yet** |
-| the cost of the hop on the laptop | **not yet**; the rule is fixed |
+| any real USB keyboard on the laptop | **not yet**: `hid` runs there, and nobody has plugged one in |
+| the cost of the hop on the laptop | half 0.106 ms, 99 of 100 within 0.433 ms, the longest 5.256 ms, of 2,000 reports; none lost. The rule allows 0.15 and 0.6 |
 
-The layout (section 9) has passed 58 checks on the desk computer. It has not been on the laptop.
+The layout (section 9) has passed 58 checks on the desk computer. In the simulator the same eight places were typed under four layouts, and three more under the German one, on the built-in keyboard and on one at USB, and all nine lines on the text screen were right, also after the service `hid` was started again. The first run showed one gap: the text screen has a font of its own, and ö and ß appeared as question marks although the keys were right. It has 28 more letters now. The service `hid` and its American layout have been on the laptop since the afternoon of 26 December. A USB keyboard has not.
 
 ### 10.1 Working rules
 
