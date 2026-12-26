@@ -212,19 +212,31 @@ The counter must be higher, because it includes the way in and out of a thread a
 
 ## 7. What is missing
 
-- **Power.** Spreading work does not save energy by itself, because the same instructions are executed. It can save if the processors then run at a lower speed, or if small cores need less energy for the same work. An idle laptop must not take more than before. Both comparisons have a script and a rule for judging them, and neither has been made.
+- **Power.** Spreading work does not save energy by itself, because the same instructions are executed. It can save if the processors then run at a lower speed, or if small cores need less energy for the same work. An idle laptop must not take more than before. Both comparisons have a script and a rule for judging them. The first run of the idle one does not count, for the reason in the next section.
 - **Films.** The program with the web engine, which also decodes films, has not used another processor yet.
-- **Rest.** The other processors should be stopped ten seconds after the last thread has returned. All readings so far were taken after the feature had been switched off, which stops them at once, so this is not shown.
 - **Duration.** The rule asks for an hour of the storm. There are seven minutes.
-- **The cost while it is off.** Giving up the processor and getting it back takes 0.23 µs longer than before, about a tenth. The limit was 0.2 µs. The reason is not known.
+- **The cost while it is off.** Giving up the processor and getting it back takes about 2.6 µs. An older kernel took 2.4, but it was measured right after its start and the new one after several tests, and one and the same kernel differs by 0.17 µs between two such states. The cost is too small to be seen in these runs.
 
-## 8. What holds elsewhere
+## 8. A measurement that said "met"
+
+The first comparison of the idle laptop with the feature off and on ran in the following night. Before each phase a storm of two seconds was to work on the other processors, so that the phase would show whether they find back into deep rest. The script reported +0.13 W, less than two equal phases differed, and by its rule that was "met".
+
+The result was worthless, for two reasons.
+
+**Nobody had left.** The script also printed for how long threads had been on other processors: 0 or 6 ms, after a program that works for two seconds on six threads. The kernel looks up by name which programs may leave. A change of the same evening had moved this question to a place where the new program's name was not yet written into its entry of the program table. So the kernel found the name of the program that had used the entry before. The storm got somebody else's rule and stayed at home, and some other program got the storm's rule and was outside for 6 ms. The correction moves one line. The new test starts two kinds of programs in turn and compares the rule of each; with the mistake put back in, it fails.
+
+**The rule was too easy.** The watts rose from phase to phase, 5.25, 5.50, 5.68 and 5.68, whatever the switch was. A rule that compares with the difference of two equal phases becomes easier to pass the more the laptop is disturbed. The new rule fits a line through eight phases, with one term for the time and one for the switch, and asks that the term for the switch *and its margin of error* together stay below 0.1 W. It can also answer "undecided". For the four phases of that night it gives -0.03 W with a margin of 1.8 W, which is the correct description of what they showed.
+
+One result remained: the other processors were started four times with the feature on, and each time none was in use 15 seconds later. They stop by themselves.
+
+## 9. What holds elsewhere
 
 1. A kernel that was written for one processor can let programs use the others without becoming parallel itself. This pays if the kernel's part of the work is small, and it ends where system calls are frequent.
 2. A word that names the side whose move it is replaces a lock wherever ownership passes back and forth between two sides.
 3. The test for a missing invalidation should be able to leave the invalidation out. Otherwise its zero proves nothing.
 4. A test that waits by asking uses the resource that it measures. With a pause between the questions, and the corrected scheduler, the cost of a trip in the same test fell from 20.9 to 5.9 µs.
-5. Whoever is given precedence needs a limit to it, and the program to watch is the one that is *not* being measured.
+5. A measurement should also record whether the thing to be measured happened at all. Here one number beside the watts, the time outside, showed that it had not.
+6. Whoever is given precedence needs a limit to it, and the program to watch is the one that is *not* being measured.
 
 ## Where things are
 

@@ -29,7 +29,7 @@ This report has two subjects. The first is a design: how pages that were written
 > - A memory limit that was tested with an empty database has not been tested. The same request succeeded with 3 other programs stored before, and failed with 6.
 > - On the laptop the first search takes 47 ms and later ones 7 to 20 ms. Without a question the service uses no processor time.
 
-**Status.** The library runs on the laptop and is in use. Three things are open: whether it returns there after a restart (in the simulator it did), how long the largest chapter takes until it stands on the screen, and a better way for the bytes, which is proposed and not built. The code is in a private repository; short excerpts are shown here.
+**Status.** The library runs on the laptop and is in use. Three things are open: whether the place where one stopped reading survives a restart there (in the simulator it did), how long the largest chapter takes until it stands on the screen, and a better way for the bytes, which is proposed and not built. The code is in a private repository; short excerpts are shown here.
 
 ## 1. What the books are, and what is wrong with them
 
@@ -192,7 +192,7 @@ With 16 MiB, and with more and more other programs stored before:
 
 What the other programs have written fills the pages that SQLite remembers. In an empty database the peak is 13,098,368 bytes and fits. In one that has been used it is 3.7 MB higher.
 
-One observation has no explanation yet. The laptop failed at statement 12, and the measurement on the development machine at statement 5. The exact state of the laptop's memory was not rebuilt. That the peak exceeds the limit is measured; that both failed at the same point is not claimed.
+The laptop failed at statement 12, and the measurement on the development machine at statement 5. This looked like a contradiction for some hours. It is the same statement: `store` begins each request with seven statements that create its tables if they are missing, and the measurement had left them out.
 
 ### The check that printed it
 
@@ -208,7 +208,7 @@ There should have been one version. The number was printed as information about 
 
 ## 6. Two repairs
 
-**More memory.** SQLite has 64 MiB now. Memory that is never touched costs nothing in this kernel, since a page is only assigned when it is first used. Whether 64 MiB are enough can be answered, because the size of a request is limited to 4 MiB and 64 KiB. For one with 4,135,121 characters and 20 other programs stored before, the peak was 20,211,392 bytes. So there is no permitted request of this kind that comes near the limit.
+**More memory.** SQLite has 64 MiB now. Memory that is never touched costs nothing in this kernel, since a page is only assigned when it is first used. Whether 64 MiB are enough can be answered, because the size of a request is limited to 4 MiB and 64 KiB. For one with 4,135,121 characters and 20 other programs stored before, the peak was 20,211,392 bytes. So there is no permitted request of this kind that comes near the limit. With this change the library came back by itself on the laptop in each of the next two kernels that were started.
 
 **No copies.** Messages in Glimmung can carry bytes behind their JSON, and the service that stores raw blocks uses that already. A request to the database could say where its bytes are and not contain them:
 
@@ -253,9 +253,8 @@ The time until a chapter *stands on the screen* is not in this table, because it
 
 ## Open questions
 
-- Does the library return on the laptop after a restart, with the place where one stopped?
+- Is the place where one stopped reading still there on the laptop after a restart?
 - How long does the largest chapter take on the laptop's screen, and is interpreted JavaScript the reason?
-- Why did the laptop fail at another statement than the measurement?
 
 ## Related notes
 
