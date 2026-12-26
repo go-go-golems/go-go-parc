@@ -368,6 +368,8 @@ The first rule proved itself before the work was finished. The database gives by
 >
 > *Only read in the source, not measured yet*: a WebSocket that such a worker opens should name the outer page as its origin, because the request takes the same way. `localStorage` and `document.cookie` do not exist in a worker. The services on the card are not concerned: another service still receives nothing. The desktop has no workers.
 >
+> *Added at 15:35: the WebSocket is measured now, and it is worse than the source had suggested.* A WebSocket that the foreign worker opened to the server of the outer page arrived there with the outer page's origin **and with that page's cookies**, also with those that are marked `SameSite=Strict`, which a request from another site must never carry. A server that recognises its visitor by a cookie would have taken the connection for one of its own page. Workers from a file, from a module, from `blob:` and within another worker all did this. Requests by `fetch` were right: they had the frame's own origin and no cookies of the outer page. In the same test Chromium 139 sent the frame's origin and no cookie.
+>
 > The earlier test asked from pages and from frames, and had no worker in it. Its result was right, and the word "all" was too wide. The repair is under way: a worker gets the identity of the frame or worker that starts it, at the moment when it starts.
 
 #### 8.3 What is not protected
