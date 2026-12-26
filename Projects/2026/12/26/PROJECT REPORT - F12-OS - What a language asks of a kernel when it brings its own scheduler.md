@@ -25,14 +25,15 @@ Go is an instructive case because it brings so much along. Every Go program cont
 
 > [!summary]
 > - A program that prints one line makes 208 system calls, and 130 of them are about signals. Without signals, names for memory and small files, what remains is memory, threads, sleeping on a word, and a clock.
-> - The port replaces nine source files while the program is compiled, with some 800 lines. Compiler and linker are the official ones.
+> - The port replaces ten source files while the program is compiled, with 1,100 lines. Compiler and linker are the official ones.
 > - A thousand goroutines that wait cost the kernel nothing, not one call in 250 seconds, after one line had switched off a collection that the runtime forces every two minutes.
 > - Programs for Linux are generous with addresses, because Linux counts memory when it is touched. On a kernel that promises memory this appears as a bill for 32 MiB that nobody uses.
 > - A compiler whose output is reproducible can be tested with one number. On the laptop it was equal, and a changed service answered 138 ms after its text had been handed over.
 > - A test that looks whether anything was left behind finds only what its author thought of.
+> - Whoever asks a service in Go cannot tell what it is written in, also when it fails: the reason and the line arrive, for an endless loop and for the end of memory too.
 > - A pointer that is nil costs one question and not the service, since the kernel gives a fault back to the program. On the laptop that took 53 µs, and showed that the kernel had relied on a bit of the processor that the firmware sets, or does not.
 
-**Status.** 26 December 2026. A service in Go has run on the laptop three times, the last time by rules that were fixed before, and Go's compiler once. The package with which one writes such services exists as an experiment with four examples. The service that will turn a folder of sources into a running program is designed and not written.
+**Status.** 26 December 2026. A service in Go has run on the laptop three times, the last time by rules that were fixed before, and Go's compiler once. The package with which one writes such services passes the test that is the same for all languages, in the simulator; one of its examples runs on the laptop. The service that will turn a folder of sources into a running program is designed and not written.
 
 ## 1. Four words
 
@@ -73,7 +74,7 @@ The third row deserves a second look. A thread that finds no work wants to sleep
 
 WebAssembly worked too, but a change from one goroutine to another cost about 90 times as much in the interpreter, and a service needed 0.7 to 1 s to start. TinyGo made files of 68 KB in place of 1.2 MB, and a thousand waiting goroutines then took 68 MiB, twenty times what they take in Go. The choice fell on the port.
 
-## 3. A port as nine replaced files
+## 3. A port as ten replaced files
 
 A port in Go's sense has a name, such as `GOOS=plan9`, and this name stands in tables of the compiler, the linker and the build command. Everybody who writes a service would need tools that we have compiled. There is a smaller way. `go build` has an option `-overlay`: a file with pairs of paths, the original and its replacement. It exists for editors, which want to compile a file that has not been saved. It also works for files of the runtime.
 
@@ -102,7 +103,7 @@ The price has two parts. The program carries Linux code that can only fail, and 
 flowchart TD
   S["the person's code: calls, events, state"] --> G["glim: messages as Go types"]
   G --> R["Go's runtime: goroutines, collector, timers"]
-  R --> P["nine replaced files"]
+  R --> P["ten replaced files"]
   P --> K["the kernel: access, thread, park, unpark, send, wait"]
   G --> K
   style P fill:#fde9c9
@@ -115,7 +116,7 @@ A service sleeps most of the time, so its cost at rest matters more than its spe
 
 One thread of the runtime, `sysmon`, watches the others and wakes up to 50,000 times a second while there is work. One might expect that it never quite stops. Its source says that it sleeps until the next timer, at most a minute, when no goroutine can run. A service with a thousand waiting goroutines confirmed that: no call in 20 seconds.
 
-After some work the picture was different: 57 calls and 3 ms of processor time in 250 s. The reason is a period of two minutes, after which the runtime forces a garbage collection if there has been one before. This is little work, but it wakes a processor four or five times a minute, for each service, for ever. The period is a variable of the runtime, and one of the nine files belongs to the runtime:
+After some work the picture was different: 57 calls and 3 ms of processor time in 250 s. The reason is a period of two minutes, after which the runtime forces a garbage collection if there has been one before. This is little work, but it wakes a processor four or five times a minute, for each service, for ever. The period is a variable of the runtime, and one of the replaced files belongs to the runtime:
 
 ```go
 func osinit() {
@@ -132,18 +133,24 @@ Both have one cause. Linux gives out addresses freely and counts a page when it 
 
 The cures were in Go's own source. Windows counts memory as Glimmung does, and there the table has two levels. On WebAssembly the scratch area is left out. With the same two choices the promise fell to 7.4 MiB. The general rule: if a program for Linux seems to want absurd amounts of memory, look at what the same program does on Windows.
 
-## 6. Four ways to go wrong
+## 6. Ways to go wrong
 
 The first line of a service says how much memory it may have, and the kernel ends a program that calculates for two seconds without a pause. The aim is that a mistake ends as little as possible and says where it is.
 
 | Mistake | What ends | What the asker reads |
 |---|---|---|
 | an index out of range, a division by zero | this one call | `index out of range [3] with length 0 (main.go:202)` |
-| an endless loop | the service; it is back after 0.2 s without its state | `calculated for 1.6 s without a pause, at main.go:206` |
+| an endless loop | the service; it is back after 0.2 s without its state | `main.spin calculated for 1.8 s without a pause, at main.go:97` |
 | a nil pointer | this one call | `invalid memory address or nil pointer dereference (main.go:204)` |
-| too much memory | the service | `exit 2`, and the whole stack in the log |
+| too much memory | the service | `out of memory, in main.hoard at main.go:22` |
+| a function that calls itself for ever | the service | `stack overflow, in main.deeper at main.go:26` |
+| two goroutines write into one map | the service | `concurrent map writes, in main.shared.func1 at main.go:48` |
 
-The second row needed help from the compiler. Without signals nobody can interrupt a loop that calls no function. Go's compiler has an experiment, `preemptibleloops`, that puts a look into each loop. So the service itself notices after 1.5 s which goroutine still calculates, asks for its stack, and ends with a sentence that names the line, before the kernel's limit would end it with less to say.
+The second row needed help from the compiler. Without signals nobody can interrupt a loop that calls no function. Go's compiler has an experiment, `preemptibleloops`, that puts a look into each loop. So the service itself notices which goroutine still calculates, asks for its stack, and ends with a sentence that names the line, before the kernel's limit would end it with less to say.
+
+The first version of this was wrong in a way that no test had shown. It relied on the kernel for the case that the service missed: a thread that calculates for two seconds without a pause is ended. A service with a clock of its own has a second goroutine. Because of the look in each loop, that goroutine gets its turn on the same thread, and then the thread waits for a moment. For the kernel this is a pause. The loop was still running after 20 s and would have run for ever. A limit that counts threads says nothing about goroutines. Now the package looks at the stacks of all its goroutines while a question is being answered, and at no other time: a timer that also ran at rest would wake the laptop.
+
+**Last words.** The last three rows of the table said `exit 2` at first. Go does explain itself, in a hundred lines of stacks that go to the log, and whoever asked never sees the log. All of that text passes one small function of the runtime. The port replaces it with one that reads along. It keeps what follows `fatal error: ` or `panic: `, and the first function in the stack that belongs to the service and not to Go's library. At the end this sentence goes to the kernel as a message. The function may use no heap, no lock and hardly any stack, because the program may be out of all three. When the compiler refused its first version, it was for a pointer: where the garbage collector itself may be the one that prints, a stored pointer would have to be reported to the collector.
 
 The third row was the weak one at first: the kernel ended the program with `page fault, a read from 0x0`, and a nil pointer is the most frequent mistake in Go. On Linux it is a signal, and Go makes an error of one call from it. Now a thread of Glimmung can name an instruction, a stack and a place for its registers, and its next fault goes there. The question that took longest was how such a program is prevented from hiding an endless loop of faults. The answer is that a fault is no pause: the two seconds go on, and the kernel looks at them at each fault. On the laptop a program that did nothing but fault was ended after 2.0 s and 7.1 million faults, 0.28 µs each.
 
@@ -216,22 +223,36 @@ Somebody who read the output noticed that the service `store` had grown by 9 MB.
 
 An earlier version of the same rule had failed for the opposite reason. It allowed all programs together to grow by 4 MB, and they grew by 38, because the interpreters that had helped with the test had larger heaps afterwards. Nothing was lost. The rule was changed to count pages that belong to no program. A rule that is changed after it has failed is suspicious, and rightly. The script therefore keeps the old rule, its result and the reason for the change in its own text.
 
-## 10. What to keep
+## 10. Neighbours in other languages
+
+A service in Go is asked by others in JavaScript, Scheme or Common Lisp, and asks them. One test service exists in each language, and one program asks all of them the same, some 60 checks of values, waiting, mistakes, limits and settings. Go passes it. Three places needed thought.
+
+**Numbers.** Go has whole numbers of 64 bits. JSON can write 9007199254740993, and a reader in JavaScript gets 9007199254740992 without a word, because its numbers have 53 bits. The package compares each long number with what a reader would get, and refuses to send one that would change.
+
+**Error texts.** Go's new package for JSON says "cannot marshal" in one process and "unable to marshal" in the next. Its authors draw one of the two by lot, so that nobody writes a program that depends on the words. A test here had depended on them, passed on one computer and failed on another. The difference between the computers was looked for and does not exist.
+
+**Types from a description.** Each service describes its calls as data: names, types, a sentence for each. From that a page makes a library for other languages. The one for Go is a package with a function for each call, so an editor completes the names and the compiler refuses a wrong type. The generator was tried on all 60 services of the system, and every library had to compile. No invented example would have been as strange as what many hands had really written: a field `made_up`, one called `range`, the same object under two names, an event with the name of a call.
+
+One discovery on the way concerned services in C and Rust. Their descriptions were checked by a script when they were built. The script handed a function to a word of the grammar, `service(name, f)`, and expected that `f` would be called with the description. That word takes one parameter. JavaScript ignores a second one, so nothing was checked, and nothing complained, because all descriptions so far had been right. It came to light when somebody made a mistake on purpose. Now eight wrong descriptions belong to the tests; the old script refused two of them.
+
+## 11. What to keep
 
 - Count what a program asks for before deciding how to bring it over. The number says where the work is, and here more than half of the calls were for a mechanism that could be left out.
 - Look into the program's own ports. Somebody has already solved the absence of signals, or a stricter way of counting memory, for another system.
 - "How often does it wake up when nobody asks" is a question of its own. The answer was not zero, and one line made it zero.
+- A check is known to work after it has refused something. Give it something wrong, and keep that as a test.
 - After a zero, ask what else would have given it, and make the same counter show something that is not zero.
 - A register that the firmware has filled is an assumption. Write down which bits were set by whom, and compare.
 - Reproducible output turns a doubtful experiment into a comparison of two numbers.
 - Take the layer that imitates another system where a finished program cannot be changed, and leave it out where the source is at hand. Here the compiler has it, for now, and the services do not.
 
-## 11. Open questions
+## 12. Open questions
 
-- The compiler can be built with the same nine files. It links. It cannot run yet, because the port answers no question about files; some ten calls are missing.
+- The last words, the loop and the library are measured in the simulator only.
+- The compiler can be built with the same files. It links. It cannot run yet, because the port answers no question about files; some ten calls are missing.
 - Is a build service on the laptop worth having, beside a Linux guest that can do everything `go` can and needs 5 s to start?
 - The test of the registers has passed on all eight processors of the laptop. But what does the laptop's firmware leave in them? A new kernel is handed over to by the one before it, so it finds what that one left; only a start from the firmware can answer this. The missing bit had come down through 48 such handovers.
 
 ## Where to read
 
-All in the repository named above: the guides of the tickets F12-GO and F12-GO-BUILD in `ttmp/2026/12/26/`, with their scripts and outputs; the nine files in `book/kern/devloop/user/go/port/`; the package and its examples in `book/kern/devloop/user/go/glim/`; the runs on the laptop in `notes/hw-runs/`, generations 133, 140, 149 and 150; the table of bits in the ticket's proposal 03.
+All in the repository named above: the guides of the tickets F12-GO and F12-GO-BUILD in `ttmp/2026/12/26/`, with their scripts and outputs; the replaced files in `book/kern/devloop/user/go/port/`; the package and its examples in `book/kern/devloop/user/go/glim/`; the runs on the laptop in `notes/hw-runs/`, generations 133, 140, 149 and 150; the table of bits in the ticket's proposal 03.

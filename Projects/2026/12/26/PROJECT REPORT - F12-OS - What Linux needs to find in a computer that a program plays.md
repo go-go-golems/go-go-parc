@@ -418,7 +418,7 @@ The third form passed in all five rounds, and nothing in the explanation is infe
 
 - *The speed* costs 7 % of every calculation in the guest: 64 s instead of 60. In exchange the desk keeps 99 % of its processor and not 4.
 - *The exits* cost 5 to 6 µs each. A build of the Linux kernel with its 1.4 million exits would take 7 to 8 s longer, 3 to 4 %, and together with the lower speed about a tenth. This is calculated.
-- *The echo* costs nothing, because the letter is not later. But the 20 ms themselves are felt in both places: the monitor collects what the guest writes for so long, even if it is a single letter after a long rest. To send the first one at once and to collect only what follows would remove most of the wait. It is not built.
+- *The echo* costs nothing, because the letter is not later. The 20 ms themselves are a matter of their own. The monitor collected what the guest wrote for so long, even a single letter after a long rest. (An earlier version of this line said that every typed letter pays that. It is so only while something calculates in the guest, as in this test. When a guest halts, the monitor sends what it has.) The monitor now sends the first letter after a rest at once and collects only what follows. In the simulator, with a calculating guest, a letter is back after 1.2 to 2.6 ms instead of 21.5, and `yes`, which writes without a pause, still makes at most 48 or 49 messages a second. The laptop has not run it yet.
 
 The test's own summary had said PASS under these lines, because it only counted the rules as they are judged now. It names the missed ones now. A reader who looks at the last line alone should learn that there is more above.
 

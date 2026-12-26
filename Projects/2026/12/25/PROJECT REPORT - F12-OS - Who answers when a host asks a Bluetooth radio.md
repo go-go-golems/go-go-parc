@@ -433,6 +433,63 @@ Whether this laptop's radio does forget its program in the sleep state S3 is not
 
 The next step on the laptop is a look: with the repaired kernel the service has to say that it is prepared. Then something can still be learned without headphones. Linux's own Bluetooth programs can be the other side, first through an emulated radio and then with the radio of another computer. Their authors have read the same specification independently, which is what our own model cannot offer. After that comes a round of 20 minutes with one pair of headphones that its owner has named. The rules for passing it were written before the code.
 
+## 9. Added on 26 December 2026, evening: two programs that have read the same specification
+
+Section 8.6 ended with a weakness. The drivers and the imitated headphones have the same author. If that author has misunderstood a page of the specification, both sides contain the same mistake, they agree with each other, and every test passes. More tests of this kind do not help. The other side has to be written by somebody else.
+
+Linux is such a side. Its Bluetooth consists of three parts by authors who know nothing of our drivers: the kernel, which has the lower protocols and the pairing for low energy; the daemon `bluetoothd` from the project BlueZ, which has the services, the stream's negotiation, volume and buttons; and a separate program that decodes the music. What was missing was a connection between the two that needs no radio, because nothing may be sent before the laptop's owner has named a device.
+
+### 9.1 An imitated controller, twice
+
+BlueZ brings a program for its own tests, `btvirt`. It does not imitate devices. It imitates *controllers*, the chips, at the interface where commands go in and events come out. Several of them run in one process and are kept in one list, so that a call from one reaches the others.
+
+```
+  our drivers, under node             btvirt                      Linux 7.3 and BlueZ 5.88
+  phones.js, mates.js … hci.js ─────► controller A ◄───► controller B ─────► kernel, bluetoothd,
+                          a socket                            /dev/vhci      a decoder that writes a file
+```
+
+One controller is given to the Linux kernel through the device file `/dev/vhci`; Linux treats it as a USB radio. Another one waits at a socket in the file system. The packets there are those of the specification with one byte in front that says what follows: 1 for a command, 2 for data, 4 for an event. About a hundred lines make this socket look like the claimed USB interface that the drivers expect. The drivers themselves were not changed.
+
+Everything ran in a virtual machine whose files lie in memory, on a computer where nothing was installed for it.
+
+### 9.2 What counts is what the other side says
+
+The rules were written before the program. Each one asks Linux, and not the driver, whether something has worked:
+
+| Question | Who answers | Result |
+|---|---|---|
+| Are they paired? | Linux's own list, and the key in its file | paired and bonded; the same 16 bytes |
+| Does it know what we are? | the services that `bluetoothd` has read from us | exactly the three that we offer, and one that it adds itself |
+| Has the music arrived? | the decoder's file | 10.00 of 10 s; one tone on each side, 68 and 65 dB above everything else; no jump of the wave |
+| Do both have the same volume? | the number in `bluetoothd` | 40 set here is 40 there, 77 and 78 set there are heard here |
+| Does a paired mouse work? | the key in Linux's file, and the reports that arrive | the same key; 100 of 100 reports, in order |
+
+The third row needs an explanation. A tone that is present proves that music arrives, and not that all of it arrives. If one packet is lost, 13 ms are missing, and the tone after the gap is as pure as before. But its wave no longer continues where it was. So the file is cut into pieces of 10 ms, the phase of the tone is calculated for each, and two neighbours may differ by at most half a sample. A packet that was left out on purpose was found this way.
+
+### 9.3 Two mistakes, both after a failure
+
+Everything that belongs to success worked at the first attempt or was a mistake of the test. The two mistakes in the drivers were elsewhere.
+
+**Waiting without a pause.** For a paired mouse the radio is told to wait until the mouse calls. It can happen that the radio hears the call and loses the device before the first packet. The specification has an error for it, 3Eh, "Connection Failed to be Established". After it the radio no longer waits, and the program has to say again that it should. Ours did so at once. `btvirt` cannot wait for a list of devices and answered every time with 3Eh, so our program sent 183,000 commands in eight seconds. The program now pauses for 0.2 s, and twice as long after each further failure, up to 5 s. On a real radio the loop would have been slower, because each failure there needs a call from the mouse; nobody knows how often that happens. The imitated radio of our own tests had never given this error, because its author had not thought of it.
+
+**A sentence about digits that nobody had seen.** Headphones can lose their key, for example when they are reset. When the laptop comes back and shows its key, the radio may go on to a new pairing and ask whether two numbers are equal. The driver says no, which is right: a new pairing needs a person. But it also told the person "The digits are not the same", and the person had seen no digits. The sentence is now that the headphones do not know this laptop any more, and what to do about it.
+
+**Who found them?** Neither Linux's kernel nor `bluetoothd` complained of anything in either case. The sentence was found by the rule that compares what a person would read. The loop was found by no rule at all. One rule said that the mouse had not come back, and beside it the script printed how many commands had been sent; the number was too large to be overlooked. A number that is printed and has no limit is no test, so there is now a limit: a whole run needs 82 commands, and more than 500 are a failure.
+
+### 9.4 Rules that could not fail
+
+Mistakes were then planted in the drivers on purpose, ten in the end, at least one for each rule. One of them made the laptop claim to be headphones. The rule about the services passed all the same: it asked whether our services were on Linux's list, and Linux adds "Audio Source" to that list by itself as soon as somebody opens a stream. The rule now asks for exactly the right list. Without the planted mistake it would have stayed a rule that reports success under all circumstances.
+
+The new limit for commands was the second case. With the pause taken out it still passed, because the script had changed meanwhile: Linux's mouse now called before the laptop began to wait, so the error 3Eh never came. The script now makes `btvirt` give this error for one second. Without the pause that second contains 22,170 commands.
+
+### 9.5 Known and unknown
+
+- **Shown with a program of others:** pairing with headphones and with a mouse, the services, the stream and its coder, volume, buttons, reports, the way back with a kept key.
+- **Different from a radio:** `btvirt` uses the same key in every classic pairing. That both sides had the same one shows that it is stored in the right order, and nothing about how it is made. The calculations for the mouse's key were made by OpenSSL, because `btvirt` refuses them.
+- **Not tested by it:** waiting for several devices at once, changing addresses, the end of a scan by the radio itself.
+- **Outside of what it can show,** because there is no radio: how long anything takes on the air, lost and repeated packets, distance, Wi-Fi on the same antenna, and the firmware of the laptop's own controller, which answers the same commands in its own way. The habits of single devices belong here, too.
+
 ## Working rules
 
 - Write down that you wait for an answer before you send the question.
@@ -446,6 +503,9 @@ The next step on the laptop is a look: with the repaired kernel the service has 
 - After an event, look up what is there now (section 8.6).
 - Let a stand-in accept less than the original, and never more (section 8.6).
 - When a call answers "none", let it also be able to say "I could not look" (section 8.6).
+- Let somebody else's program be the other side before a person has to be it (section 9).
+- After a failure, wait before you try again, also if you have never seen the failure (section 9.3).
+- Plant a mistake for each rule, and look whether the rule fails (section 9.4).
 
 ## Related
 
@@ -453,4 +513,4 @@ The next step on the laptop is a look: with the repaired kernel the service has 
 - [[PROJECT REPORT - F12-OS - What has to come back when a cable does]], section 14: how the radios get their files without a person
 - [[PROJECT REPORT - F12-OS - Glimmung, a kernel that runs JavaScript and starts its own successor]]
 
-In the repository: ticket `F12-BLUETOOTH`, the drivers `hci.js`, `ibt.js` and `gap.js`, for pairing also `central.js`, `smp.js`, `p256.js`, `btkeys.js`, `gatt.js`, `hogp.js`, `l2cap.js` and `mates.js`, for headphones `classic.js`, `channels.js`, `sdp.js`, `avdtp.js`, `a2dp.js`, `avrcp.js`, `phones.js` and `farsound.js`, in `book/kern/devloop/js/drivers/`, the service in `js/services/bluetooth/`. Sources outside: the Bluetooth Core Specification 7.0; Linux 7.3, `drivers/bluetooth/btusb.c` and `btintel.c`.
+In the repository: ticket `F12-BLUETOOTH`, the drivers `hci.js`, `ibt.js` and `gap.js`, for pairing also `central.js`, `smp.js`, `p256.js`, `btkeys.js`, `gatt.js`, `hogp.js`, `l2cap.js` and `mates.js`, for headphones `classic.js`, `channels.js`, `sdp.js`, `avdtp.js`, `a2dp.js`, `avrcp.js`, `phones.js` and `farsound.js`, in `book/kern/devloop/js/drivers/`, the service in `js/services/bluetooth/`. Sources outside: the Bluetooth Core Specification 7.0; Linux 7.3, `drivers/bluetooth/btusb.c` and `btintel.c`; BlueZ 5.79, `emulator/btdev.c`, `main.c` and `server.c`. The comparison of section 9 lies in the ticket's `scripts/52-bluez/`.

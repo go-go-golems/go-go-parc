@@ -94,7 +94,7 @@ starter_.GetInterface(broker.InitWithNewPipeAndPassReceiver());
 
 A table from worker numbers to frames would have worked too. It would need an entry for each start, a removal for each end, and an answer for the worker whose frame has already gone. With the identity inside of the connection there is nothing to look up.
 
-**Where this was shown.** The fault was measured on Linux and in the simulator with Glimmung's kernel, not on the laptop. The repair was measured on Linux with 27 askers beside Chromium. On the laptop one test ran, twice on 26 December: a worker of a frame from another site finds no database, hears no channel, and its WebSocket arrives with its own origin.
+**Where this was shown.** The fault was measured on Linux and in the simulator with Glimmung's kernel, not on the laptop. The repair was measured on Linux with 27 askers beside Chromium. On the laptop one test of the repair ran, three times on 26 December, and passed each time: a worker of a frame from another site finds no database, hears no channel, and its WebSocket arrives with its own origin.
 
 ## 3. Second example: a document without a server
 
@@ -139,7 +139,7 @@ flags  =  the frame's attribute  |  the parent's flags  |  "sandbox" in the head
 
 Two decisions have no document yet, because they say whether there will be one: does this answer allow to be shown within that page (`X-Frame-Options`, `frame-ancestors`), and does the page allow a frame from there (`frame-src`)? In Chromium the first is `AncestorThrottle` and the second `NavigationRequest::CheckCSPDirectives`. Both live in the browser process, and both were missing without a sign. The comparison of addresses itself could be taken from Chromium, because it is a small class without a process around it (`network::CSPContext`).
 
-**Where this was shown.** The comparison ran on Linux only. In the simulator two pages were tried: one with the header `sandbox`, which is shown now, and one that forbids `eval` and makes a frame with a `blob:` address, in which `eval` is refused. On the laptop the repaired program runs, but no test has asked it about these rules yet.
+**Where this was shown.** The comparison ran on Linux only. In the simulator two pages were tried: one with the header `sandbox`, which is shown now, and one that forbids `eval` and makes a frame with a `blob:` address, in which `eval` is refused. The same two pages passed on the laptop on 26 December. The program from before was not asked there.
 
 ## 4. Third example: the neighbours
 
@@ -178,7 +178,7 @@ It cannot be extended to the neighbours, because a person may want to open the p
 | kernel | which program, which address | never to this computer itself | yes |
 | `page` | which document asks, from where it came | nobody from outside asks a private address | no |
 
-**Where this was shown.** On Linux the addresses were played, with 34 lines in the new program and with the same ways in the old one, where all arrived. In the simulator they were real: a page from `example.com` asked a neighbour with a `POST`, a WebSocket, a frame and the whole window. In the old program all four arrived, in the new one none. On the laptop nothing of this has run yet.
+**Where this was shown.** On Linux the addresses were played, with 34 lines in the new program and with the same ways in the old one, where all arrived. In the simulator and on the laptop they were real: a page from `example.com` asked a neighbour with a `POST`, a WebSocket, a frame and the whole window. In the old program all four arrived, in the new one none, and this holds for both machines. The names that change their answer, and the redirects, were tried on Linux only.
 
 ## 5. How to find a rule that is missing
 
@@ -241,9 +241,9 @@ The test uses a page that fills the memory of scripts, which no repair takes awa
 
 | | Linux | Simulator, with Glimmung's kernel | Laptop |
 |---|---|---|---|
-| 1. in whose name a worker asks | 27 of 27 askers as in Chromium 139 | the fault, and one test of the repair | the same test of the repair, passed twice |
-| 2. rules of a document without a server | 166 of 166 lines as in Chromium 139 | two pages | not tested |
-| 3. the neighbours | 34 lines, with played addresses | 11 lines, with real addresses | not tested |
+| 1. in whose name a worker asks | 27 of 27 askers as in Chromium 139 | the fault, and one test of the repair | the same test of the repair |
+| 2. rules of a document without a server | 166 of 166 lines as in Chromium 139 | two pages | the same two pages |
+| 3. the neighbours | 34 lines, with played addresses | 11 lines, with real addresses; the fault, too | the same 11 lines; the fault, too |
 | locks | 22 lines | not tested | not tested |
 | after an end (section 6) | not tested | 7 of 7 lines | 7 of 7 lines |
 

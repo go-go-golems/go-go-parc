@@ -30,7 +30,8 @@ That is on purpose. A wrong command list can stop a 3D engine, and in the worst 
 - how one can say that a command list is right when nothing executes it;
 - three mistakes that an *imitation* of the engine found, although it cannot judge these lists;
 - a fourth one, in the claim itself, which was found while this report was written;
-- a fifth one, which was found because of a question about one line of the log.
+- a fifth one, which was found because of a question about one line of the log;
+- a sixth one, which every run without an engine had hidden, because such an engine is infinitely fast.
 
 An earlier report, [[PROJECT REPORT - F12-OS - What a graphics driver asks for when its memory is already there]], tells how the driver itself was changed: where its memory lies now, why it sends 2 requests for a triangle and not 116, and how forgotten cache flushes are found. This one begins where that one ends.
 
@@ -38,6 +39,7 @@ An earlier report, [[PROJECT REPORT - F12-OS - What a graphics driver asks for w
 > - Of 256 functions that the driver expects from outside, 94 now refuse, 57 were written again and 100 are kept, because they only calculate. In the test with 23 shaders, 14 of the 94 were asked for.
 > - A list is accepted because it is equal to a list that is equal to a list that somebody has read. Each step of this chain is a different comparison, and each can only say "the same as".
 > - An imitation that cannot judge the lists still tests everything around them. It found that the end of a list was reported as good when the kernel had stopped it by force.
+> - Mesa's lists depend on how fast the engine is. Without an engine, each list is over at once, and nothing showed it. The first real run would have ended at its second triangle.
 > - A test that asks "was there an error?" is passed by a list that never ended. "Was its end seen?" is a better question.
 
 ## 1. Four words
@@ -182,7 +184,9 @@ flowchart LR
 
 **Steps 1 and 2: reading.** Mesa contains a reader for command lists. It prints the name of each command, all of its fields, and what its pointers lead to. Both drivers draw the same scene into files, the same reader explains both, and a program compares the explanations. Addresses count as equal, because each driver has its own places. To keep a pointer to a wrong place from slipping through, the reader also prints a checksum of what lies there. What remains are differences with a name: eight registers that are not written, two commands that belong to a compression that is switched off, another number for the caches, the size of one table. A person can read this list of differences, and has done so.
 
-**Steps 3 and 4: one number.** On the laptop there is no reader, no second driver, and no one who compares 80,000 lines for each picture. But a second fact helps: the library is *deterministic*. The same calls lead to the same bytes at the same addresses of the engine, on any computer, because nothing of the computer gets into it. No clock, no address of the program, no number of processors is written into a list. So it is enough to compare one number that is calculated from all bytes.
+**Steps 3 and 4: one number.** On the laptop there is no reader, no second driver, and no one who compares 80,000 lines for each picture. But a second fact helps: the library is *deterministic*. The same calls lead to the same bytes at the same addresses of the engine, on any computer. No address of the program and no number of processors is written into a list. So it is enough to compare one number that is calculated from all bytes.
+
+(The first version of this report also said "no clock", and "because nothing of the computer gets into it". That was wrong, and section 7 tells how it came out. It is true of the driver as it is now.)
 
 ```text
 sum of a list:
@@ -203,7 +207,7 @@ The service writes the list, calculates the number itself, and only if both agre
 
 **What the number contains is a decision.** It is tempting to include all memory. But corners and the angles of the boxes change with each picture, and the engine writes its results into the same region. A number that contains them can be used exactly once. Without them, two runs whose second picture is number 1 or number 20 of the turning boxes have the *same* number there, `e6708ec987dd8e74`: the commands are equal, only the angles differ. This is right for the question "can this list stop the engine?" and not enough for "is this the right picture?". The program keeps two numbers, one with and one without this region, and says which one was compared.
 
-In the simulator all 24 lists of the test had the numbers of the development computer. On the laptop, in the afternoon of 26 December and without the engine, they had them, too. There the driver starts in 0.5 ms, a shader takes 1.5 ms (the middle of 23; the longest 18.7), and a picture with 200 boxes 2.9 ms from the first call to the finished list with its number. The kernel took 60.2 pictures a second for the grey window. (The first version of this report said that the window *moved*, and the test said that the pictures were *seen*. The kernel counts a picture also when its window lies behind something else, so the number shows only that the pictures came in time. The test now asks for both.) Of 23 shaders, 21 became byte for byte what the separate compiler service makes of them. The two others were not waved through. One lacks a safeguard against endless loops that only the compiler service adds; compared with that service's output *without* its safeguard it is equal. The other contains the address of its constants, eight bytes, which the compiler alone cannot know.
+In the simulator all 24 lists of the test had the numbers of the development computer. On the laptop, in the afternoon of 26 December and without the engine, they had them, too. There the driver starts in 0.5 ms, a shader takes 1.5 ms (the middle of 23; the longest 18.7), and a picture with 200 boxes 2.9 ms from the first call to the finished list with its number. The kernel took 60.2 pictures a second for the grey window. (The first version of this report said that the window *moved*, and the test said that the pictures were *seen*. The kernel counts a picture also when its window lies behind something else, so the number shows only that the pictures came in time. The test now asks for both. Its first answer on the laptop was no: the desk had taken the window's place on the screen away again with its next list of windows. Now the test window stands in a page that the desk shows.) Of 23 shaders, 21 became byte for byte what the separate compiler service makes of them. The two others were not waved through. One lacks a safeguard against endless loops that only the compiler service adds; compared with that service's output *without* its safeguard it is equal. The other contains the address of its constants, eight bytes, which the compiler alone cannot know.
 
 ## 5. The comparison that had not been made
 
@@ -290,7 +294,59 @@ await services.gl.draw("fill", "1", { sums: ["ad3744f4edf194ed"], empty: true })
 
 With empty lists the ordinary way is complete. In the simulator 606 pictures went through a window in 10 seconds, each with a list that began and ended, and 2,100 rounds of the test for the caches ran, which correctly said that nothing had been copied. On the laptop the empty list will be the first step, before any command of Mesa's. If that step fails, Mesa is not the reason.
 
-## 7. A judge that is ready before the picture
+## 7. An engine that was always ready
+
+The rule "a list goes to the engine only with a known number" had been tested on three computers. Then a second program was put beside the window in the simulator, to see how the kernel lets two programs take turns at one engine. The window stopped after seven pictures:
+
+```text
+gl: the list was refused: this is not the list that was expected
+```
+
+It was the same scene, drawn by the same program with the same calls. Only one thing was new: the imitated engine was busy with the other program, so the lists of the window took longer.
+
+### What a driver does while the engine works
+
+A driver does not wait for the engine if it can avoid it. While the engine draws one picture, the processor writes the list for the next. For this, the driver must not touch memory that the engine still reads. So when it needs a buffer, it looks into its store of buffers that were given up earlier, and asks a question about the first one that fits:
+
+```c
+if (iris_bo_busy(cur))        /* is a list that uses it still under way? */
+    return NULL;              /* then make a fresh one */
+```
+
+*(Mesa 26.3.3, `iris_bufmgr.c`, line 1072, shortened.)* If the last list is over, the buffer is taken again, at its old address. If not, there is a fresh one at another address. The address of a buffer stands in the list. So the next list has other bytes, and another number.
+
+A second place looks at the clock. Buffers that nobody has wanted for two seconds are given back. A slow engine, or a person who pauses, leads to another store and again to other addresses.
+
+Neither of the two is a mistake. All of these lists are right, they draw the same picture, and on Linux nobody compares their bytes. What was wrong is the sentence "the same calls lead to the same bytes".
+
+### Why three computers had agreed
+
+On the development computer, in the simulator and on the laptop, these tests had run without an engine. There a list is over in the moment in which it is given. The question "is it still under way?" was asked thousands of times, and the answer was always no. A path that needs the other answer had never been taken, in any test, on any computer. That the three agreed proved nothing about it, since they all had the same engine: none, and therefore an infinitely fast one.
+
+The imitated engine does take its time. But it had been given the lists with the single command "end", and they were over before the driver asked.
+
+### An engine with a time of its own
+
+The stand-in on the development computer now has a clock that it moves by itself. A list takes a given time, or a time by chance. Whoever waits for it moves the clock on, and whoever only asks before that hears "not yet". Nothing sleeps, so an engine that needs 2.5 seconds for each list can be tested in a moment. Ten scenes were drawn with eight engines, and each list was compared with that of the infinitely fast one:
+
+| A list takes | lists of the twelve triangles that differ |
+|---|---:|
+| 0 | 0 of 12 |
+| 0.3 ms, as on a real engine | 11, from the second on |
+| 6, 40, 300 ms or 2.5 s | 11 |
+| by chance, up to 20 ms or up to 3 s | 11 |
+
+Over all scenes 2,250 lists differed. The first run on the laptop, with somebody waiting beside the power button, would have ended at the second triangle. The engine would have got nothing, and the message would have named a wrong list where no list was wrong.
+
+### The repair
+
+There were two ways. One could accept more than one number for each list. But then the numbers of all histories have to be known in advance, and their number has no limit. The other way is to take the engine's speed out of the driver's decisions, and it was possible at two places. The driver now waits for each list right after it has given it. It loses the time in which it could prepare the next picture: here that is 0.2 of 16.7 milliseconds. And the age of a buffer is counted in lists instead of seconds.
+
+After that, none of 1,712 lists differed in the same 80 runs, and none was missing. The numbers from before are all still valid, so the comparison with the unchanged driver did not have to be made again.
+
+The word "missing" is in this sentence for a reason. The first run after the repair printed "0 others" in every line, and in its last line "3". Three runs had ended early, and lists that are not there do not differ. The reason was harmless, a limit of time in the test program. But the lines alone would have looked perfect.
+
+## 8. A judge that is ready before the picture
 
 The first pictures of the engine will need a judgement, and a judgement that is thought up after looking at the result tends to fit the result. So it was fixed before.
 
@@ -306,19 +362,21 @@ In the layout of these pictures, 64 bytes are a square of 4 × 4 points. The thr
 
 A judge should be tried on the mistakes that one expects, before it is believed about the ones that one does not.
 
-## 8. What holds elsewhere
+## 9. What holds elsewhere
 
 - *For everyone who takes a library out of its system*: let the linker make the list of what is missing. Decide for each name between refusing, writing again and keeping. Let every refusal write its name down.
 - *For every stand-in*: "it failed" is an answer, and somebody acts on it. Read each caller once.
 - *For libraries that keep a state*: jumping out of `abort` is possible, but the library cannot be used afterwards. Make its start fast, and the rule costs little.
-- *For generated commands of any kind*, whether for a graphics chip, a printer or a database: if the generator is deterministic, a careful comparison needs to be made only once, and a checksum carries its result to other places. Write beside each checksum what it was compared with.
+- *For generated commands of any kind*, whether for a graphics chip, a printer or a database: if the generator is deterministic, a careful comparison needs to be made only once, and a checksum carries its result to other places. Write beside each checksum what it was compared with. And test the "if": time, and the answer to every question about time, are inputs, too.
+- *For every imitation of a device*: one that answers at once hides all that a program does while it waits. Give the imitation a clock that it moves by itself. Then slow, late and irregular devices cost nothing to test.
 - *For timeouts*: two limits of the same length that begin at the same moment are a mistake. One of them has to be the shorter one, on purpose, or the longer one has to ask again.
 - *For tests*: an imitation is of use for what lies around the thing that it cannot imitate. And each check needs a case in which it fails: "0 points of the screen are wrong" was also the answer when nothing had been compared.
 - *For this laptop only*: the numbers of the chip, the layout of the pictures, and the 64 bytes of a line in this combination.
 
-## 9. What is open
+## 10. What is open
 
 - Whether the engine draws these lists. The run is prepared in this order: an empty list, a filled picture that nobody sees, the twelve triangles, the boxes, the test for the caches, ten seconds in a window. After each step the desk's own pictures are checked, because the engine is shared.
+- Whether a list depends on time in yet another way. The library still asks for the time, 23 times for the smallest list. Such a list would be refused, which is safe, and a nuisance.
 - Reader and driver come from the same authors. A mistake that both share is invisible in every comparison of this report.
 - The library contains drivers' code for seven generations of chips and uses one. Nobody has yet tried how much of its 28 MB can go.
 - A page on which a person types a shader for turning boxes exists since the evening of 26 December, with lists that were compared in the same way. Its pictures wait for the engine, too.
