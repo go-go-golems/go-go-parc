@@ -199,7 +199,7 @@ It does not contain the panel's timing. It has 16 stock entries for sizes such a
 
 ## 14. A picture that stands on its side (added on 26 December)
 
-The laptop's hinge goes all the way round. A person can then hold it with any of the panel's four edges up, and the picture should follow. Nothing of this has run on the laptop yet. The copy that turns is written and tested on desk computers, and the reasons are worth recording because they follow from how the engine reads.
+The laptop's hinge goes all the way round. A person can then hold it with any of the panel's four edges up, and the picture should follow. The copy that turns was written and tested on desk computers first; its first run on the laptop is in the correction in 14.2. The reasons are worth recording because they follow from how the engine reads.
 
 ### 14.1 Why the engine cannot turn it by a quarter
 
@@ -225,6 +225,21 @@ The remedy is a different order. The copy takes blocks of 16 × 16 points. It re
 
 The programs were compiled without vector registers, because the kernel does not use them. For the laptop this gives 2.6 to 3.7 ms, calculated from its own plain copy and the factor above. The rule for the first run allows 5 ms.
 
+> **Corrected on 26 December 2026, after the first run on the laptop.** The calculated 2.6 to 3.7 ms are wrong for two of the three turned positions. Every point was right, 15,000 of 15,000 looked at for each edge, but the times were these:
+>
+> | The panel's edge that is up | Measured on the laptop | Compared with not turned |
+> |---|---:|---:|
+> | top, not turned | 1.42 ms | 1 |
+> | bottom | 1.32 ms | 0.93 |
+> | right | 27.03 ms | 19.0 |
+> | left | 27.16 ms | 19.1 |
+>
+> So the rule of 5 ms has failed, by more than a factor of five, and a page that scrolls cannot be shown this way in every picture, because one picture lasts only 16.7 ms.
+>
+> The table says where the cause is not. The position "bottom" goes through the same code, reads the same blocks and writes the same whole lines of 64 bytes, and it is as fast as a plain copy. What differs is where the next block goes. For "bottom" it lies beside the last one, in the same sixteen rows. For "right" and "left" it lies sixteen rows further, 122,880 bytes away. The remedy of this section, whole lines, is needed but not enough; the order of the blocks counts as well.
+>
+> The mistake in the calculation was to carry over a factor. It had been measured on computers that wrote into ordinary memory, and nothing had shown that the display's memory behaves in the same way for a pattern of writes that jumps. The laptop's own plain copy was calculated from a measurement in the same memory, and that number, 1.42 ms, was right. Why the jumps are so expensive there is not known yet. A test that separates the possible causes is being built, and the result will be added here.
+
 ### 14.3 A wrong cause, and a right one with a wrong size
 
 The kernel's version of this copy was correct in every point and took 2.5 ms on the AMD computer, not 1.0. The first explanation was its general loop, which serves all four edges with variable steps. Four loops with constant steps were written, and the explanation went into a comment, with the word "measured". The next measurement gave 2.5 ms again. Only the slowness had been measured, not its cause.
@@ -238,6 +253,8 @@ The size of the effect was the second lesson. On the AMD computer it is a factor
 The 3D engine can turn a rectangle without extra work, since it only gets the corners of the picture in another order. The decision against it rests on energy. An engine that is awake and does nothing took 1.31 W in a measurement on this laptop, and it stays awake for two seconds after its last list. A processor takes about 1.6 W while it copies, and it copies for some milliseconds. For one changed letter the engine would need 2.6 J and the processor a few thousandths of a millijoule. The engine would win only if turning kept a processor busy for four fifths of the time. The 1.31 W was measured with the video engine; that the 3D engine takes as much is a guess, and a test for it is ready.
 
 Where the engine is awake anyway, it should turn: a film is drawn by it, and drawing it turned costs no more.
+
+*Added on 26 December 2026:* these numbers were calculated with a few milliseconds for a whole picture. With the 27 ms that the laptop needed (14.2) the comparison still holds for single letters, which are a few blocks, and not for a page that changes as a whole. It will be calculated again when the copy is repaired.
 
 ## 15. Where to look
 
