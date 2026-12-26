@@ -19,7 +19,7 @@ repo: /home/manuel/code/wesen/2026-12-24--f12-os
 
 # What a 3D engine asks of a kernel without a graphics driver
 
-F12-OS is a set of small kernels, written for one laptop and explained in a textbook. The laptop is a Framework Laptop 12 with a 13th-generation Intel processor, whose graphics device is on the same piece of silicon. This report describes how the kernel got its 3D engine to draw, with a driver of its own and without loading firmware. It covers the path from numbers in memory to colours on the panel, one fault that a wrong explanation described perfectly, and measurements that decided how pictures are moved.
+F12-OS is a set of small kernels, written for one laptop and explained in a textbook. The laptop is a Framework Laptop 12 with a 13th-generation Intel processor, whose graphics device is on the same piece of silicon. This report describes how the kernel got its 3D engine to draw, with a driver of its own and without loading firmware. It covers the path from numbers in memory to colours on the panel, drawing into the windows of other programs, two faults whose first explanations were wrong, and measurements that decided how pictures are moved.
 
 > [!summary]
 > - One triangle needs a list of 68 commands. 42 of them only switch things off or set them to a plain value, because the engine remembers what its last user has set.
@@ -27,8 +27,10 @@ F12-OS is a set of small kernels, written for one laptop and explained in a text
 > - An imitation of the engine reproduced a fault of the laptop word for word, with a wrong cause built into it. A model that reproduces a number shows that the arithmetic fits, and not that the cause is right.
 > - A film's picture of 1920 × 1080 is converted and scaled in 2.0 ms at a clock of 200 MHz, as calculated before from two other measurements.
 > - For small copies the fixed price of asking an engine, 80 µs, is what counts. Handing work to an engine pays only if the processor does something else meanwhile.
+> - A film's picture of 640 × 360 gets from its memory into a window of 1280 × 720 and onto the panel's next picture in 1.89 ms. The decisive step was not a faster engine. It was that the processor's caches need not be asked for points that no processor has written.
+> - A test that compared two pictures failed in up to 11 of 40 rounds, and nothing was wrong with either way of making them. The picture used as the reference had been changed by a third party.
 
-**Status.** 25 December 2026. Triangles, smooth edges, textures, mixing, films' pictures and the way to the panel work on the laptop. Stopping a program that runs for a whole second or without an end has been tried in the imitation only. The power that the engine needs has not been measured. OpenGL is a plan. All measurements come from one laptop in one afternoon, with the engine at 200 MHz.
+**Status.** 25 December 2026. Triangles, smooth edges, textures, mixing, films' pictures, drawing into windows of other programs, a service that draws for them, and the way to the panel work on the laptop. Stopping a program that runs for a whole second or without an end has been tried in the imitation only. The power that the engine needs has not been measured. OpenGL is a plan. All measurements come from one laptop on one day, with the engine at 200 MHz.
 
 ## 1. What a 3D engine does
 
@@ -206,7 +208,88 @@ Each further piece costs 2.2 µs, in which the engine could copy 4,400 points. S
 
 This leads to a sobering comparison. The processor puts a window of 1280 × 720 points into the screen in 569 µs. By the measured rates the copy engine would need 456 to 540 µs. If the kernel waits for it, nearly nothing is gained. The gain can only be the processor's time: hand over the list, do something else, and exchange the pictures in a later turn. That needs rules for everything that can happen in between, such as a window that is closed while the engine still reads it. They are written down in the ticket, together with the condition for success, and not built.
 
-## 10. And OpenGL?
+This comparison assumed that the processor has painted the window. If the 3D engine has drawn it, the balance is another one. The next three sections are about that case.
+
+## 10. Drawing into somebody else's window
+
+A window's points belong to the program that shows it, and the program with the engine is usually another one. The engine knows nothing of programs. It knows addresses and a page table, and this table contained only the memory of the program that draws. Every other address led to a spare page where nothing matters.
+
+The kernel therefore enters the pages of a window into the engine's table, behind the memory that is there already, up to eight windows of 64 MiB each. The owner has to have allowed it. The engine draws straight into the window, and no picture is copied between the programs.
+
+Entering is easy, and taking the pages back is not. When a window is closed, its pages go to whoever asks for memory next. The first version waited until the engine was at rest, or stopped its list, and then gave the pages away. "At rest" says that no list is running. It does not say that every point has arrived. The engine keeps colours in caches of its own, and a command at the end of each list empties them. A list that was stopped has not reached that command.
+
+Intel's volumes say what is saved when a list is put away, and we found no sentence there about the caches. Linux does not rely on it either: it frees memory only after the number that stands behind the emptying of the caches has come. So our kernel now gives the engine an empty request after a stopped list, with the same page table and with the command that empties the caches. Only when its number has arrived do the entries lead to the spare page and the memory goes back.
+
+```text
+take back the pages of window w:
+    if a list runs and does not end within 20 ms:
+        order the engine to put it away, or reset the engine
+        give it an empty request through the same table        # empties the caches
+        wait for its number; if it does not come: keep the pages for ever
+    let the entries for w lead to the spare page
+    give the pages back
+```
+
+The general rule is about any device that writes into memory by itself. "It has stopped" and "its last write has arrived" are two facts, and memory may be used again only after the second.
+
+## 11. Two ways onto the glass
+
+The processor remembers memory in its caches. When an engine has written a window, these copies may be old, and the processor must drop them before it reads: 64 bytes for each instruction, 57,600 instructions for 1280 × 720 points, 1.0 ms. After that it copies the window into the screen's hidden picture. The drawing itself takes 0.9 ms. So more than half of the time went into bringing points to a place where the processor could see them, although no program wanted to see them.
+
+The copy engine reads memory directly. The kernel now keeps one bit for each picture of a window: an engine has written it, and the processor has not touched it since. The way onto the screen depends on that bit.
+
+| The picture was written by | It is brought by | The processor's caches |
+|---|---|---|
+| the processor | the processor | are right already |
+| an engine | the copy engine | are not asked |
+| an engine, while the copy engine is busy, asleep or lost | the processor | the pieces are dropped first |
+
+Both write into the same hidden picture. That must not depend on who comes first, so the kernel cuts the rectangles for the engine exactly at the edges of what is seen of each window, and no point is written twice. Two details follow from the hardware. The fast copy command begins only at a multiple of four points, so up to three points at the left edge of a piece remain for the processor. And the arrow of the touchpad has half transparent edges: for these the processor reads the points below it, from the window's memory and not from the screen.
+
+| A film of 640 × 360 onto 1280 × 720, in tiles | Time |
+|---|---|
+| the film's picture out of the caches | 106 µs |
+| drawing | 917 µs |
+| the note that an engine has drawn | 6 µs |
+| the screen's next picture put together, by the copy engine | 862 µs |
+| together | 1.89 ms |
+
+The limit, written down before, was 2.0 ms. A second limit was missed: the processor was to be kept for less than 0.8 ms, and it is 0.97, because the kernel waits for the copy.
+
+For windows whose points lie in lines instead of tiles, the last step first took 4.3 ms. The kernel used the older of the unit's two copy commands there, because it can begin at any point. It moves 242 points in a microsecond, and the fast one about 2,000. Both rates had been measured hours before, and the calculation used the wrong one. Now the fast command does both, with the processor for the one to three points at the left edge, and the step takes 0.85 ms on average, 1.53 at most. The limit for the average was 1.0 ms.
+
+The processor alone copies such a window in 0.80 ms, after 1.03 ms for its caches. So the copy engine is not the faster copier. It saves the detour through the caches.
+
+## 12. A reference that moved
+
+The rule for this step was strict: windows drawn by the engine, at random places and one over the other, have to give the same checksum of the display's output as the same windows painted by the processor. In the imitation all rounds were equal. On the laptop 3 of 40 were not, then 11, then 4.
+
+The first two explanations concerned the hardware. Zeros from the opening of a window might wait in a cache and overwrite the drawing later; reading the code showed that the caches are emptied before. Small pieces might be copied wrongly; Linux avoids the same command for certain small heights on an older generation. A test with all 400 sizes up to 20 × 20 points found no wrong point.
+
+Then the kernel got a function that compares the screen with the windows. In 14 of the last 15 wrong rounds it found nothing at all. But in 7 of them the windows *painted by the processor*, shown once more, had another checksum than before. The number that everything was compared with had not been the checksum of the windows.
+
+The laptop's desk was in use during the test. Its page notices every change in itself, about once a second for the state of the machine, and then tells the kernel where its windows are, twice, 150 ms apart. The kernel has one list of windows, and the last one counts. The desk's list did not contain the windows of the test, so for a moment they were gone.
+
+```text
+test    place drawn ...... checksum A    place painted ...... checksum B
+desk             list                          or here: list
+```
+
+If the desk's list came before A, the first picture was wrong, and it was right when shown again. If it came before B, the reference was the empty desk, and three correct pictures were called wrong in a row. Both patterns were in the log.
+
+This was a conclusion from the code. Two experiments followed. In the simulator, where no desk had been running, a loop with the same habit brought the same failures: 12 of 16 disturbed rounds differed, and none of the 24 others. On the laptop the kernel counts now who calls, and a round counts only if nobody else has. Three runs had 40 equal rounds of 40. Beside them 26, 26 and 31 rounds did not count, and 14, 14 and 13 of those differed. This measures that rounds fail only when somebody else has called. That the caller is the desk is what its code says, because the kernel counts calls and not callers.
+
+One thing remains. By calculation two lists a second should disturb 13 to 23 rounds, fewer than there were. Either something calls more often than described, or the calculation makes the rounds too short. This has not been measured yet.
+
+A comparison of two things should begin by comparing each with itself. A test that had shown the reference twice would have pointed away from the engine at its first failure. Linux's documentation is careful in a similar way about these checksums: all a program can do is ["to compare the reported CRCs of frames that should have the same contents"](https://docs.kernel.org/gpu/drm-uapi.html).
+
+## 13. One engine and many programs
+
+An engine has one owner at a time. Films, the desk and a drawing program would all like to have it. In Linux each program gets a context and page tables of its own, and the kernel decides whose list is next. Here one service has the 3D engine, and other programs send it requests that name windows: a film's picture with its matrix and range, or a list of shapes. They never send lists of commands, because a foreign list could run for ever.
+
+A film's picture, small enough that the drawing hardly counts, takes 369 µs from the request to the answer in the asking program. Waking the engine takes 20.6 ms. So the service keeps it awake between the pictures of a film, and gives it back after two seconds without a request.
+
+## 14. And OpenGL?
 
 OpenGL is an interface for programs, and a **driver** turns it into lists like the ones above. On Linux that is Mesa, a library inside of each program. The ticket compared three ways:
 
@@ -218,26 +301,29 @@ OpenGL is an interface for programs, and a **driver** turns it into lists like t
 
 For one triangle with a texture, Mesa made 116 requests of 19 kinds to Linux's kernel. The kernel's part of a graphics driver is small. The large part is the driver in the program, with its compiler. The first way is built. The second becomes worthwhile when a browser is to draw with the engine.
 
-## 11. What holds elsewhere
+## 15. What holds elsewhere
 
 - **For any engine with state:** the first list has to set everything, also what it does not use. What the last user left is not visible.
 - **For any number that stands for an object:** when it gets a new meaning, ask who has kept something under the old one. Here it was a picture's size.
 - **For any model:** it can show that a cause would be sufficient. Whether it is the cause, only an experiment decides in which the cause is present or absent and nothing else changes.
+- **For any test on a system in use:** count who else can change what is measured, and let a round count only if nobody has.
+- **For any device that writes into memory:** having stopped is not the same as having arrived.
 - **For graphics units in general:** the order of the points decides about the speed, and a picture in tiles looks scrambled if it is read line by line.
 - **For any accelerator:** compare the whole call with the processor, and not the rate. Then ask what the processor does meanwhile.
 - **For this laptop only, as far as we know:** the times, the size of the context, and the three registers for known errors of the chip, two of which do not have the value that Linux writes.
 
-## 12. What is open
+## 16. What is open
 
 - Stopping a program that runs for a second, and one that never ends, on the laptop. Somebody has to be beside it.
 - The power: does the engine save anything against a core that draws the same?
 - What 50 of the 80 µs are, and why the third plane of a large film costs so much.
-- An owner for each engine, so that one program can decode a film while another draws; and surfaces of other programs in the kernel's table.
+- The kernel waits while the copy engine works. Going on meanwhile would free 0.8 ms of the processor for each picture of a film.
+- Who else tells the kernel where windows are, beside the two calls a second that we know of.
 - The clock. The engine runs at 200 MHz because nobody asks for more. How it is asked is written down, and nobody has done it.
 
-## 13. Where to look
+## 17. Where to look
 
-In the repository: `book/kern/devloop/js/drivers/render.js` (commands, tables, the words for drawing), `js/drivers/eu.js` (assembler and small language), `js/tests/render.js`, `kernel/graphics.c` (contexts, reset, the way to the screen), `kernel/gfxfake3d.c` (the imitation); the ticket F12-GL with the guide, whose rules were fixed beforehand; the records `notes/hw-runs/2026-12-25-cycle49-*render*`; chapter 23 of the book, with a triangle to try out point by point.
+In the repository: `book/kern/devloop/js/drivers/render.js` (commands, tables, the words for drawing), `js/drivers/eu.js` (assembler and small language), `js/tests/render.js`, `js/services/draw/service.js` (the service), `kernel/graphics.c` (contexts, reset, memory of others, the way to the screen), `kernel/surface.c` (who brings which window), `kernel/gfxfake3d.c` (the imitation); the ticket F12-GL with the guide, whose rules were fixed beforehand; the records `notes/hw-runs/2026-12-25-cycle49-*render*` and `…cycle50-*windows*`; chapter 23 of the book, with a triangle to try out point by point.
 
 Outside:
 
