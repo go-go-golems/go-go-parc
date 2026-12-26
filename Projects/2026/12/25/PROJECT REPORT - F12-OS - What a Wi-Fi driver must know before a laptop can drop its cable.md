@@ -1,0 +1,384 @@
+---
+title: "F12-OS: What a Wi-Fi driver must know before a laptop can drop its cable"
+aliases:
+  - F12-WIFI report
+  - Joining a WPA2 network from a kernel of our own
+  - A kernel that arrives over Wi-Fi
+tags:
+  - project
+  - operating-systems
+  - wifi
+  - wpa2
+  - firmware
+  - networking
+  - testing
+status: active
+type: project
+created: 2026-12-25
+repo: /home/manuel/code/wesen/2026-12-24--f12-os
+---
+
+# What a Wi-Fi driver must know before a laptop can drop its cable
+
+Glimmung is a small kernel for one laptop, the Framework Laptop 12. It is changed many times a day, and each new version starts from the running one, without a restart of the machine. Until 25 December 2026 every new kernel, every line of the log and every web page went through a network cable. That morning the laptop's Wi-Fi card had not yet run a single instruction for us. In the evening the cable was gone, and the next kernel came through the air.
+
+This report follows that way: a card that needs a program from Intel before it does anything, a WPA2 connection whose keys we calculate ourselves, an address, a new kernel received by radio, and the question of what happens when that new kernel is bad and nobody is near. The driver is about 4,900 lines of JavaScript in seven files. In the kernel, one new file of 167 lines in C makes a network interface whose driver is a program.
+
+One difficulty returns in almost every section. Three times our code was wrong although all tests had passed, and each time for the same reason: the test had its knowledge from the same place as the mistake. How that was found, and what helps against it, is the part that holds for other drivers too.
+
+> [!summary]
+> - The card has no program of its own after power-on. The driver lays Intel's file into memory, writes down where the pieces are, and gives one start signal. Reading a register to find out which card it is must be followed by a reset, or the firmware stops.
+> - Joining is 15 steps, each with its opposite. Before each frame a separate function reads it once more from the memory from which the card will fetch it, and refuses what is not on a short list.
+> - A test that was written from the same understanding as the code confirms the understanding, not the code. A second source found each mistake: the card's own error report, another function of Linux, the numbers in a refused frame.
+> - A frame that arrives twice is not a replayed one. The access point repeats what it got no acknowledgement for. This has to be recognised before the packet number is compared.
+> - A new kernel of 7.1 MB comes over Wi-Fi in 4.7 s and answers 5.8 to 7.7 s after the handover begins. The speed is 10 to 13 Mbit/s. Half of the processor is then idle, so it is not the processor that limits it.
+> - If the new kernel has no network after three minutes, it goes back to the last good one by itself, once.
+
+**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio. In the simulator only, so far: the way back to the older kernel. Written and tested only against an imitation of the card: a faster kind of transmission (802.11ac). Not seen yet: a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
+
+## 1. The card is a computer that has no program
+
+### 1.1 Who does what
+
+A Wi-Fi card has to acknowledge a received frame 16 millionths of a second after its end. No driver on the main processor can promise that. So the card, an Intel AX211, has processors of its own. Intel names two of them: the *LMAC* works close to the radio, and the *UMAC* talks to the driver. Their program is the *firmware*, a file of 1,735,904 bytes that Intel supplies for each kind of card. The card loses it when it has no power.
+
+What remains for us is everything that is not in such a hurry:
+
+```mermaid
+flowchart TD
+  P["page and service <b>wifi</b><br/>which network, stay or leave"] --> S["<b>station</b><br/>15 steps, frames, staying"]
+  S --> W["<b>wpa</b><br/>password to keys, four messages"]
+  S --> M["<b>mvm</b><br/>commands of the firmware,<br/>last look before sending"]
+  M --> I["<b>iwl</b><br/>the card: memory, rings, interrupts"]
+  I --> C["AX211: Intel's firmware, the radio"]
+  S <--> N["kernel: a second network interface<br/>ARP, DHCP, TCP"]
+  style C fill:#ddd
+  style N fill:#d0fa3b
+```
+
+A *ring* is a list in memory that both sides know. The driver writes entries and then a register, the *doorbell*, with the place of the last one. The card fetches the entries by itself. Commands, frames to send and empty buffers for received frames all go this way.
+
+### 1.2 One start
+
+The driver does not copy the firmware into the card. It puts the pieces of the file into the laptop's memory, writes a table with their addresses, tells the card where the table is, and writes one bit. From then on the card reads everything by itself:
+
+| | Time after the start signal |
+|---|---|
+| the pieces lie in memory (before the signal) | 1.9 ms of copying |
+| the card's loader has taken them | 15.0 ms |
+| the message *ALIVE*, with the firmware's version | 157.3 ms |
+
+Between the signal and the end of the loader, our program reads a register again and again without a pause. This looks like a mistake and is a repair. The card's first program, which nobody can change, does not tell the chipset how long it can wait for memory. In a pause the chipset would go to sleep, and the loader would wait too long for its data. The comment that explains this stands in Linux's driver, beside the same loop.
+
+### 1.3 The question that stopped the firmware
+
+The first two starts did not end with ALIVE. After about 85 ms the card reported that its program had stopped, with a number that Linux has no name for. Our driver printed three words of the report:
+
+```text
+UMAC: 2000005Dh, 20000000h 80448562h
+```
+
+I looked for the cause in what others had written about this number, found a setting in Linux's history that fitted, wrote down the prediction "without this setting ALIVE comes", and was wrong. But before that second start the driver had learned to write down the *whole* report, also the words whose meaning I did not know. The next word was `40D03030h`. Its lower part, `D03030`, is the address of a register, and one that our own driver writes. It has to: to read which radio module is connected, a driver must first set bit 31 there.
+
+Linux does the same. The difference was the order:
+
+| Linux 7.3 | Our driver |
+|---|---|
+| | resets the card |
+| sets the bit, reads the numbers | sets the bit, reads the numbers |
+| **resets the card** | |
+| starts the firmware | starts the firmware |
+
+With a second reset after the question, ALIVE came. To be sure of the cause, one more start was made that was meant to fail: the same driver, with only this write added again. It failed with the same four words. By the end of the morning it was three failures with the write and three good starts without it.
+
+One part stayed open, and it is worth telling because it shows a false proof. I had read the register back before the good start, found 0, and had noted "the register is 0, as predicted". Later I read it directly after writing the bit: also 0. In this state it does not show what was written to it. Reading something back proves something only if one has seen it read differently.
+
+**What holds elsewhere:** whatever a driver writes in order to find out what a device *is* belongs to the state that the device's firmware will find. Between the question and the start there should be a reset.
+
+## 2. Joining a network
+
+### 2.1 Sending is different from computing
+
+A wrong value in memory can be corrected a moment later. A wrong frame has left the antenna, and everybody near receives it. So the rules for sending were written before the code: only to one access point, the one that a person has chosen; only on the channel where it was heard in the last ten seconds; no question to unknown networks, ever; no unencrypted data after there are keys.
+
+A rule helps only if something enforces it that does not trust the rest. In our driver that is one function. When a frame lies complete in the memory from which the card will fetch it, `sending()` reads it from there again and compares:
+
+```js
+if (!goal.limited) no("nobody has said how strongly the card may send");
+…
+if (!kind) no(`${h(frame[0])} is not in the list of frames`);
+if (!same(frame.subarray(4, 10), goal.network))
+  no("it is not for the access point that was chosen");
+if (!same(frame.subarray(10, 16), ours)) no("it does not come from us");
+```
+
+If it refuses, the doorbell is never rung. The code that builds frames can then have a mistake without the neighbours noticing it.
+
+The first line of the excerpt was missing in the first version of the rules. They said to whom, where and when, and nothing about *how strongly*. A laptop's maker measures how much power its antennas may use next to a human body, and puts the result into tables of the laptop's firmware. Linux reads them and passes them on to the card. We found this gap while reading the rules once more before the first frame. Since then no frame goes before the card has accepted a limit. We take the lowest value of the laptop's tables, 13.5 dBm, for everything.
+
+### 2.2 Fifteen steps, each with its opposite
+
+The firmware knows nothing about "joining". It has objects that must be made in the right order, and each refers to earlier ones:
+
+| Step | What the card is told or what is sent |
+|---|---|
+| ourselves, link, power | who we are, one connection, how much the card may sleep |
+| channel, active | a channel, and that our connection uses it |
+| strength | the limit for sending |
+| hold | stay on this channel for a while, also without traffic |
+| access point, ring | the other side, and a ring for frames to it |
+| **sign in**, **associate** | the first two frames, and their answers |
+| member, ring for data | we are accepted; a ring for data frames |
+| **keys**, open | the four messages; from now on data may go |
+
+Each step in the code has a second half that takes it back. Leaving, a failure in the middle, and a lost connection are then the same: the steps that were done are taken back, last one first. There is one exception. The goodbye to the access point has to be sent *before* anything is taken back, because it needs all of it. The first version took the steps back strictly in reverse order and told the card "we are no member" before the goodbye was sent. A step can now have a *farewell* that goes first.
+
+Because of this shape one can also rehearse. `rehearse("active")` goes only through the first five steps, which send nothing. This was the first thing that ran on the laptop, and it stopped at the third step.
+
+### 2.3 Forty bytes that were twenty
+
+The firmware ended with an *assert*, a check that its programmers had written into it. This time the whole report could be read:
+
+| Word | Value | Meaning |
+|---|---|---|
+| last command | `000E01A9h` | group 01, number A9: how much power the card may save |
+| second datum | `28h` | 40 |
+| third datum | `14h` | 20 |
+
+Our command had 20 bytes, and the firmware wanted 40. Linux's header has two structures for this command. The one with the plain name is for version 3 of the command; the one with `_v2` in its name is for versions 1 and 2. Our file wants version 1. I had taken the plain name.
+
+Two checks should have caught this. A script compiles Linux's structures and compares each of our 44 layouts with them, byte by byte. It had passed, because it compared with the structure that *I had named*. Our imitation of the card checks the length of each command. It had passed, because it demanded the length that *I had written*. There were two checks, and both got their knowledge from the same decision.
+
+What helps is a source that the mistake has not passed through. Here there were two: the comment behind each structure, which names its versions, and the function with which Linux sends the command, because there somebody had to choose the structure. The script asks both now.
+
+### 2.4 Showing that one knows a password
+
+After two frames the access point has accepted us as a member, and still knows nothing about our right to be there. The password cannot simply be sent. And the access point has something to prove as well, because anybody can put up a radio with the same name.
+
+From the password and the network's name both sides calculate a key of 32 bytes, the *PMK*. The calculation (PBKDF2) repeats itself 4,096 times and takes 217 ms on the laptop. This is intended: whoever has recorded the messages and tries passwords pays the same price for each guess. The PMK never leaves the laptop. For each connection both sides derive fresh keys from it and from two random numbers, the *nonces*:
+
+```mermaid
+sequenceDiagram
+  participant A as access point
+  participant L as laptop
+  A->>L: 1: its nonce
+  Note over L: fresh keys from PMK and both nonces
+  L->>A: 2: our nonce, check sum with a key
+  Note over A: the same keys; is the check sum right?
+  A->>L: 3: the key for frames to everybody, encrypted, check sum
+  Note over L: it knows the password too
+  L->>A: 4: check sum
+  Note over A,L: from here on all data are encrypted
+```
+
+A wrong password looks different from what one expects. Nobody says "wrong password". The access point calculates another check sum than the one in message 2, throws the message away and asks again, once each second. The radio's *acknowledgement* still comes for each of our frames, because it says only that a frame arrived undamaged. After four rounds the driver reports that the password *may* be wrong. It can see the silence, not the reason.
+
+All these calculations were finished before the card sent anything, because they have published results: the examples of three RFCs, and a public recording of a connection whose password everybody may know. What is proved there cannot be the reason when an access point stays silent later.
+
+On the laptop the whole way, with a kept PMK, takes 105 to 126 ms from the first command to "open".
+
+## 3. Data, and three ways to misread a frame
+
+### 3.1 The number in each frame
+
+Each encrypted frame (the method is called *CCMP*) has eight bytes between its head and its contents. Six of them are the *packet number*, which the sender raises by one for each frame:
+
+```text
+| head, 24 bytes | PN0 PN1 -- key PN2 PN3 PN4 PN5 | contents, encrypted | check, 8 |
+```
+
+It protects against a simple attack. Somebody can record a frame without understanding it and send it again later. It would decrypt correctly. So a receiver remembers the last number for each key and drops each frame whose number is not higher. The card decrypts by itself, but this comparison is the driver's work.
+
+### 3.2 Eight bytes too far
+
+In the first real connection the router's answers did not arrive. The counters said: seven frames refused, because their number was old. There were three plausible explanations, and each suggested another repair. One repair would have "worked" at once: to leave the check out.
+
+Instead the driver learned to write down what it refuses. One more connection of ten seconds was enough. Six different frames all had the number `00080000AAAA`. No counter says 34 billion after one second. Put back into the order of the frame, the bytes are
+
+```text
+AA AA .. .. 00 00 08 00
+```
+
+and every IPv4 packet in a Wi-Fi frame begins with `AA AA 03 00 00 00 08 00`. The driver had read the beginning of the contents, eight bytes too far.
+
+The card gives a record with each frame, and one field says how long the frame's head is. For an encrypted frame it says 32, because it counts the eight bytes as part of the head. The driver added them once more. Linux has the same field and never uses it. It calculates the length from the first two bytes of the frame. That was the sign, and I had read past it. Our imitation of the card gave encrypted frames as well, more than a hundred of them, and it filled the field with 24, because it was written with the same belief as the driver.
+
+The corrected imitation says 32. With it the *old* driver fails and prints exactly the number from the laptop, `00080000AAAA`. This was the proof of the cause, before the laptop joined again.
+
+### 3.3 Repeated is not replayed
+
+With the right bytes the check worked, and an address and data came. Later, during big transfers, its counter rose: 412 refused frames beside about 101,000 accepted ones. By the rule that we had written, "0 old numbers", the connection had failed.
+
+The driver keeps the first 32 frames that it refuses. All 32 had the *retry bit* set, and the same packet number as the frame before. Two of them, 6 ms apart, had the same sequence number.
+
+A radio sends a frame, waits for the acknowledgement and, if none comes, sends the same frame again. If the *acknowledgement* was what got lost, the receiver has the frame twice. The second copy is the same encrypted frame, so it has the same packet number. Nobody has recorded anything.
+
+So there are two reasons for the same observation, and they need different treatment:
+
+| | Repeated by the sender | Replayed by somebody |
+|---|---|---|
+| packet number | the same as before | the same, or older |
+| retry bit | set | whatever the attacker likes |
+| sequence number | that of the last frame of this class | probably another |
+| what to do | drop it, count it as normal | drop it, count it as an alarm |
+
+Linux makes this distinction in `iwl_mvm_is_dup()`, before it looks at the packet number, and our driver now does it the same way:
+
+```js
+if (mine && b[1] & AGAIN && serials.get(line) === serial)
+  return void count.twice++;         // the access point has repeated it
+if (last && !larger(f.number, last)) {
+  count.old++;                       // somebody else may have
+```
+
+Both are dropped in any case. An attacker who sets the retry bit gains nothing. What changes is the meaning of the alarm: it can be zero again in normal life, and only then does somebody look when it is not. The evidence is a sample: 32 of the 412 were looked at, all from the first 44 seconds.
+
+### 3.4 What is not for us
+
+A fourth misreading was one of our own making. While joined and idle, the laptop's processor was interrupted about a hundred times a second. We had asked the card for the beacons of all networks, which a scan needs and a member does not. One bit less in a filter, and it was 9.7 interrupts a second: the beacons of our own access point, one every 102.4 ms. An option that only saves work shows no error when it is wrong. It was found by counting the frames by kind and by the reason for which they were passed on.
+
+## 4. Two links, one laptop
+
+### 4.1 Which way out
+
+For the kernel, the radio is a second network interface beside the cable. Its driver is a program: `net.attach("wifi", address, send)` makes the interface, and frames go back and forth in groups, because each question to the kernel costs a change between program and kernel.
+
+At first the new interface could only answer. An answer leaves through the interface through which the question came. But whatever began on the laptop left through the cable, by a rule that I had written to protect the log. On the first evening without the cable, a web page on the laptop could be read from outside, and the browser on the laptop found no name server.
+
+Now one function chooses for everything that begins here: an interface in whose own network the goal lies; otherwise the preferred one; otherwise the first with an address. This is what a routing table would say for two links and no routes set by hand.
+
+An open TCP connection cannot change its link. The other side knows it by two addresses and two ports, and over Wi-Fi the laptop has another address. If the cable goes while Wi-Fi is there, the connection waits three seconds, because somebody may only be moving a plug, and then it ends with an error, so that the program can begin again.
+
+### 4.2 A bit that did no harm on a cable
+
+Of the 7.7 seconds that the first kernel over Wi-Fi needed, 2.2 were spent on getting an address. Two of the four messages of DHCP had been sent twice, one second apart each time.
+
+A DHCP client may set a bit called BROADCAST: "send your answers to everybody, because I cannot receive anything for me yet". We had set it. On a cable it costs nothing. On Wi-Fi a frame to *one* station is acknowledged and repeated if necessary; a frame to *everybody* is acknowledged by nobody, and when it is lost, it is lost. RFC 2131, section 4.1, says that a client that can receive such answers should clear the bit. With the bit cleared, the next three kernels had their address after 15, 20 and 17 ms. This fits the explanation and does not prove it, because one kernel had also been lucky with the bit set.
+
+### 4.3 Staying
+
+A connection ends in many ways: the router sends us away, or is silent; flight mode; a new kernel; a sleep. In the service all of them lead to one state, "the card is ready and in no network". So there is one place that decides about joining again. It asks what the person wanted last (joined by hand, or left by hand), waits 1, 2, 5, 15, 60 and then 300 seconds between attempts, and listens before it sends.
+
+The pauses were needed on the first evening. After six switches of flight mode within 25 seconds, the access point accepted us twice and then did not begin with the keys. The third attempt, after five seconds, worked. A refused password ends the attempts at once, because a repetition cannot change that answer.
+
+After flight mode the laptop is back in the network after 2.1 seconds. After a change of the kernel nobody types anything.
+
+## 5. A kernel by radio
+
+### 5.1 The way there
+
+`bench.py kernel` on the development machine sends the file in pieces of 2 MB to the laptop's own web server, then a checksum over all of it, then the request to start it. The old kernel looks at the file before it ends anything: is it a program for this processor, does it fit, does it carry our mark? If not, it says so and goes on. If yes, it answers, waits 0.3 s so that the answer can leave, sends the goodbye to the access point, and hands the machine over.
+
+| Kernel over Wi-Fi | Answers after |
+|---|---|
+| the first | 7.7 s (2.2 s for the address) |
+| the second and third | 5.8 s, 5.9 s |
+| the fourth | 7.7 s (it missed the one beacon that it had listened for) |
+
+The fourth led to another small repair. The new kernel listens on the channel where the network was last heard, for a little longer than one beacon interval. If that one beacon is lost, it hears nobody. It now listens up to three times before it gives up.
+
+### 5.2 The way back
+
+With the cable there was always a second way to the machine. Without it, a kernel whose Wi-Fi does not work is a kernel that nobody can reach. Three things together take care of that.
+
+*What is on the memory card is good.* A kernel is kept on the card only when somebody asks for it, and only after it has run for a minute. The one before stays beside it.
+
+*The loader counts.* At a cold start it notes which kernel it starts, and the kernel deletes the note after a minute. If the loader finds the note for the second time, it takes the older kernel. Somebody can therefore reach the older kernel with nothing but the power button.
+
+*The kernel goes back by itself.* This is for the time when nobody is near. Three minutes after its start, a kernel that came by a handover asks whether it has an address. If not, it hands over to the kernel on the card. The hard part is to know when *not* to do it:
+
+| It stays, because | Why |
+|---|---|
+| the setting is off | a person has decided |
+| the loader has started it | the loader's count is responsible |
+| it did not come as a new kernel | also the case for the kernel that has just come back this way, so it happens once |
+| the kernel before had no network either | the new kernel is not the cause |
+| flight mode is on | no network is what was asked for |
+| somebody has left the network by hand | the same |
+
+One distinction is easy to miss. A refused password and a person who has pressed "leave" both switch off joining by itself. But a refused password can be the fault of the new kernel, for example of a mistake in its cryptography. So the service keeps the two apart, and only the second is a reason to stay.
+
+If the router is switched off for everybody, a new kernel goes back as well. It cannot know the difference. That costs one unnecessary change of the kernel and no more.
+
+In the simulator, with the virtual cable pulled out, the card's kernel took over 183 seconds after the new one had started, said why it was running, repeated the last lines of its predecessor's log, and stayed.
+
+> [!note] Not on the laptop yet
+> The way back has not run on the real machine when this is written. The result will be added here.
+
+## 6. How fast it is
+
+The connection uses the oldest kind of data frame for its band: one frame, one acknowledgement, at most 54 Mbit/s on the air. Measured from the development machine, which is on the same Wi-Fi, so that each byte uses the air twice:
+
+| | Contents | Programs | Kernel | Processor at rest |
+|---|---|---|---|---|
+| to the laptop, 1 connection | 12.9 Mbit/s | 38 % | 6 % | 56 % |
+| to the laptop, 8 connections | 12.8 Mbit/s | 44 % | 6 % | 50 % |
+| from the laptop, 1 connection | 10.1 Mbit/s | 45 % | 5 % | 50 % |
+| from the laptop, 8 connections | 10.3 Mbit/s | 45 % | 5 % | 50 % |
+
+One run each. About one in ten of the frames that arrived at the highest speed carried the retry bit.
+
+The table has a history. The first version showed a negative share for the kernel. I explained it with a guess: programs run on other processors at the same time, so our JavaScript must be what limits the speed. I passed this on as a fact. It was wrong. Programs run on one processor in this kernel. The script had divided the times by the kernel's own time instead of the time that had passed. Divided correctly, the processor rests half of the time, and it is not the limit at this speed. A negative share is a statement about the script.
+
+Why not simply send faster? One full frame at 54 Mbit/s needs this much time on the air (calculated):
+
+```text
+wait 34 + 67.5    begin 20 + data 232    pause 16    acknowledgement 28    = 397 µs
+```
+
+Only 232 of the 397 µs carry data. A signal ten times as dense would shorten these 232 and nothing else, and the result would be less than three times as fast. So several frames have to go in *one* transmission, with one answer that has a bit for each of them. That is what 802.11n and ac brought: aggregation, block acknowledgements, and a receiver that has to sort, because a repeated frame now arrives after later ones. It also changes section 3: the packet number may only be compared after the sorting, or every sorted-out frame looks like a replayed one.
+
+At a higher speed our own code would become the limit, at about 34 Mbit/s if one simply extrapolates. The cause was a convenience. Each message of the card is described once, as a list of fields, and a general function read the bytes by walking through that list, for every frame. Now the driver makes a specialised function from each description, once:
+
+| In the simulator, per frame | Before | After |
+|---|---|---|
+| reading a received frame's record | 136 µs | 5 to 18 µs |
+| the whole received frame | 779 µs | 15 to 38 µs |
+| writing the command to send | 74 µs | 8 to 10 µs |
+
+A test compares both forms for 41 descriptions, with valid and with invalid values. How much it brings on the laptop has not been measured.
+
+The code for 802.11ac with block acknowledgements exists on a branch and passes its tests against the imitation of the card. After sections 1 to 3 it is clear how much that says. It is switched on only for a limited time, falls back by itself, and waits for a day on which a person sits beside the laptop.
+
+## 7. What the imitation can and cannot do
+
+The imitation of the card and of an access point has, with its tests, about 2,000 lines. It runs on the development machine in seconds, needs no radio, and can do what no real access point does on request: be silent, repeat message 3, refuse a password after a good connection. Without it the driver would not exist.
+
+It has let three mistakes pass, and in the same way each time:
+
+| Mistake | What the imitation did | Which source knew better |
+|---|---|---|
+| no reset after the question (1.3) | accepted our order of steps | the fourth word of the card's report |
+| 20 bytes instead of 40 (2.3) | demanded 20 | the function of Linux that sends the command |
+| eight bytes too far (3.2) | filled a field as we understood it | the bytes of a refused frame |
+
+The conclusion is not to test less against it. It is to know what such a test shows: that the code does what its author means. Whether the author is right needs a source that the author has not written. In practice three habits came out of this:
+
+1. **Correct the imitation before the driver.** The old driver has to fail with it, and in the same way as on the real card. Then the cause is known and not only gone.
+2. **Write down what was refused or not understood.** A counter says that something happened. The number `00080000AAAA` said what.
+3. **Predict before each run on the real machine.** The prediction of section 1.3 was wrong, and because it was written down, no excuse could keep the wrong cause alive.
+
+## 8. Known, likely, unknown
+
+- **Measured on the laptop:** the times in sections 1, 2, 4 and 5.1, the counters in section 3, the speeds in section 6.
+- **Likely, not proved:** that lost answers to everybody caused the slow DHCP; that all 412 refused frames were repetitions like the 32 that were looked at.
+- **Shown only without the laptop:** the way back, a silent router, the faster frame code, 802.11ac.
+- **Unknown:** why the register of section 1.3 reads 0 after it was written; what really leaves the antenna, because no second receiver has listened; why the access point once sent us away 16 ms after it had accepted us.
+- **Not seen yet:** a new group key during a connection. The longest watched connection before this evening had 26 minutes; a longer one is running.
+- **True for this card only:** the reset between question and start, the field that counts 32, the layouts. **True for every WPA2 network with CCMP:** the four messages, the packet number, the difference between repeated and replayed.
+
+## 9. Next steps
+
+- The way back on the laptop, then a longer connection with a change of the group key.
+- The new frame code measured with the real radio, then 802.11ac at 20 MHz, later 80 MHz.
+- The kernel asks for more time before the lease of its address ends. Written and tested as a program on the development machine, not in a running kernel.
+- Low power while joined and idle. A first test lost a few of a hundred pings, and the watts have not been measured.
+
+## Related
+
+- [[PROJECT REPORT - F12-OS - Glimmung, a kernel that runs JavaScript and starts its own successor]]
+- [[PROJECT REPORT - F12-OS - What has to come back when a cable does]], section 14: who keeps the firmware's files
+- [[PROJECT REPORT - F12-OS - What a received byte costs a small kernel]]: the same kernel with a cable, at 932 Mbit/s
+- [[PROJECT REPORT - F12-OS - Who answers when a host asks a Bluetooth radio]]: the other radio on the same card
+
+In the repository: ticket `F12-WIFI` with four design documents, the drivers in `book/kern/devloop/js/drivers/`, the service in `js/services/wifi/`, the logs in `notes/hw-runs/`. Sources outside: Linux 7.3, `drivers/net/wireless/intel/iwlwifi`; RFC 2131, 2202, 3394 and 6070.
