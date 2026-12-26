@@ -493,6 +493,74 @@ The test has eight threads. Under a lock each compares its reading with the last
 
 On the laptop, one hour later, the corrected test, the setting and the clock passed. An answer of 1.5 ms came no later than alone; one of 3 ms, repeated every 6 ms, came 3.8 ms later, of which its share explains 3. The answer with 30 ms of calculation took 62.4, 46.9 and 33.5 ms with a lead of 5, 20 and 45 ms. The clocks agreed on eight processors. For the desk's start menu beside a calculation, a lead of 20 ms saved 13 and 11 ms in two rounds, and 45 ms saved 32 and 7. The rule had asked for 25 ms in both rounds, so the lead stays at 5. The measurement will be repeated: the menu itself had become 19 ms slower between two kernels, because a new order of its groups no longer fitted and the page was laid out twice. Two lines of its style sheet, which let a group go on in the next column, repaired that: at rest the menu takes 45.6 to 47.0 ms again (generation 165), where 48 had been foretold. Evidence: guide of ticket F12-SMP, sections 16, 19 and 20; `kernel/start.h`, `js/tests/turns.js`, `user/threads.c`; logs `2026-12-26-cycle50-gen149-desk-shares.txt`, `2026-12-26-cycle50-gen155-clock-and-ahead.txt` and `2026-12-26-cycle50-menu-repaired.txt`; Intel SDM, volume 2B, RDTSC; Linux 6.8, `lib/vdso/gettimeofday.c`.
 
+## 14. Added on 26 December, evening: a longer lead, whom it hurts, and who went first
+
+### 14.1 The desk without another processor
+
+With the menu repaired, the measurement of section 13 was repeated. Each number is the median of 20 presses of the start button beside a program that calculates without a pause; first and second round, all rows at the same limit of power, on one processor.
+
+| Lead after a sleep | The menu is there after | 9 of 10 within | The other program had, in a second |
+|---:|---:|---:|---:|
+| 5 ms | 86.8 / 88.8 ms | 97 / 101 ms | 658 / 666 ms |
+| 20 ms | 73.1 / 72.6 ms | 83 / 84 ms | 656 / 653 ms |
+| 45 ms | 48.0 / 49.1 ms | 71 / 85 ms | 642 / 644 ms |
+
+A picture of the menu needs some 45 ms of calculation. With a lead of that length the desk finishes before it has to share, and the menu comes as soon as on an idle machine. The model of section 13.2 had said 48. The other program stands still once for 45 ms and has some 3 % less in the sum. At rest and beside a film nothing changed by more than 1.4 ms, and no picture of the film was lost.
+
+This closes the question that section 13.1 left open. If the calculation leaves for a small core, the menu takes 48.4 and 47.5 ms. If the desk leaves for a large core, it takes 51.7 and 54.8. So for the person at the desk neither gives more than one number in the order of the turns, and neither is built for that purpose. What remains is the amount of work that the calculation gets done, and that has not been counted.
+
+### 14.2 The same error twice
+
+The test for the lead failed on the laptop. An answer with 30 ms of calculation came after 63.6 ms with a lead of 5 and after 48.6 with 20; 59.5 and 44.5 were foretold. With 45 it was right to a tenth.
+
+The same 4.1 ms twice suggest a constant in the kernel, such as the end of a turn that has to be awaited. The cause was in the formula:
+
+```text
+wrong:   due = alone + max(0, 30    - lead)
+right:   due = alone + max(0, alone - lead)
+```
+
+"30 ms" is an amount of work, counted at the speed of the fastest of 40 short pieces. A long calculation is slower than its fastest piece, and the laptop needs 34.5 ms for it when nothing else runs. The service shares what it really needs beyond its lead. The corrected formula gives 64.0, 49.0 and 34.5. With 45 ms nothing is left to share, so that row could not show the mistake.
+
+Two explanations that fit the same numbers need a case in which they differ. For 60 ms of work with a lead of 45, the constant foretells an answer 4 ms later than the old formula, the real length one about 10 ms later. It was 7.6 and 9.0 ms in two runs of a simulator.
+
+### 14.3 Whom a longer lead hurts
+
+The rule for the new number had one film and one calculation. Before the number may become the start value, each kind of program was asked for.
+
+"Ahead" is measured from the least account of all programs that are ready. Consider a machine that rests most of the time and one program that needs 1 ms of every 4. It is nearly always the only one that is ready, so the least account is its own, and it moves with it. This program is never ahead of the measure, although it uses a quarter of the time. A second program wakes, begins with the whole lead and needs 40 ms. In the simulator the first one then stood still for 3.2 ms with a lead of 5, and for 37.4 ms with 45.
+
+None of the measured rows could show it. Beside a calculation somebody is always ready, and at rest the moving dot belongs to the desk itself, which has the lead.
+
+The repair is one addition. The time in which the processor rested is added to the measure:
+
+```c
+void procs_rested(u64 ns) { least += ns; }
+```
+
+The rest then acts like one more program that is always ready. A program that needs less than half of the time falls behind that measure, so it is ahead when it wakes. In the simulator it waited 0.5 ms afterwards, with both leads. One kind of program remains for which the longer lead is a loss: one that needs more than half of the time without an end and has nothing in stock. It may stand still for 45 ms in one piece.
+
+The repair has not run on the laptop yet, and the start value is still 5 ms.
+
+### 14.4 Who had the processor meanwhile
+
+Sums of time do not explain a late program. The kernel now writes down the single cases: a program was ready, got the processor 8 ms later or more, and these programs and these parts of the kernel ran meanwhile.
+
+The difficult part is the beginning of the wait. A kernel with one loop finds out in that loop that a sleeper's time is over. If a driver has just kept the loop for 20 ms, the sleeper has been ready all that time, and a kernel that counts from its look would report no wait. The wait has to begin at the moment for which the program had asked. In the test one call keeps the loop for 200 ms, and two services that sleep for 3 ms at a time have waited 199 to 202 ms, under the name of that call. With the later beginning, planted as a mistake, both waits disappear.
+
+The view is right to about 1 ms, because turns of one program that begin within the same millisecond share an entry. That is the price for a small ring: two programs that ask each other take turns of 3 µs.
+
+What it costs is open. In a simulator a question to a service took 83.7 µs in the kernel before and 84.7 to 85.8 with it. The kernel before, with the same amount of memory and code added and never used, took 86.8 in one start and 83.7 in the next. A difference of 2 % cannot be assigned to the new code by such a measurement.
+
+### 14.5 What holds elsewhere
+
+- A test's formula is a claim like any other. If it is off by the same amount twice, look for a quantity that is written down in one place and measured in another.
+- A number that helps the program in front has to be tested with the ones behind it, and with a machine that is idle as well as with one that is busy.
+- A simulator whose computer has other work stops now and then. Its kernel cannot see that; a program inside can, by its own clock, and Linux outside counts it in the second number of `/proc/PID/task/TID/schedstat`. Two of our tests failed only in such runs.
+- To judge a cost of 2 %, first change the kernel in a way that cannot cost anything, and see how much the number moves.
+
+Evidence: guide of ticket F12-SMP, sections 19 to 21; `kernel/proc.c`, `kernel/waited.c`, `js/tests/turns.js`; scripts 26 to 29 of the ticket and its folders `sources/ahead` and `sources/waited`; logs `2026-12-26-cycle50-ahead-and-calculation.txt` and `2026-12-26-cycle50-ahead-45-tests.txt`.
+
 ## Where things are
 
 In the repository `2026-12-24--f12-os`, below `book/kern/devloop`:
