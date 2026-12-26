@@ -35,7 +35,7 @@ The report explains the design from the first instruction of the guest to its di
 > - Linux asks for devices that no table names, and keeps memory that it calls free. Both were found by counting what the guest does.
 > - Arithmetic is as fast as outside. Steps through 16 MiB in random order are 9 % slower and fail our limit of 5 %. The reason is the second set of tables: with 4,096 pages, a step takes 3.5 ns longer.
 > - An encrypted Ubuntu from a test disk has its login 13.3 s after its start on the laptop, a small desktop has a window, and the laptop's own drive refuses the guest. In a simulator only, so far: the password reaches nobody but the guest (section 10).
-> - On another processor than the desk's, a guest that calculates takes 1 % of the desk's processor instead of 95. It is itself 7 % slower there, and each exit costs 6 to 7 µs more. A typed letter seemed to be late there; the clock of the test was (section 10.8).
+> - On another processor than the desk's, a guest that calculates takes 1 % of the desk's processor instead of 95. It is itself 7 % slower there, and each exit costs 5 to 7 µs more. A typed letter seemed to be late there; the clock of the test was, and a second run has confirmed it (section 10.8).
 > - Not done: the installed Linux on the laptop's own drive, more than one processor.
 
 **Status.** Run on the laptop: starting, stopping, a shell in a window, disks in memory, the network, a change of the kernel under a running guest, and the build of Linux 7.3. The repository is private; short excerpts are shown here.
@@ -398,19 +398,37 @@ Now the test of the echo. It types a letter, waits for the echo, wipes the lette
 | the clock shows | 9.0 | 9.95 |
 | measured | 9.08 | 10.02 |
 
-The echo arrives at the same time in both cases. Beside the desk the clock starts later. In six rows of measurements the echo's difference and the question's difference agree within 0.04 ms. One step of the calculation is still taken from the question and not from the wiping out itself; the test measures it now.
+The echo arrives at the same time in both cases. Beside the desk the clock starts later. In six rows of measurements the echo's difference and the question's difference agree within 0.04 ms. One step of the calculation was taken from the question and not from the wiping out itself. A second run measured it, further below.
 
 Before that, three other reasons had been looked for in the simulator, whose numbers scatter by more than a millisecond: the order in which programs get their turns, the price of a way home, the guest's answer to a key. The laptop's numbers were so steady that two differences of the same size, with opposite signs, stood in one table. *If a measurement compares two arrangements, each step of the measuring has to take as long in both, or be measured itself.*
 
-**The rule for the echo has had three forms,** and a "passed" says little without the form. Written before the first run: a letter at most 0.5 ms later than at home, and none takes 20 ms. It failed every time, and its second half could never hold, since the monitor waits for 20 ms on purpose. Changed after the failure: the same for a question to the monitor. It passed, but it does not touch the guest, and whoever is elsewhere wins it by a turn. The third form lets the test rest for 45 ms before each letter, so that the 20 ms begin with that letter in both places. It was written before its first run. In the simulator it passed in four rows of five; on the laptop it has not run yet.
+**The rule for the echo has had three forms,** and a "passed" says little without the form. Written before the first run: a letter at most 0.5 ms later than at home, and none takes 20 ms. It failed every time, and its second half could never hold, since the monitor waits for 20 ms on purpose. Changed after the failure: the same for a question to the monitor. It passed, but it does not touch the guest, and whoever is elsewhere wins it by a turn. The third form lets the test rest for 45 ms before each letter, so that the 20 ms begin with that letter in both places. It was written before its first run. In the simulator it passed in four rows of five.
+
+**The second run,** 55 minutes later, had a prediction: the letter that is typed after a rest takes 20 to 22 ms in both places, and the answer to the wiping out about 1 ms beside the desk and less than 0.1 elsewhere. If one of the two were wrong, so would be the explanation. Medians of five rounds, in microseconds:
+
+| | Beside the desk | Elsewhere | Difference |
+|---|---|---|---|
+| a letter's echo, as in the first form | 9,076 to 9,086 | 10,027 to 10,039 | +942 to +961 |
+| the answer to the wiping out | 1,021 to 1,022 | 24 to 29 | −992 to −998 |
+| a letter after 45 ms of rest | 20,157 to 20,240 | 20,157 to 20,174 | −79 to +14 |
+
+The third form passed in all five rounds, and nothing in the explanation is inferred any more.
+
+**What stays missed, and what it costs.** The rules as they were first written are still not kept, and the second run said so again: 93.3 % of the speed, 1.6 to 1.8 times as long for a work of nothing but exits, 0.95 ms more for the echo. For somebody who works with such a guest they mean different things:
+
+- *The speed* costs 7 % of every calculation in the guest: 64 s instead of 60. In exchange the desk keeps 99 % of its processor and not 4.
+- *The exits* cost 5 to 6 µs each. A build of the Linux kernel with its 1.4 million exits would take 7 to 8 s longer, 3 to 4 %, and together with the lower speed about a tenth. This is calculated.
+- *The echo* costs nothing, because the letter is not later. But the 20 ms themselves are felt in both places: the monitor collects what the guest writes for so long, even if it is a single letter after a long rest. To send the first one at once and to collect only what follows would remove most of the wait. It is not built.
+
+The test's own summary had said PASS under these lines, because it only counted the rules as they are judged now. It names the missed ones now. A reader who looks at the last line alone should learn that there is more above.
 
 ## 11. What is missing
 
-- **On the laptop itself:** the password on a real keyboard, the desk beside a guest that paints without a pause, a crash of the kernel while a guest is on another processor, and the third form of the rule for the echo.
+- **On the laptop itself:** the password on a real keyboard, the desk beside a guest that paints without a pause, and a crash of the kernel while a guest is on another processor.
 - **The Linux that is installed on the laptop's drive.** It waits for its owner's decision.
 - **More than one processor for a guest.** A build uses one of eight today, wherever that one is.
 - **Sound, and pictures drawn by the graphics engine.** The guest paints with its processor.
-- **A guest does not survive** a change of the kernel or sleep. It ends as after a power cut.
+- **A guest does not survive** a change of the kernel. It ends as after a power cut. A sleep in which all programs stay in memory keeps it in a simulator, unless it was given a password; on the laptop that has not been tried.
 - **No protection against side channels.** A guest with hostile code could try to guess what the kernel holds. For our own Linux this was accepted.
 
 ## Where things are
@@ -421,7 +439,7 @@ In the repository `2026-12-24--f12-os`:
 - `book/kern/devloop/user/guest/`: the monitor; `boot.c`, `acpi.c`, `cpu.c`, `apic.c`, `clock.c`, `virtio.c`, `disk.c`, `ext4.c`, `screen.c`, `input.c`, `secret.c`, `net.c`
 - `book/kern/devloop/js/drivers/machine.js`: the interface in JavaScript that describes and starts a machine
 - `ttmp/2026/12/25/F12-GUEST…`: the design guide with the rules, the diary, the scripts, the sources
-- `notes/hw-runs/2026-12-25…`, `2026-12-26-cycle50-linux-guest-step-3.txt`, `2026-12-26-cycle50-gen132-ubuntu-from-a-test-disk.txt`, `2026-12-26-cycle50-gen150-guest-elsewhere.txt` and `2026-12-26-cycle50-gen152-guest-elsewhere.txt`: the records of the laptop
+- `notes/hw-runs/2026-12-25…`, `2026-12-26-cycle50-linux-guest-step-3.txt`, `2026-12-26-cycle50-gen132-ubuntu-from-a-test-disk.txt`, `2026-12-26-cycle50-gen150-guest-elsewhere.txt`, `2026-12-26-cycle50-gen152-guest-elsewhere.txt` and `2026-12-26-cycle50-guest-elsewhere-again.txt`: the records of the laptop
 - section 22.9 of the book: the first guest, of twelve instructions, and what a Linux, a disk, a password, a window and another processor add to it
 
 The build of Glimmung inside such a guest has a report of its own: [[PROJECT REPORT - F12-OS - A kernel that is built on the machine it runs on]].
