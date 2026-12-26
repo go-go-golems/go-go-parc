@@ -182,6 +182,15 @@ The other result is the size. A window that changes completely 30 times a second
 > The test itself had two mistakes. Its film was not compressed, 1.4 MB for each picture, so that it was late in half of the cases without any recorder. And a window was painted beside it only while the recording ran, so the cost of the painting cannot be told from that of the recording. The next run has both: a compressed film, and a time with the painting alone.
 >
 > A film of the pattern, 30 pictures a second, was not disturbed: none left out in 60 s, at 6.4 % of one processor for the recording. A still desk needed 45 MB in a minute, because a clock changes 190 points once a second and each time a whole picture is stored.
+
+> [!note] Added on 26 December 2026, 05:35
+> The laptop has confirmed the order for a real film. A compressed film of 1280 × 720 points, 60 pictures a second, decoded by a program that keeps no reserve: none of 1,200 pictures late, alone, beside a window that is painted, and while that window is recorded. The slowest took 14.5 of the 16.7 ms that it may take. The recording has 598 of 600 pictures. Each waited for the gap behind a picture of the film.
+>
+> The uncompressed film of the first test has no room. It is late by up to 521 ms beside the painting alone, and by 624 ms beside painting and recording. That misses the limit that was set before. The recording gave way, with 8 pictures in 20 s, and one run cannot say whether it caused the difference. But the painting explains only half a second of the first 3.7 s, so most of that came with the recorder. The imitation of the engine did not predict it: it knows nothing of the memory and the processor, which both programs share as well.
+>
+> The other tests of that run: a window that is marked as private was in none of 44 pictures of the screen while it moved, and the same window without the mark was found in 37 of 43. A film of one tile showed its neighbour in none of 12 pictures. Sound has not been measured on the laptop yet.
+>
+> For the still desk there is a trial on another computer. H.264 has a word for "this block is as before" and one for "here are the points, uncompressed". A film of only these two needs no video engine and has 4.3 MB a minute instead of 50, for the same pictures. FFmpeg decodes it exactly.
 - **Seen in a browser that stands for the panel:** a rectangle drawn by hand on a picture of the source, a film that follows a tile without memory of its own, and a window with private things that is grey in the film.
 - **Not built:** drawing the rectangle on the desk itself, the next picture while this one is encoded, and a codec that stores differences. With JPEG each letter that somebody types costs a picture of some 400 KB. That is the price for an encoder without foreign firmware that worked on the first evening.
 
