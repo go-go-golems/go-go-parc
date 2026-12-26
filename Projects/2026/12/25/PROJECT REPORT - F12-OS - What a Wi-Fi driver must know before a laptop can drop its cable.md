@@ -36,7 +36,7 @@ One difficulty returns in almost every section. Three times our code was wrong a
 > - While a file comes or goes, everything else waits 0.12 to 0.16 s. In one direction the queue stands in the access point, in the other it is ours.
 > - If the new kernel has no network after three minutes, it goes back to the last good one by itself, once.
 
-**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Also on the laptop, for a few minutes at a time and switched on by a call: 802.11ac at 20 MHz. Every start still begins with the old kind. Not seen yet: an hour with 802.11ac, a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
+**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Also on the laptop, for a few minutes at a time and switched on by a call: 802.11ac at 20 MHz. Every start still begins with the old kind. It has also stayed connected for an hour, almost without traffic. Not seen yet: 802.11ac under load for longer than a minute or two, a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
 
 ## 1. The card is a computer that has no program
 
@@ -414,7 +414,11 @@ The wrong prediction came from a wrong inference. TCP may have 2,000,000 bytes o
 
 ### 6.4 Which kind a connection begins with
 
-The old one, until 802.11ac has lasted an hour with a change of the group key. When it is chosen for all connections, one failure is enough to bring back the old kind, and it stays until somebody asks again: joining fails, the router does not answer for ten seconds, the connection ends within a minute, or for the third time in half an hour, or the card stops. Wi-Fi may be the only way to this laptop, so a second try with the way that has just failed is worth less than a slow connection. These ways back have run against the imitation only.
+The old one, for now. An hour with 802.11ac has passed: one connection, 185 looks at it, none of our 667 frames lost. But the laptop's traffic went over its cable, and in the whole hour the radio carried 1,455 frames in both directions. At full speed that is a fifth of a second. The hour shows that the connection stays. It does not show that it carries a load, and the rules written for it had not asked for one. The access point did not change the group key in this time.
+
+In the last 20 minutes the driver's memory rose by 93 KB, after half an hour without any change. That looks like a leak that begins at a certain number of frames. The size of the first step named the cause: 3,888 bytes are 243 values of 16 bytes, which is what the JavaScript engine adds when a list of 486 entries is full. The driver keeps a few objects for each place of the ring that it has used once, and the 486th frame had just gone out. In the same engine on another computer this ends at 1.1 MB, when all 1,024 places have been used, and does not grow in the next 99,000 frames. On the laptop that still has to be seen.
+
+So the next test is ten minutes under full load, with the rules fixed: one connection, no refused frame, the last third as fast as the first within 20 %, and at most 0.1 MB more memory after the first seconds. If it passes, 802.11ac becomes the usual kind. One failure is enough to bring back the old kind, and it stays until somebody asks again: 802.11ac cannot join where the old kind can, the router does not answer for ten seconds, the connection ends within a minute, or for the third time in half an hour, or the card stops. Wi-Fi may be the only way to this laptop, so a second try with the way that has just failed is worth less than a slow connection. These ways back have run against the imitation only.
 
 ## 7. What the imitation can and cannot do
 
@@ -451,7 +455,7 @@ The conclusion is not to test less against it. It is to know what such a test sh
 ## 9. Next steps
 
 - A shorter queue for what the laptop sends with the old kind: at most 10 ms in the card, and a ping under 30 ms beside a file, for at most 5 % of the speed.
-- An hour with 802.11ac at 20 MHz, with a change of the group key in it. Then it may become the usual kind.
+- Ten minutes with 802.11ac at 20 MHz under full load. Then it may become the usual kind. A change of the group key is still to be seen, with either kind.
 - More than 32 frames with the card at one time, with a rule written before: at least 15 % more speed, or 32 was not the limit.
 - 80 MHz, after that.
 - The kernel asks for more time before the lease of its address ends. It runs on the laptop, and the kernel knows its lease of two days there; the question itself, after one day, has been seen in the simulator only.
