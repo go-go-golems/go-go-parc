@@ -32,9 +32,9 @@ On 25 December 2026 threads of programs began to run on the other seven, althoug
 > - Random work that calls the kernel all the time became 2.0 times as fast with one other processor and 3.0 times with four. With more, the first processor is the limit.
 > - A thread that returned from another processor was always served first. One program could thereby keep all others from the first processor for more than a second. The advantage now ends after one millisecond.
 > - An idle laptop takes no more power with the feature on: +0.005 W, with a margin of 0.008. This holds for the lightest rest of the chip, the only one that the laptop reached during the measurement.
-> - Not known yet: whether a film gains from this, and what a film then costs.
+> - The same film took 5 % less power, for the whole chip, when the decoding threads could use one small core as well. With four small cores it took as much as with none, and with one large core 2 % more. No picture was lost.
 
-**Status.** The feature is in the kernel and off by default. Run on the laptop: the hand-over, the old translations, seven minutes of random load, and the display of each processor's load. Written but not run on the laptop: a program that asks for the feature in its own first line. Measured: the power of the idle laptop. Not measured: films, their power, and an hour of random load. The repository is private; short excerpts are shown here.
+**Status.** The feature is in the kernel and off by default. Run on the laptop: the hand-over, the old translations, seven minutes of random load, and the display of each processor's load. Written but not run on the laptop: a program that asks for the feature in its own first line. Measured: the power of the idle laptop, and that of one film. Not measured: an hour of random load, other films, ordinary web pages, and battery operation. The repository is private; short excerpts are shown here.
 
 ## 1. The problem
 
@@ -213,8 +213,8 @@ The counter must be higher, because it includes the way in and out of a thread a
 
 ## 7. What is missing
 
-- **Power.** Spreading work does not save energy by itself, because the same instructions are executed. It can save if the processors then run at a lower speed, or if small cores need less energy for the same work. An idle laptop must not take more than before. The idle laptop has been measured, as the next section describes. The same film on one processor and on several has not.
-- **Films.** The program with the web engine, which also decodes films, has not used another processor yet.
+- **Power.** Spreading work does not save energy by itself, because the same instructions are executed. It can save if the processors then run at a lower speed, or if small cores need less energy for the same work. An idle laptop must not take more than before. The idle laptop has been measured, as section 8 describes, and one film, as section 9 does.
+- **Windows that are taken back.** The program with the web engine has decoded films on other processors. The kernel has not yet taken a window's memory back from it at the same moment.
 - **Duration.** The rule asks for an hour of the storm. There are seven minutes.
 - **The cost while it is off.** Giving up the processor and getting it back takes about 2.6 µs. An older kernel took 2.4, but it was measured right after its start and the new one after several tests, and one and the same kernel differs by 0.17 µs between two such states. The cost is too small to be seen in these runs.
 
@@ -241,14 +241,36 @@ So after work the seven processors return to a state that costs as much as if th
 
 The measurement has a limit of its own. A chip as a whole has states of rest too, C2 to C10, and it can only enter a deep one if all its processors rest deeply. During all phases the panel was lit, a screensaver painted 19 times a second, and the chip was in C2 for 91 % of the time and never deeper. In C2 there is little to lose. Should the laptop one day rest in C8 or C10, a processor that prevented this would cost far more, and this measurement would not have shown it. It has to be repeated then.
 
-## 9. What holds elsewhere
+## 9. A film on one processor and on several
+
+The program with the web engine decodes a film with two threads. The film for the measurement has 1920 x 1080 points, 30 pictures in a second and much movement, and it was shown at 640 x 360 points in a window. The sound was muted and the charger connected. Before each run the film stood still for a minute, and the last 20 seconds of it are the state of rest; then it played, and 30 seconds were measured. Each way came twice, forwards and backwards.
+
+| The program may use | The film adds, for the chip | The chip in all | The program's time in a second | Of it elsewhere |
+|---|---:|---:|---:|---:|
+| the first processor | 4.08 W | | 134 ms | 0 |
+| and one small core | 3.67 W | -5.1 % | 189 ms | 172 ms |
+| and two small cores | 3.74 W | -4.2 % | 189 ms | 174 ms |
+| and four small cores | 4.08 W | -0.4 % | 189 ms | 174 ms |
+| and one large core | 4.29 W | +2.4 % | 136 ms | 120 ms |
+
+Two runs of the same way differed by 0.04 W at most. In each run some 900 pictures were shown, none was lost, and three pictures that were compared point by point were the same in all ways. The rule fixed before allows the feature for a program that loses no picture and costs at most 5 % more energy, so the film passes it.
+
+**Longer and cheaper.** About 116 ms of work in each second moved to the small core and took 172 ms there. A small core needs so much less power that 1.5 times the time still costs less energy. On the second large core the same work took the same time as before and more energy, probably because one more large core was awake.
+
+**Four are not better than one.** With one, two and four small cores the program worked for the same 189 ms, and with four it made fewer calls. So the additional 0.4 W are not work. What differs is the waiting: the kernel lets every processor that may get a thread wait in C1, the lightest state of rest, for as long as the feature is in use. Four small cores in C1 instead of one are the likely cause. This is an inference from the code; the measurement did not record the states of the single cores.
+
+**What the first attempt was worth.** An earlier, shorter run had given -3.8 % for two small cores. It was not used, because the window with the film was not on the screen, and so the pictures were decoded and never painted. The script now opens the window itself, and it refuses to measure until the kernel reports that the pictures are seen.
+
+## 10. What holds elsewhere
 
 1. A kernel that was written for one processor can let programs use the others without becoming parallel itself. This pays if the kernel's part of the work is small, and it ends where system calls are frequent.
 2. A word that names the side whose move it is replaces a lock wherever ownership passes back and forth between two sides.
 3. The test for a missing invalidation should be able to leave the invalidation out. Otherwise its zero proves nothing.
 4. A test that waits by asking uses the resource that it measures. With a pause between the questions, and the corrected scheduler, the cost of a trip in the same test fell from 20.9 to 5.9 µs.
 5. A measurement should also record whether the thing to be measured happened at all. Here one number beside the watts, the time outside, showed that it had not.
-6. Whoever is given precedence needs a limit to it, and the program to watch is the one that is *not* being measured.
+6. Random load does not find every mistake. With the question about translations left out on purpose in a simulator, the storm still reported every result as right, because each of its threads gave back only memory that no other thread had read. A mistake that needs two processors at one address needs a test that brings them there.
+7. Small cores can save energy although they need more time, but only as many of them as have work. A core that waits in a light state of rest costs something too.
+8. Whoever is given precedence needs a limit to it, and the program to watch is the one that is *not* being measured.
 
 ## Where things are
 
