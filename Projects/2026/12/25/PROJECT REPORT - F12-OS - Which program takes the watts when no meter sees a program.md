@@ -302,6 +302,7 @@ The mistake with the fan deserves a second look. The explanation was plausible, 
 - 0.34 W disappear between the package and the laptop when the tick stops. The first step to an answer is to change the state of rest and the tick one at a time, with the battery as a third meter.
 - Of the 17.8 W that the laptop takes at rest, 5.3 are the chip's, about 4 belong to the monitor, and about half a watt to the light. Some 8 W have no name: the hub, the fan, the memory, the converters, the panel without its light.
 - In the deepest states of the chip the counter 64Dh is in doubt, because something inside the chip has to add it up. The rule for these states is to use the battery's own charge as the witness.
+- (Since 26 December the accounts cover all processors: section 12.)
 - An event that one service sends to many is not counted as a question. A service that sends too many can be seen only through the time of its listeners.
 
 ## 11. Working rules
@@ -313,6 +314,60 @@ The mistake with the fan deserves a second look. The explanation was plausible, 
 - Before a difference is believed, measure the same thing twice with nothing changed. That gives the smallest difference that means something.
 - Go back and forth between two states, and throw away a pair in which somebody has moved a plug.
 - Always show the part that nobody can explain. A list whose sum is right by its form would hide it.
+
+## 12. Added on 26 December: accounts for eight processors, and a program that seemed to grow
+
+### 12.1 What 100 percent means now
+
+Section 9 said that "100 %" would need a new definition once programs use more than one processor. They can now, for long calculations, if somebody allows it ([[PROJECT REPORT - F12-OS - How a kernel for one processor lends seven more to its programs]]). The kernel keeps its lists on the first processor only and lends the others to single threads.
+
+The kernel's text `bench.load()` therefore has one more part, `out`: for each other processor, for how long threads were on it. The same time is also in the account of the program to which the threads belong. This gives an equation that can be checked:
+
+```text
+sum of all accounts  =  time on the clock  +  sum of "out"
+```
+
+On the page, 100 % is still one processor. With made-up accounts in which 70 and 50 % of two others are used, a program shows 157 %, of which 37 were on the first processor. A thin bar for each other processor stands under the main one.
+
+Is the new account right? Each processor has a counter of its own that runs only while it is awake. On the laptop, two processors were awake for 86.7 and 85.3 % of the time by their own counters, and the kernel's account said 81.3 and 79.8. The rule had been fixed before: the counter may be up to 10 % of the time above the account, and hardly below it. The account counts the program's thread. What the processor does before and after it, such as fetching the thread and going back to rest, is time awake that belongs to nobody. The account is therefore a lower limit for the work of a processor.
+
+Since the morning of 26 December the pages also say in words who uses which processor, and why no other one is used:
+
+```text
+Programs use one processor only.
+Programs use one processor. No other one is needed now.
+page uses processor 4, too.
+```
+
+The first line means that the switch is off, the second that it is on and nobody has asked. Before, both looked the same, seven resting processors, and the laptop's owner asked whether that was normal. A display that shows a state without its reason leads to exactly this question.
+
+### 12.2 The question about memory
+
+During the night of 25 to 26 December, free memory had fallen by about 1.1 MB a minute. That is a small number, and in some days it would fill the laptop. Which program was it?
+
+A script read the memory of every service once a minute while nobody did anything. After 20 minutes the answer looked clear:
+
+```text
+free memory -1358.6 KB a minute, the programs' own +1135.7, over 20 minutes
+  saver         +1151.7 KB a minute, 1368 to 44520 KB, up in 19 of 20 steps
+```
+
+The number agrees with that of the night. `saver` paints the picture that appears when nobody is there. Everything seemed to fit: name, rate and time.
+
+A mean over time says nothing about the course. The script was changed so that it prints every value, and ran again for 34 minutes:
+
+```text
+saver, KB: 1368 1368 41436 41504 41512 41524 41524 41524 … 41532 41532
+free memory, KB a minute: -2309.9 in the first half, -12.9 in the second
+```
+
+The program takes 40 MB once, when it begins to paint, and then stands still. From the first to the last value that is a straight line only for somebody who sees nothing but these two. "1,151.7 KB a minute" was the size of one step, divided by the length of the observation. With 34 minutes instead of 20 the same step became 416.9.
+
+A second script then divided all pages into free ones, those of each program and those of the kernel, and let the machine work hard for eleven minutes on up to eight processors. The kernel took 71 more pages with the first load, the stacks of the seven other processors, and none after that.
+
+So two suspects are cleared, and the question of the night is open. Its rate did not come back in either run. That the first number agreed with it so well was chance.
+
+Two rules follow. When a quantity is said to grow, print its course, or at least the two halves. And a number that agrees with an earlier one confirms it only if the length of the measurement would not have changed it.
 
 ## Sources
 

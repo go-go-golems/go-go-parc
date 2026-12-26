@@ -244,6 +244,9 @@ A clock measures how long something took. Whether it was *slow* is another quest
 - Fix the number that counts as success before the first run.
 - Before asking why something is slow, ask whose time it was.
 
+> [!note] Added on 26 December
+> The programs' files are now kept on the laptop. The service `images` writes them to the memory card, and what "written" has to mean for that is the subject of [[PROJECT REPORT - F12-OS - What has to be true before a database may say saved]].
+
 ## Sources
 
 - Intel 64 and IA-32 Architectures Software Developer's Manual, volume 3A: sections 5.5.4 and 5.7 (entries and page faults), 5.10.4.3 (spurious page faults).

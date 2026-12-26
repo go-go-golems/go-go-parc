@@ -154,6 +154,8 @@ Slow work takes less energy for each step but lasts longer, and everything that 
 
 *One run. Work and its energy are measured. The last column adds the rest at the 6.4 W that the idle package took in the same run.*
 
+*(Note of 26 December 2026: the 6.4 W were measured while every processor asked for full speed. Section 13.2 says what that does to this table.)*
+
 The energy of the work alone favours the fastest run, and that is where a careless comparison would end. But the package goes on taking 6.4 W afterwards, and so hurrying loses here.
 
 The result depends only on the power of that rest. Two of the lines cross at 2.5 W and at 6.2 W. If the package took less than 2.5 W between two pieces of work, the fastest run would be the cheapest. Above 6.2 W the slowest one is. Between the two it is the speed that the processor had chosen by itself. The name of the mechanism says which case it is made for: Race to Halt pays when the halt is deep. Under our kernel it is not.
@@ -367,13 +369,109 @@ The kernel's way of waiting can change in four steps, each with its own proof. F
 - Ask of each rule for success whether the comparison would fail it. If not, the rule shows nothing.
 - A check that counts events should also write down when they came.
 
+## 13. Added on 26 December 2026: requests, a wrong zero, and two things that are built
+
+This section continues the report. The first two parts are measurements of the afternoon of 25 December that belong to sections 4 and 5. The last two describe what was built on the morning of the 26th. That has not run on the laptop, and each part says so.
+
+### 13.1 One processor's request changes nothing
+
+Section 4 asked all eight processors for the same speed. A program that wants to work slowly, such as one that paints a screensaver, would rather ask for its own processor alone. Does that help? The test got a scene for it. Processor 0 asks for 800 MHz, the seven others go on asking for everything, and the pair of counters APERF and MPERF says how fast processor 0 really runs:
+
+| Who works beside processor 0 | Processor 0, which asks for 800 MHz |
+|---|---|
+| nobody; the seven others rest in HLT | 4,489 MHz |
+| the other half of its own core | 4,489 MHz |
+| another large core | 4,190 MHz |
+
+The request has no effect, even in the first row, where nobody else has any work. A resting processor still holds the request that was written into its register last, and it still counts. Section 2 has the reason why this is possible: in the state C1, which HLT enters, the clock of a core stands still and nothing else changes. That its request goes on counting is an inference from the table. Whether a core in C6, which has given up its voltage, loses its say was not measured.
+
+The practical consequence is a rule for kernels. A low speed is a decision for the whole processor. Somebody who sees all programs has to take it and write it on every processor. In Glimmung this is a function of the kernel now, and a program asks for it instead of writing a register. It is switched off until somebody has measured what it saves.
+
+The same run measured how long a change takes, by writing the request and then reading the present ratio in register 198h until it differs, ten times in each direction. From full speed down it takes 36 to 52 µs, and back up 64 to 82 µs, on both kinds of core. During such a change the reading processor could not look at its register for up to 51 µs. That fits a clock that stands still while voltage and frequency change, but the test cannot prove it.
+
+### 13.2 946 millijoules that were called zero
+
+The log of that run contains this line, shortened:
+
+```text
+a small core, asked for 800: 798 MHz; 150367 us for the work;
+meanwhile the processor took 946 mJ, 0 more than at rest
+```
+
+A core that works for 150 ms and costs nothing is impossible. The arithmetic was right, and one of its two numbers was measured in the wrong situation.
+
+The test had measured rest once, at its beginning: 6,416 mW. At that time every processor asked for full speed. In 150.4 ms such a rest takes 965 mJ, which is more than the 946 mJ that the package took while a core was working. The program cut negative differences off at 0, and so the line says 0.
+
+The explanation follows from the same property of C1 as in 13.1. The clock stands still and the voltage stays. The voltage belongs to the speed that is asked for. So a package rests more cheaply when everybody asks for little, and rest under one request may not be subtracted from work under another one. This is the likely explanation and has not been measured directly.
+
+The mistake had already done damage. An earlier run gave 47 mJ for the same slow work, and the textbook said that a step costs four times as much at 4.5 GHz as at 0.8. The next run gave 6 mJ. Both are differences of two numbers near 1,000, measured under different conditions. The sentence is gone, and the price of slow work alone is unknown until the repaired test has run. It measures the rest again after each change of the request.
+
+What remains of the table in section 5? The totals in its last column consist of measured work and a calculated rest at 6.4 W. The first row has no rest, so its 1,012 mJ stand. The third row's rest belongs to a request for everything, which is how it was measured. The middle row is the doubtful one. Its processors asked for 800 MHz, so its rest was probably cheaper than 6.4 W, and its total of 1,033 mJ is an upper limit. The slow run and the processor's own choice were only 21 mJ apart. Which of the two is cheaper is therefore open. That the fastest run is the most expensive of the three is not touched by this.
+
+Two rules come out of it. A difference needs both of its numbers from the same conditions. And a program that replaces an impossible negative number by 0 hides the only sign of such a mistake. The test now prints how much *less* than rest the work took.
+
+### 13.3 Waiting for microseconds without the kernel
+
+*Built on 26 December, switched off, not run on the laptop. The numbers for the trip are measured; everything about the three instructions is a prediction.*
+
+Sections 2 and 6 are about processors that have nothing to do for milliseconds. Programs also wait for much shorter times. A thread wants a lock that a thread on another processor holds, and gets it back after a microsecond or two. It can read the lock's word in a loop, at full speed. Or it can ask the kernel to be woken. In Glimmung the kernel runs on the first processor only, so a thread elsewhere needs a trip for each question: 5.2 µs from a small core, 3.3 µs from a large one.
+
+Intel's processors since the 12th generation of Core have three instructions for the time in between. `UMONITOR` watches the 64 bytes around an address. `UMWAIT` rests until somebody writes there, until a given time, or until an interrupt. `TPAUSE` does the same without watching. Programs may use them without a system call. The order matters:
+
+```text
+end = now + 5 us
+do:     umonitor [word]                      watch
+        if (word != value) return CHANGED    look
+        umwait(end)                          rest
+until   now >= end
+ask the kernel to sleep until somebody wakes this word
+```
+
+If the program looked first and watched afterwards, a write between the two would be missed: the look came too early for it, and the watching too late.
+
+The 5 µs are the price of the trip. A thread that waits as long in place as the other way costs never pays more than twice what the better choice would have cost, whatever the wait turns out to be. For words whose waits are always long, such as a decoder's wait for the next picture, a small table remembers failures: after each one, the next 1, 3, 7 and up to 63 waits at that word go to the kernel at once.
+
+The kernel contributes three things. It limits a single rest with register E1h, to 100,000 ticks or 40 µs, which is Linux's value too. It writes the processor's number into a register that the instruction `RDTSCP` returns together with the time, so that a thread on the first processor knows, without a call, that it must not wait there. And it says in a page that every program can read how long waiting in place is allowed. That number is 0 until the measurement has shown that all of this is worth it.
+
+The rules for that measurement were written before the code: the limit has to end a rest after 40 µs and has to say so in the carry flag; the thread has to go on within 1 µs after a write from the lighter rest and within 2 µs from the deeper one; and the package has to take less than with a loop, by more than three times what two equal phases differ. If the first rule fails, nothing else is tried.
+
+### 13.4 Fewer watts before the processor brakes itself
+
+*Built on 26 December, switched off, not run on the laptop. The temperatures are measured, the hour of load is calculated.*
+
+At 100 °C the processor lowers its speed by itself, and no software can prevent that. A kernel that lowers the power limit earlier adds no safety. It decides how the processor becomes slower: a watt at a time, and not in jumps.
+
+A record of one minute of full load, second by second, shows what such a rule has to respect. When a limit of 15 W took hold, the package went from 21.4 to 14.7 W, and the temperature fell from 84 to 77 °C within three seconds. So about one degree for each watt follows at once. The rest, which the heat pipe and the case store, follows over minutes. A rule that reacts every second would lower the limit several times before it could see the effect of the first step, and would then have to take the steps back.
+
+| Condition, looked at every 500 ms | Action |
+|---|---|
+| 90 °C or more, and the last step was 5 s ago | one step down |
+| 96 °C or more, and the last step was 1 s ago | one step down |
+| below 83 °C for 20 s without a break | one step back |
+| otherwise | nothing |
+
+The first step makes the limit for short times equal to the one for long times. Each further step takes one watt from both, down to 8 W.
+
+Whether such a rule swings can be calculated. The kernel's real code ran on another computer against a small model of the laptop, with three parts that store heat, fitted to two measured runs at six moments to within 3 °C. With the firmware's 20 W the calculated temperature passes 100 °C within an hour. With the steps it reaches 90.2 °C, the limit changes five times in the first ten minutes and not at all in the following fifty, and the package takes 16.0 W in the mean. The model is made from two minutes of measurement. It supports the statement that the rule comes to rest, and it does not say how hot the laptop gets.
+
+The model itself contained a mistake that its checks could not find. It had first been fitted to "60 to 77 °C in the first second". No run did that: one went from 60 to 72, another one from 65 to 77, and the sentence had joined the beginning of the first with the end of the second. All checks passed, because they compared the model with the same wrong number. It was found when the sentence was written a second time, for the textbook, with the record open beside it.
+
+### 13.5 What is open
+
+- The repaired test `speed`: what rest costs under eight different requests, and with that the price of slow work.
+- Whether a processor in C6 still has a say in the speed of the others.
+- Every number about `UMWAIT` and `TPAUSE` on this processor. Intel gives none.
+- Taking single processors out of work and bringing them back while the others go on, and pages of 2 MiB for programs that use much memory. Both are planned and not built. The first has become cheap: since a run of 26 December the kernel starts all seven other processors in 62 µs, or 107 µs after a rest of 3 ms, and a hundred times in a row none of them needed a second try.
+- Whether a watt less in time leaves more work for the same heat than the processor's own brake.
+
 ## Sources
 
 Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-os`.
 
 - **Design and diary**: ticket F12-POWER in `ttmp/2026/12/25/`, the guide in `design-doc/`, with the rules in section 8, and `reference/01-diary.md`.
 - **Code**, in `book/kern/devloop/kernel/`: `rest.c` (`rest`, `energy`, `package`), `speed.c` (`speed`, `hwp`, `feedback`), `watermark.c`, `display.c`; the readings in `js/tests/power.js` and the service in `js/services/power/`.
-- **Logs**, in `notes/hw-runs/`: `2026-12-25-run33-gen10-power.txt`, `2026-12-25-run34-gen1-power.txt`, `2026-12-25-run34-gen2-power-iommu.txt`, `2026-12-25-run34-gen2-when-rows-are-read.txt`, `2026-12-25-run34-gen29-package.txt`, `2026-12-25-ubuntu-root.txt`, `2026-12-25-ubuntu-power.txt`.
+- **Logs**, in `notes/hw-runs/`: `2026-12-25-run33-gen10-power.txt`, `2026-12-25-run34-gen1-power.txt`, `2026-12-25-run34-gen2-power-iommu.txt`, `2026-12-25-run34-gen2-when-rows-are-read.txt`, `2026-12-25-run34-gen29-package.txt`, `2026-12-25-ubuntu-root.txt`, `2026-12-25-ubuntu-power.txt`. For section 13: `2026-12-25-cycle42-gen4-speed-timers.txt` and `2026-12-26-0558-f12-heat-E0-E1-E2-E3.txt` and `2026-12-26-cycle50-gen131-starts.txt`.
+- **For sections 13.3 and 13.4**: ticket F12-LOW-POWER, guide 03 with all rules; `kernel/inplace.c`, `user/inplace.h`, `user/waits.c`, `kernel/cool.c`, `host/cooltest.c`; Intel, *Software Developer's Manual*, volume 2B, `TPAUSE`, `UMONITOR` and `UMWAIT`; Linux 7.3, `arch/x86/kernel/cpu/umwait.c`.
 - **The book**, chapter 19: 19.2 for speeds, 19.3 for core states, 19.4 for the package and the watermarks, 19.5 for energy; section 3.6 for the feedback table.
 - Intel, *Software Developer's Manual*, order number 325462, version 093US: volume 3, chapter 17, and volume 4 for the registers.
 - Intel, *13th Generation Core Processors, Datasheet, Volume 1*, revision 015: section 3.2.5 for package states, tables 8 to 10 for what they need, 4.1.1.2 for Psys.
@@ -387,3 +485,6 @@ Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-
 
 - [[PROJECT REPORT - F12-OS - Where the right answer comes from when a kernel tests its processor]]
 - [[PROJECT REPORT - F12-OS - When a display engine reads the picture]]
+- [[PROJECT REPORT - F12-OS - Three steps from waiting to resting, and two meters that disagree]]
+- [[PROJECT REPORT - F12-OS - What a limit in watts takes and what it gives]]
+- [[PROJECT REPORT - F12-OS - How a kernel for one processor lends seven more to its programs]]

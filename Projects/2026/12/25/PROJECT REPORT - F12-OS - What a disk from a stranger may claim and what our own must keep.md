@@ -249,6 +249,34 @@ A long request brings a new problem. If the service answers with an error in the
 - Where the time goes over HTTP.
 - Sticks of others are not written, by decision. Nothing repairs a volume.
 
+## 11. Added on 26 December: a new folder that could not get a name
+
+The page that shows the files has a button "New folder". On another computer it worked. On the laptop's own screen it did nothing.
+
+The button called `prompt()`, a function with which a page asks the browser to open a small window and to wait for a line of text. The laptop draws its pages with an engine that has no browser around it ([[PROJECT REPORT - F12-OS - A desktop drawn by a browser engine without a network]]), so there is nobody who could open that window. The question now has a field in the page itself. That took three changes, because the first was not enough and the second repaired something else.
+
+**The first try on the laptop, 07:54.** The test filled in a name, pressed Enter, and waited 15 seconds for the folder. It did not come, and the test could say no more than that. Reading the code gave a possible cause. The page reads a folder anew after a change, and while it does so, the variable for the current folder is empty. A name that is sent in this moment has no folder to belong to. So the page now remembers the folder at the moment when the field opens. The test learned something as well: when it fails, it prints what the page says.
+
+**The second try, 08:12.** The same failure, and the page said nothing: `FAIL no new folder; the page says: `. An empty message was a finding. If the service had refused, there would be a reason on the page. So the question had never been sent.
+
+This is the line that was responsible:
+
+```js
+$("called").onkeydown = (e) => e.key === "Escape" && naming(false);
+```
+
+It is meant to close the field on Escape. For any other key the comparison gives `false`, and a function written with an arrow and without braces returns its value. A handler that is set in this way and returns `false` tells the browser to cancel the event. For a key this means that the letter is not written. So each letter was cancelled, the field stayed empty, and an empty name closes the field without a word, as intended.
+
+```js
+$("called").onkeydown = (e) => {
+  if (e.key === "Escape") naming(false);
+};
+```
+
+The same form stood in one more page, in the field for the reason of a refusal, and was corrected with it. At 08:20 the test passed against the laptop's service and card, with the corrected page taken from the desk computer in place of the laptop's.
+
+Two points are worth keeping. The first cause was plausible, and it is a real fault, and it was not *this* one: a repair that has a good reason has not yet been shown to repair what was seen. And the fault does not depend on the laptop at all. It happens in every browser that follows the standard. The page had been changed for the laptop's sake, and the change was committed with the note "not run on the laptop yet". One letter typed into the field anywhere would have shown it.
+
 ## Sources
 
 In the repository, `/home/manuel/code/wesen/2026-12-24--f12-os`:

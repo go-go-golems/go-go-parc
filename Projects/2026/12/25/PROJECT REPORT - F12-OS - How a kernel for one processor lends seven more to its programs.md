@@ -224,7 +224,7 @@ If a mistake came by chance once in 20 minutes on average, an hour without one w
 
 **Endings from outside.** On 26 December this was tried on the laptop. Twenty loads were ended from outside after 0.4 to 1.9 s, with threads on one, two or four small cores, on one large core, or on all seven other processors. After each one all seven seats were empty, and the number of pages without an owner had not changed. In three more loads the other processors were taken away and given back 40 times each, and in three the test program of the kernel used them for itself. All results were right. Last, the same kernel started again in the middle of a load and answered after 9 s. What has not been tried is a sleep while a thread is on another processor.
 
-**A weakness that belongs to the small cores.** A program on a small core of this processor may read what the registers held when another program used them. The name is register file data sampling, and the large cores do not have it. As long as every program ran on the first processor, a large core, the kernel needed no remedy. Lending small cores changed that, and I noticed it only when I asked what two programs on one core can learn from each other; a log of the kernel's own had named the weakness a day before. The instruction `VERW` empties the registers on processors that promise it. The kernel now executes it before each thread that begins on another processor. The cost is not measured yet.
+**A weakness that belongs to the small cores.** A program on a small core of this processor may read what the registers held when another program used them. The name is register file data sampling, and the large cores do not have it. As long as every program ran on the first processor, a large core, the kernel needed no remedy. Lending small cores changed that, and I noticed it only when I asked what two programs on one core can learn from each other; a log of the kernel's own had named the weakness a day before. The instruction `VERW` empties the registers on processors that promise it. The kernel now executes it before each thread that begins on another processor. The cost is measured in section 11.
 
 **Windows that are taken back.** The window of the web engine got a new size 134 times while its decoder worked on a small core for 30 % of the time. Each time the kernel took the old memory back. The program continued, there was no page fault, and three pictures were identical, point by point, in six comparisons. This does not prove that a thread was reading the very page that went away; the test of old translations is made for that.
 - **The cost while it is off.** Giving up the processor and getting it back takes about 2.6 µs. An older kernel took 2.4, but it was measured right after its start and the new one after several tests, and one and the same kernel differs by 0.17 µs between two such states. The cost is too small to be seen in these runs.
@@ -283,6 +283,67 @@ Two runs of the same way differed by 0.04 W at most. In each run some 900 pictur
 7. Small cores can save energy although they need more time, but only as many of them as have work. A core that waits in a light state of rest costs something too.
 8. A rule has to name the counter that it uses, by what the counter counts. One rule for the hour spoke of hand-overs, and the script counted interrupts for the translations. The system calls in the log led to the same decision, but that was luck.
 9. Whoever is given precedence needs a limit to it, and the program to watch is the one that is *not* being measured.
+
+## 11. Added on 26 December: what `VERW` costs, and ten milliseconds from 1997
+
+### 11.1 One instruction before each thread
+
+Section 7 describes why the kernel empties a small core's registers before a program gets it. What this costs was measured with the trip of section 4: a thread on another processor asks the kernel for its number, `getpid`, which is about the smallest question that there is. The question goes to the first processor and the answer back. Two kernels ran one after the other, with the instruction and without it:
+
+| `getpid`, there and back | without `VERW` | with it |
+|---|---:|---:|
+| on the first processor | 46 ns | 46 ns |
+| from a small core | 5,445 ns | 5,590 ns |
+| from a large core | 3,699 ns | 3,656 ns |
+| from any of them | 5,460 ns | 5,509 ns |
+
+On a small core it is 0.05 to 0.15 µs, 1 to 3 % of a trip. From a large core the trip was even 43 ns *shorter* with it. An instruction cannot save time by being executed, so this number says something about the measurement: differences of this size are its own noise, and each row is one run. A film makes 700 to 900 such trips in a second. That is about a tenth of a millisecond, and the instruction stays.
+
+The table says something else, which is older than this change. A question from another processor takes a hundred times as long as at home. This is the reason why the kernel lends the other processors to programs that calculate, and not to all.
+
+### 11.2 A pause that nobody needs any more
+
+The seven other processors stop when no thread has needed them for ten seconds, and are started again for the next one. A look into the log of a run that had made the desk jerk a little showed what a start costs:
+
+```text
+cpu  starts  us after INIT   start-up IPIs  ns from the IPI to C
+  1      68   10201- 10204   1-1              2750-  4663
+  …
+  7      68   11529- 11618   1-1              2103- 11205
+```
+
+To start a processor, the running one sends it two kinds of messages. INIT puts it into a state in which it waits. A *start-up IPI* tells it where to begin. The last column is the time from this second message until the processor runs the kernel's own code in C: 2 to 16 µs. Everything else is waiting. The kernel waited 10 ms after INIT, and 200 µs after each start-up message, without doing anything else. This is the first processor, the only one that the kernel itself runs on. For 11.5 ms nobody gets a turn, neither a program nor the desk.
+
+The 10 ms stand in the example of Intel's manual and in the Multiprocessor Specification of 1997. Linux used them for a long time and says why it does not any more: "that slows boot and resume on modern processors, which include many cores and don't require that delay". It leaves them out on every Intel processor since the Pentium Pro.
+
+"Don't require" is a statement about hardware that we had read and not measured. So the pause did not disappear. It became the second try:
+
+```text
+INIT to all seven
+for each one:
+    a start-up IPI; if it does not run after 200 us, a second one
+    if it still does not run:
+        INIT to this one, 10 ms, and both again          the old way
+```
+
+If the pause is needed after all, nothing breaks. The start takes 10 ms longer, a counter goes up, and the log has a sentence. The second try would be code that never runs, and such code is usually wrong. The test therefore withholds the message from one processor in one start, so that it runs at least there.
+
+The rule was fixed before the run: all processors have to run each time, and none of a hundred starts may need the old way. The expectation was 200 to 400 µs, calculated from what the old log leaves beside the pauses. The answer of the laptop:
+
+```text
+starts: 8 processors 100 times: 62 us at once, 107 us after 3 ms of rest, 170 us at most;
+        to stop them 3 us; 0 needed a second try with 10 ms
+```
+
+All seven together start in 62 µs, or in 107 after they have rested for 3 ms. The old kernel needed more than a hundred times as long. The expectation was too high by a factor of three to four, probably because the old log also contains the lines that the kernel printed for each processor. This was not examined.
+
+Three things follow for others. A constant from a manual's example is a value that worked for every machine that its author had in mind, and it may be older than one's own processor by decades. Whoever removes it can keep the old way as the second try, and then learns from the first run instead of risking it. And a wait of 10 ms is not noticed at the start of a machine. It became visible here because the same function had begun to run in daily use.
+
+### 11.3 Still open
+
+Whether a person at the desk notices the other processors at all is a question with its own test: what a tap on the screen takes until the picture has changed, at rest and beside a load, with and without them. The first attempt ended in its first row, because the test had wanted to pretend a finger and the services of the input devices do not let it. That wall is meant to be there. The test uses another way now and had not run on the laptop when this was written.
+
+Evidence: guide of ticket F12-SMP, section 19, and diary, steps 20 and 21; logs `2026-12-26-cycle50-trip-1-with-verw.txt`, `…-trip-2-without.txt`, `…-starts-with-10-ms.txt`, `…-gen131-starts.txt`; `kernel/smp.c`, `kernel/spread.c`; Linux 7.3, `arch/x86/kernel/smpboot.c`, lines 804 to 840 and 918 to 934.
 
 ## Where things are
 

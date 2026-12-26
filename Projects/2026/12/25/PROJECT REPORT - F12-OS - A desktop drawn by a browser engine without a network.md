@@ -207,6 +207,36 @@ If the explanation is right, the other figures of that row are upper limits, bec
 
 **Open.** An endless loop in a page has not been tried on the laptop. Nor has anything of section 7. What lies in memory after a trim rose from 40 to 51 MiB in 100 rounds of changing windows and sizes; no document stays, and where it ends is not known. At 0.75 a page has four times as many CSS pixels as at 1.5, and what that costs is not measured. The kernel's drivers can use the graphics unit to copy, which would free the processor from the last step; painting stays with it.
 
+## 11. Added on 26 December: an error message that nobody could see on the page
+
+On the afternoon of 25 December the laptop's log contained this line 635 times:
+
+```text
+browser: … ERROR:cached_storage_area.cc(747)] Corrupt data in domstorage
+```
+
+The desk looked right. No page had complained. Still, a program that says "corrupt" 635 times is describing something, and the question is what.
+
+A page can keep small texts in two places. `localStorage` stays and is shared by all windows of one origin. `sessionStorage` belongs to one window and ends with it. In Chromium both are kept outside the page's own process, and the engine, Blink, holds a copy, so that reading is fast. If the outside changes, the copy must hear of it. So there are notices: "this key has changed", "this key is gone", "all is gone".
+
+Our program answers both storages itself, as section 1 says, and it sent these notices for both. That was wrong, and in three different ways:
+
+| Notice for `sessionStorage` | What Blink did |
+|---|---|
+| "this key has changed" | It read the bytes as if they came from `localStorage`. There, the first byte says how the text is stored. `sessionStorage` has no such byte. The result was the message |
+| the same | A key that cannot be read becomes the empty text. The page's copy received an entry with the name `""`, which nobody had made |
+| "all is gone", after the page itself had called `clear()` | It emptied the copy a second time. A value that the page had written directly after `clear()` was lost |
+
+The first two were found by reading the two files side by side. The third was found by a test only. The function for "all is gone" does not look at the kind of storage, so nothing in it catches the eye. A script did `clear()` and `setItem("b", "3")` in one go, and `b` was not there.
+
+The correction is to say nothing. Chromium's own class for `sessionStorage` does not pass on a change that the page has made itself, because only one window has this storage, and it knows already what it did. Before the change five of 13 checks failed, and after it none.
+
+**Why had nobody noticed?** The comparison of section 8 looks at places, sizes and pictures. A page does not show an empty key. The engine's messages were looked at on the desk computer only when the program ended. The engine contains checks that would have stopped it at the first such notice, but they exist only in builds for debugging, and ours is not one. So one witness could not see it, one was asked too rarely, and one was missing. The laptop's log, which is read for other reasons, was the fourth.
+
+The lost value is the serious part. A page that empties its storage and fills it again in one go is ordinary code. It would have worked in every browser and failed on this desk, without any message about the loss.
+
+Two smaller things came from the same hour. A frame hears of changes in a storage only after it has used that storage once; the first version of the test did not know this and reported a fault that was none. And the file that is meant for the laptop now has a place of its own, whose name contains its checksum and which nobody can write to. Before, each new link wrote over the file for which a checksum had just been reported.
+
 ## Where to read
 
 - Repository: `/home/manuel/code/wesen/2026-12-24--f12-os`, ticket F12-BLINK-DESK (guide, diary with the failures, scripts 01 to 27).

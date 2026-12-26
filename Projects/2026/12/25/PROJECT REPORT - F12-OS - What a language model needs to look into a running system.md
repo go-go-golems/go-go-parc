@@ -264,7 +264,7 @@ The last row is not settled. In another run one question was interrupted after 1
 - Two of the three forms have been tried against the imitation only.
 - A conversation that fills its memory of 8 MiB has not been measured.
 - A line can approve itself, if it puts the name of the call together from pieces. As long as every service may ask every other one, this cannot be prevented.
-- The refusal of the storage device was read in the kernel's code. In the simulator the kernel allows it, for tests, and on the laptop nobody has tried it from the agent yet.
+- The refusal of the storage device was read in the kernel's code. In the simulator the kernel allows it, for tests, and on the laptop nobody has tried it from the agent yet. (Tried on the same evening: section 14.2.)
 
 ### 12.1 Working rules
 
@@ -355,6 +355,47 @@ That the empty function concerns the bars of every page follows from the source.
 2. If a rule cannot tell two situations apart by measuring, keep the history that can.
 3. Test what a hand must hit at the size that the hand meets.
 4. A sentence about a failure names what was tried and failed, and not the largest thing that could be behind it.
+
+## 14. Two questions that the first long conversation answered
+
+These two pieces belong to 25 December, the day of the first long conversation on the laptop. Nothing of its content is repeated here. What it showed about the page and about the kernel does not depend on it.
+
+### 14.1 What a real answer looks like
+
+The page had been tested with answers that its author had written. A real model writes other text. Two forms came out wrong at once: bold text with a piece of code in it kept its backquotes, and italics that are marked with single stars kept the stars.
+
+Both come from the same decision. The page looked for one pattern after the other and replaced what it found. ``**`starts: 1`**`` is bold text *around* code, and a search that knows only one of the two at a time sees a star in one and a backquote in the other. Text with marks inside of marks is a tree. So the page now has a function that turns a text into a tree, and makes its elements from that:
+
+```js
+markdown("It is **`on`**")
+// [{ tag: "p", in: ["It is ", { tag: "b", in: [{ tag: "code", in: ["on"] }] }] }]
+```
+
+Code and links are taken out first and leave a number behind. What stands between backquotes is then safe from the search for stars, and bold text may contain it. Two more decisions follow from who has written the text:
+
+- **The function returns a tree and no HTML.** Whatever a model writes stays text until the page builds elements from it. A service that the reader of this project already had returned finished HTML. Its method was taken over and its code was not.
+- **A picture stays a text.** To fetch one would tell a stranger's server that somebody is reading this answer, and when.
+
+A tree has another advantage that was not the reason for it. It can be written as one short line, `p(It is b(code(on)))`, so each rule has a test that fits on a line. One of them belongs to answers that arrive letter by letter: `it writes **bo` is not bold yet and must not swallow the rest of the text.
+
+The test of this function once printed nothing, twice. That looked like a loop without an end, and a search for one began. There was none. The errors had been sent to `/dev/null`, and among them was the real result: a line break had no list of contents, and the page would have failed at the same place. Whoever discards errors in order to see less should expect to see nothing.
+
+### 14.2 The kernel refuses the agent
+
+Section 6 separates what a person decides from what the kernel decides, and section 12 listed one refusal as read and not tried: the laptop's internal drive. The simulator cannot show it, because there the kernel allows such devices so that drivers can be tested. On the laptop the agent was asked to run one line for the drive and one for the chip that holds the firmware:
+
+```text
+Error: 01:00.0 (NVMe controller): it belongs to ssd
+Error: 00:1f.5 (SPI: firmware chip): the firmware's flash chip is behind it
+```
+
+Both were refused, and the model reported both sentences word for word and tried no other way. The second half of this is an observation about one model on one evening. The first half is what the design relies on.
+
+The first sentence is not the one that the design had named. According to its table the kernel should have said "it holds the laptop's data". It has two rules, one after the other: does the device belong to a running program, and is it of a kind that nobody gets? The service `ssd` had the drive, so the first rule answered. The second one has been read in the code and is still untried on the laptop. It counts only while no program has the drive.
+
+A test that asks only "was it refused?" would have passed and reported the wrong reason. A refusal shows which rule has answered only if its sentence is compared with the code.
+
+The same table lists what is *not* refused, and it did not change: a line may ask every service everything, except for tables that belong to one service, and it may send a new text for a service.
 
 ## Sources
 

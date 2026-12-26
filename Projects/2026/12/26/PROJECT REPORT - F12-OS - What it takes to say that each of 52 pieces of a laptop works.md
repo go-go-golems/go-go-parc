@@ -363,6 +363,24 @@ The eight open lines have four different reasons.
 7. Collect what needs a person, and do everything else while nobody is there.
 8. Put the risky step where somebody can press the power button, even if the plan wanted it earlier.
 
+## 13. Added on 26 December, noon: two pieces that lost their "proved"
+
+This report said 44 of 52. Since the morning of the same day the table has 42 proved pieces, 9 partly proved, and 1 not yet. Nothing had broken. Two states had been given with a rule that was too mild, and they were taken back.
+
+**Sleep (48).** Ten sleeps in S3 had passed: the clock, the memory's sample pages, all functions on the bus, the network. By the row's own condition that was enough. But the table has a second rule, set on 25 December and quoted in section 9: a piece is finished only when it also works after S3. After each of those ten sleeps the screens stayed dark, and so did the engines behind them. A laptop whose memory survives and whose picture does not has not come back. The row says "partly" again, with what is open: the picture after S3, and the lighter kind of rest that Intel calls S0ix.
+
+**The unit that checks the memory accesses of devices, the IOMMU (9).** Its proof was good. In two runs the domains were on, everything worked, and a wrong write of the drive was refused. Then daily work went on, and there the unit is off. A protection that has been shown and is not used protects nobody. The row now asks for more: the unit is on in the usual state of the system, every device works under it, and it stays on over a handover. The switch for this exists, and the trial is described in [[PROJECT REPORT - F12-OS - When a driver gives its device a wrong address]].
+
+Both cases have the same form. The proof answered "does it work?", and what the reader of the table wants to know is "can I rely on it?". Between the two lies the usual state of the machine: after a sleep, after a day, with everything else running.
+
+The numbers in sections 1 to 12 are those of the night and were left as they were. Three other rows have moved without changing their state:
+
+- **Wi-Fi (46)** has carried 310.3 Mbit/s to the laptop and 168.9 from it with a channel of 80 MHz, against 106.3 and 82.7 with 20 MHz in the same run. It stays "partly", because a change of the shared key has still not been seen, and because the wide channel has not been watched for a day.
+- **The audio signal processor (52)** is no longer a piece that nobody has begun. The code that loads its firmware is built and off by default. When the table was written at 10:44, it had not run on the laptop, so the state is still "not yet".
+- **The video decoder (44)** starts a film with the right speed from its first four pictures.
+
+A table of this kind is worth something only if a state can also go down. In the two days before, it had only gone up.
+
 ## Sources
 
 All logs are in the project's repository, in `notes/hw-runs/`. The table with a log for each line is the analysis of ticket F12-HARDWARE, section 3; its script `23-the-table-over-time.py` made the figure from the table's own history. Reference 02 of the same ticket has the tests that need a person.
