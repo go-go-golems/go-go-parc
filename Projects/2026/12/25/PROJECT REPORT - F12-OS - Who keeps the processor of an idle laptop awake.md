@@ -607,7 +607,7 @@ The step from light to deep rest is worth 1.1 W. The step from deep rest to "awa
 
 Every address that a program uses has to be translated into a place in memory. The translation is read from four tables, one after the other, and the processor keeps the results in a small cache, the TLB. Two situations make it read the tables again and again. A change from one program to another empties the TLB. And a program that uses much memory needs more translations than fit: 64 MiB are 16,384 pages of 4 KiB.
 
-The processor has a remedy for each. **A process-context identifier (PCID)** is a number of 12 bits in the register that points to the tables. Translations are marked with it, so that those of several programs can be kept side by side. And an entry of the third table may point to **a page of 2 MiB** directly, so that one translation covers what 512 did. Both are built, and both are off until the laptop has judged them. Everything in this section is from the simulator, under KVM on a desktop processor of the 11th generation.
+The processor has a remedy for each. **A process-context identifier (PCID)** is a number of 12 bits in the register that points to the tables. Translations are marked with it, so that those of several programs can be kept side by side. And an entry of the third table may point to **a page of 2 MiB** directly, so that one translation covers what 512 did. Both are built, and the laptop has judged them at 16:30: both are right, no web page loads faster with either, and both stay off. The numbers are at the end of this section. What comes before them is in the order in which it happened, and its measurements are from the simulator, under KVM on a desktop processor of the 11th generation, unless they say otherwise.
 
 **When is a kept translation still true?** This is the question on which PCIDs depend. A thread reads a page on processor 3 and sleeps. Another thread gives the page back on processor 0, and the kernel gives it to somebody else. It asks all processors that run the program now to forget, and processor 3 is not one of them. When the thread wakes up there, processor 3 still has the old translation under the program's number.
 
@@ -659,6 +659,35 @@ No test of correctness can find this, because a TLB that is emptied too often is
 That the laptop's small cores really do this is a conclusion from the manual. A new test in ring 0 will measure it on each processor: it reads an address under one number, goes to number 0 and back in eight ways, changes the table meanwhile without telling anybody, and counts how often the old page is found. On the desktop processor under KVM the page was found in 1,000 of 1,000 tries with the bit and without it, so the simulator could not have shown the fault. After a rest of 3 ms in C1 it was found in 67 of 90 tries, and after one in C10 in 1 of 90, which confirms for that processor what Linux assumes about deep rest.
 
 What follows for other kernels: a counter that says "kept" counts a request. Whether the hardware has kept anything can only be seen from outside, by a page walk that does not happen or by an old page that is still found.
+
+**The laptop's answer (26 December, 16:30).** The conclusion was right. The same test ran on all eight processors, and those of a kind agree:
+
+| Between the two reads | Large cores | Small cores |
+|---|---|---|
+| INVLPG, or back with bit 63 clear | 0 of 1,000 | 0 |
+| number 0 and back, bit 63 set in both loads | 1,000 | 1,000 |
+| number 0 with bit 63 clear, back with it set | 1,000 | 0 |
+| 3 ms in C1 | 30 of 30 | 30 |
+| 3 ms for which C10 was asked | 0 of 30 | 0 |
+
+The small cores remove the translations of all numbers when one is loaded with bit 63 clear. The large cores of the same chip do not. After the repair the planted mistake showed the old page in 2,000 of 2,000 rounds on both kinds, and the correct kernel in none. The last line refuted a prediction: a large core was expected to keep its TLB as long as its second thread is awake. The second thread was busy, and the translations were gone.
+
+**What the two are worth on the laptop:**
+
+| Measured | Without | With |
+|---|---|---|
+| a turn of a program that reads 64 pages | 3,090 ns, 68.5 walks | 2,885 ns, 0.3 walks, with PCIDs |
+| the same with 256 pages | 3,710 ns, 260.7 walks | 2,996 ns, 0.5 walks, with PCIDs |
+| the first touch of 64 MiB | 11.3 ms | 5.2 ms, with pages of 2 MiB at the first touch |
+| a web page of 578 KiB, the middle of 15 loads | 389 ms | 410 with PCIDs, 388 with large pages, 398 with both |
+
+Single loads of the web page took between 342 and 754 ms, so its four numbers do not differ by more than chance.
+
+The reason can be calculated. A walk costs 3 ns on this machine, a fifth of what was expected before, because the entries of the tables are in the first cache. The kernel's counter gives some 700 changes of program for one load of the page, and hardly more than 4,000. At 0.7 µs saved for each, the most that was measured, 4,000 changes save 3 of 389 ms. The large pages have another limit. A block of 2 MiB can become one page only if the program may write all of it, and the browser engine allows its memory in small pieces with forbidden pages between. Of its 91,722 pages 3 % lay in whole blocks.
+
+**A measurement of the wrong thing.** Random steps through 64 MiB needed 50 times fewer walks with large pages, and each step took longer, 97.5 ns instead of 55.0. The program read one line in each page of 4 KiB, line number `page % 64`. A cache chooses the set for a line, the few places where it may lie, by some bits of the physical address: in the L2 cache of a large core these are bits 6 to 16. Within a page of 2 MiB they are the same as in the program's own address, and there the lowest 17 bits had only 64 different values. So 16,384 lines had to share 64 sets with room for 640 of them. On the desktop computer under Linux the same steps with large pages take 76.6 ns with these lines and 8.3 ns with a line by chance in each page. The test now scatters its lines. Its rule was not changed, and its failure stands until the laptop has run the new form.
+
+What follows for other measurements: a change of the page size also changes which physical addresses are used together. Whoever compares page sizes compares two layouts in the caches as well, and has to choose the addresses so that both fill all sets.
 
 ## Sources
 
