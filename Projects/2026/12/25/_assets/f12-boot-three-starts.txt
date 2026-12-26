@@ -1,0 +1,29 @@
+# Three starts by handover, ms after the order. From notes/hw-runs/2026-12-25-cycle50-boot-times.jsonl
+# (generations 10 and 13) and ...-boot-times-step-A.jsonl (generation 22). name | begins | ends
+generation 10
+its services stop | 0.0 | 314.1
+memory | 321.7 | 546.3
+the counter's rate | 550.1 | 850.2
+usb | 859.6 | 1209.8
+the timer's rate | 1209.8 | 1309.8
+kernel | 321.7 | 1336.4
+web | 1337.2 | 2100.4
+first picture | 2482.4 | 2482.4
+generation 13
+its services stop | 0.0 | 314.5
+memory | 322.0 | 546.8
+the counter's rate | 550.6 | 560.6
+usb | 569.9 | 920.1
+the timer's rate | 920.1 | 930.1
+kernel | 322.0 | 957.5
+web | 958.3 | 1725.8
+first picture | 2132.4 | 2132.4
+generation 22
+its services stop | 0.0 | 346.0
+memory | 353.8 | 577.6
+the counter's rate | 581.4 | 591.4
+usb | 600.9 | 951.1
+the timer's rate | 951.1 | 961.1
+kernel | 353.8 | 988.3
+web | 989.1 | 1400.7
+first picture | 2214.0 | 2214.0
