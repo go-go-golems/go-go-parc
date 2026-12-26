@@ -22,7 +22,7 @@ repo: /home/manuel/code/wesen/2026-12-24--f12-os
 > [!warning] No list of this driver has reached a real engine yet
 > Everything here was measured on a development computer, in a simulator, and on the laptop with its 3D engine left out. No picture in this report was drawn by that engine. A section about that run will follow when it has happened.
 
-Glimmung is a small kernel for the Framework Laptop 12, written to explain the laptop's hardware. It now has a service with the name `gl`: Mesa's driver for OpenGL, about 28 MB that were written for Linux, running as an ordinary program of a system that has no files, no processes and no signals. It compiles shaders, writes command lists for the laptop's 3D engine and moves a window with 60 pictures a second. The window is grey, because the engine is not asked to do anything.
+Glimmung is a small kernel for the Framework Laptop 12, written to explain the laptop's hardware. It now has a service with the name `gl`: Mesa's driver for OpenGL, about 28 MB that were written for Linux, running as an ordinary program of a system that has no files, no processes and no signals. It compiles shaders, writes command lists for the laptop's 3D engine and gives the kernel 60 pictures a second for a window. They are grey, because the engine is not asked to do anything.
 
 That is on purpose. A wrong command list can stop a 3D engine, and in the worst case the laptop has to be switched off by hand. So the first run needs a person beside the laptop, and it should be used for the one question that only the engine can answer: does it draw what these lists say? Everything else can be settled earlier. This report is about how much "everything else" is:
 
@@ -203,7 +203,7 @@ The service writes the list, calculates the number itself, and only if both agre
 
 **What the number contains is a decision.** It is tempting to include all memory. But corners and the angles of the boxes change with each picture, and the engine writes its results into the same region. A number that contains them can be used exactly once. Without them, two runs whose second picture is number 1 or number 20 of the turning boxes have the *same* number there, `e6708ec987dd8e74`: the commands are equal, only the angles differ. This is right for the question "can this list stop the engine?" and not enough for "is this the right picture?". The program keeps two numbers, one with and one without this region, and says which one was compared.
 
-In the simulator all 24 lists of the test had the numbers of the development computer. On the laptop, in the afternoon of 26 December and without the engine, they had them, too. There the driver starts in 0.5 ms, a shader takes 1.5 ms (the middle of 23; the longest 18.7), and a picture with 200 boxes 2.9 ms from the first call to the finished list with its number. The grey window moved with 60.2 pictures a second. Of 23 shaders, 21 became byte for byte what the separate compiler service makes of them. The two others were not waved through. One lacks a safeguard against endless loops that only the compiler service adds; compared with that service's output *without* its safeguard it is equal. The other contains the address of its constants, eight bytes, which the compiler alone cannot know.
+In the simulator all 24 lists of the test had the numbers of the development computer. On the laptop, in the afternoon of 26 December and without the engine, they had them, too. There the driver starts in 0.5 ms, a shader takes 1.5 ms (the middle of 23; the longest 18.7), and a picture with 200 boxes 2.9 ms from the first call to the finished list with its number. The kernel took 60.2 pictures a second for the grey window. (The first version of this report said that the window *moved*, and the test said that the pictures were *seen*. The kernel counts a picture also when its window lies behind something else, so the number shows only that the pictures came in time. The test now asks for both.) Of 23 shaders, 21 became byte for byte what the separate compiler service makes of them. The two others were not waved through. One lacks a safeguard against endless loops that only the compiler service adds; compared with that service's output *without* its safeguard it is equal. The other contains the address of its constants, eight bytes, which the compiler alone cannot know.
 
 ## 5. The comparison that had not been made
 
@@ -313,7 +313,7 @@ A judge should be tried on the mistakes that one expects, before it is believed 
 - *For libraries that keep a state*: jumping out of `abort` is possible, but the library cannot be used afterwards. Make its start fast, and the rule costs little.
 - *For generated commands of any kind*, whether for a graphics chip, a printer or a database: if the generator is deterministic, a careful comparison needs to be made only once, and a checksum carries its result to other places. Write beside each checksum what it was compared with.
 - *For timeouts*: two limits of the same length that begin at the same moment are a mistake. One of them has to be the shorter one, on purpose, or the longer one has to ask again.
-- *For tests*: an imitation is of use for what lies around the thing that it cannot imitate.
+- *For tests*: an imitation is of use for what lies around the thing that it cannot imitate. And each check needs a case in which it fails: "0 points of the screen are wrong" was also the answer when nothing had been compared.
 - *For this laptop only*: the numbers of the chip, the layout of the pictures, and the 64 bytes of a line in this combination.
 
 ## 9. What is open
@@ -321,6 +321,6 @@ A judge should be tried on the mistakes that one expects, before it is believed 
 - Whether the engine draws these lists. The run is prepared in this order: an empty list, a filled picture that nobody sees, the twelve triangles, the boxes, the test for the caches, ten seconds in a window. After each step the desk's own pictures are checked, because the engine is shared.
 - Reader and driver come from the same authors. A mistake that both share is invisible in every comparison of this report.
 - The library contains drivers' code for seven generations of chips and uses one. Nobody has yet tried how much of its 28 MB can go.
-- A page on which a person types a shader and sees it on turning boxes is the next piece of work.
+- A page on which a person types a shader for turning boxes exists since the evening of 26 December, with lists that were compared in the same way. Its pictures wait for the engine, too.
 
 Related reports: [[PROJECT REPORT - F12-OS - What a graphics driver asks for when its memory is already there]], [[PROJECT REPORT - F12-OS - What a compiler needs from the system below it]], [[PROJECT REPORT - F12-OS - What is left of a language when nothing answers its system calls]].

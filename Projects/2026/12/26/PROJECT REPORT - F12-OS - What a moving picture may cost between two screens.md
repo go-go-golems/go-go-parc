@@ -31,7 +31,7 @@ The pictures are the smaller part. The larger one is a set of promises: a key ne
 > - The start shows what the kernel knows: each service, what it waits for, when it is ready. There is no bar, because nobody knows how much is left.
 > - Two of the new screensavers take less power than the desk that they cover. That says something about the desk.
 
-**Status.** 26 December 2026. Three transitions, one picture for the start and three new screensavers run on the laptop. The transitions meet their rule. All measurements come from one laptop in one night, with the graphics engine at 200 MHz. What is open is listed in section 9. Section 11 was added at midday and extended in the afternoon: there are twenty transitions now, all of them have run on the laptop, and the measurement of the twenty corrected the prices of section 6.
+**Status.** 26 December 2026. Three transitions, one picture for the start and three new screensavers run on the laptop. The transitions meet their rule. All measurements come from one laptop in one night, with the graphics engine at 200 MHz. What is open is listed in section 9. Section 11 was added at midday and extended in the afternoon: there are twenty transitions now, all of them have run on the laptop, and the measurement of the twenty corrected the prices of section 6. The gain from another order of the instructions was foretold first and measured later that afternoon.
 
 ## 1. The task
 
@@ -290,7 +290,7 @@ The service that draws has 256 MB as a program, but its JavaScript has room for 
 
 It was easy to name a culprit: beside each shader the assembler kept a list with one object for each instruction, which only the tests read. The first note said that this list was most of the memory. The measurement said 0.95 of 2.6 MB. It was still worth removing. A shader now keeps its bits, and makes the list again if somebody asks for it: 2.49 MB after nine, and between 3.0 and 3.5 MB with all twenty. The other half of the answer was not to read what is not needed. The service loads a list with names and sentences, and the file of a transition only when it is chosen. The files of all twenty take 31 KB in the kernel.
 
-The page that shows all twenty as small pictures (below) still filled the 8 MiB in the simulator, with what waited to be collected. Then the kernel gives the program 8 MB more, and it goes on. What the service needs is known now. How much may wait to be collected is not limited yet.
+The page that shows all twenty as small pictures (below) still filled the 8 MiB in the simulator, with what waited to be collected. Then the kernel gives the program 8 MB more, and it goes on. On the laptop, with all twenty prepared and nothing left to collect, the service held 5.5 MB. It needed 3.2 of them. The other 2.4 MB were empty places: the interpreter cuts blocks of up to 4 KB into small places of one size, and a block goes back only when all of its places are empty. When the page's request failed, at most 6.4 of the 8 MiB were in use, so there was memory left, but not in one piece that was large enough. The first size stays as it is. In daily use the twenty fit, and a page that is looked at once in a while may cost 8 MB more.
 
 | | needed after nine | for each one |
 |---|---|---|
@@ -376,14 +376,40 @@ A comparison of points would have been the wrong test. The tool that had compare
 
 Two measurements on the way were wrong or incomplete. The first comparison of the time that translation takes gave a ratio of 1.00 for each of twenty transitions, which no measurement does. Both sides had used the same translator through a table that they shared. The corrected one gave 1.27, and it showed something older: every program had been translated twice, the first time only to learn whether it returns a colour or one number. The first pass now stops as soon as that is known, and with sorting included the translation takes 0.79 of its former time.
 
-By the account of waiting, all twenty transitions together should take 9.6 ms less of 80.4, and three of them more than a millisecond each. This has not run on the laptop when this is written. The rule for judging it was written first, and with the lesson of the previous section: from 0.6 of the foretold gain on the account is a good guide for the order, up to 0.3 it is refuted, and these bounds lie three usual errors of the account apart.
+By the account of waiting, all twenty transitions together should take 9.6 ms less, and three of them more than a millisecond each. The rule for judging it was written before the run, and with the lesson of the previous section: from 0.6 of the foretold gain on the account is a good guide for the order, up to 0.3 it is refuted, and these bounds lie three usual errors of the account apart.
+
+The laptop drew every transition in both orders, in turn, in one run:
+
+| | Won by calculation | As written | In the new order | Won |
+|---|---|---|---|---|
+| *Arcs* | 1.74 ms | 4.61 ms | 3.09 ms | 1.51 ms |
+| *Screens* | 1.37 | 3.93 | 2.78 | 1.15 |
+| *Growth* | 1.33 | 4.90 | 3.71 | 1.19 |
+| all twenty together | 9.6 | 81.1 | 72.8 | 8.3 |
+
+0.87 of the foretold gain came, so the account holds as a guide for the order. None became slower, and the checksums of 17,160 pieces of the pictures, 64 KiB each, are the same in both orders. For a single transition the foretold gain is off by 0.12 ms (the root of the mean square). It can tell a gain of a millisecond from one of a tenth, and not a tenth from three tenths. The discount of a third, which *Shards* had suggested, was too large. It had been one case.
+
+### What the forecast did not contain
+
+The largest gain was in no forecast. *Letters* needs the average colour of each of its 28,084 cells, on both sides, and makes them in a small picture before its first large one. Each average is made of 20 readings, and the program had them in a loop, so each reading waited for the previous one. With its small pictures *Letters* took 20.0 ms as written and 10.2 in the new order. The account of waiting gives these small pictures 0.8 ms. They had taken 14.3, and take 5.0 now.
+
+The account was fitted to programs that read neighbouring places. The averages read places that are spread over all 1,200 lines of two pictures, 18 MB together, and there a reading costs far more than its wait. The gain shows that this extra cost depends on the order as well. One possible reason lies in the caches. Four readings that follow each other in the loop need the same two lines. As long as each of them waits, the other 447 threads of the engine read elsewhere in between, and what they bring may replace these lines. When the readings are sent together, the lines are still there. This has not been tested, and it does not explain everything: *Blocks* makes its averages with the same pattern and won an eighth.
+
+These small pictures are drawn once in each transition, in its first picture. They do not depend on the windows of the desk, because the kernel hands over two complete pictures of the screen. The gain therefore shortens the time from the key to the first change: for *Letters* from 29.8 to 21.3 ms. It also ended the violation of a limit that nobody had noticed. The design allows the first picture 19 ms of the engine. The test only judged the 50 ms from the key on.
+
+### Two mistakes in the script, and one in a sum
+
+The script that judges the rules ended twice on the laptop without a measurement. It stopped a service and began it again in one line. The kernel accepted the second request while the service was still ending, reported success, and then ended both. This was repaired by waiting for each state. Behind it was a second mistake: the script looked for the numbers in the answer of the test, but a test writes them into the kernel's log. The script had been reviewed by reading and had never run against a kernel. One run in the simulator takes two minutes and would have shown both.
+
+The time to prepare "all twenty" fell from 245 to 198 ms. In both lists *Shards* has 2.0 ms, although it takes longer than any other in the simulator, 85 ms. The service chooses a transition by chance when it begins and prepares it at once, and very likely this was *Shards* both times, which happens in one of twenty cases. The comparison is valid for the nineteen others. If chance had chosen two different ones, the sums would have differed by some 35 ms for no other reason, and the result would have looked equally plausible. A sum over a fixed list should check that each entry was measured under the same conditions.
 
 ### What holds, and what is open
 
-- **Measured on the laptop for all twenty:** both ends, point for point, on the small screen; no missed picture among 4,710; the first picture 13 to 30 ms after the call; 2.5 to 5.7 ms of the engine for a picture at 200 MHz, and 6.42 for the first version of *Shards*.
+- **Measured on the laptop for all twenty:** both ends, point for point, on the small screen; no missed picture among 4,710; the first picture 13 to 30 ms after the call; 2.5 to 5.7 ms of the engine for a picture at 200 MHz, and 6.42 for the first version of *Shards*. With the translator's own order 2.5 to 6.0 ms, again no missed picture among 4,710, and the first picture after 13 to 21 ms.
 - **Measured for its second version:** 5.95 ms, with 1 of 239 pictures missed. So all twenty keep the limit. The forecast had been 5.6.
-- **Not decided:** whether the account of waiting is right within its bounds. It is better than the account of work in every comparison so far.
-- **Calculated, and not measured yet:** what the translator's own order wins, 9.6 ms of 80.4 for all twenty together. That both orders give the same colours is proved from the bytes.
+- **Decided in part:** the account of waiting is a good guide for the order of a program that reads neighbouring places. For the time of a single program it is off by 5 per cent, and for scattered readings it does not hold.
+- **Foretold, then measured:** what the translator's own order wins, 9.6 ms by calculation and 8.3 on the laptop, of 81.1 for all twenty together. That both orders give the same colours is proved from the bytes, and the checksums on the laptop agree.
+- **A guess:** why averages from scattered places became almost three times as fast in the new order.
 - **Not explained:** on a small picture of 480 × 320 points the account of waiting is 8 to 26 per cent too low, with the right order. For *Globe* it is 15 per cent too low on the large screen as well. At a higher clock the prices will be different, because the memory does not become faster with the engine.
 - **Not judged:** whether they are pleasant on the laptop's own screen. Its owner has seen the first nine in a browser, and has not looked at all twenty yet.
 - **Elsewhere:** a set of small programs that share one store, one memory and one name space needs the tests of a set, and not twenty tests of one. Most errors of this round lay between two of them, between two places in one, or between two sizes of the screen.
