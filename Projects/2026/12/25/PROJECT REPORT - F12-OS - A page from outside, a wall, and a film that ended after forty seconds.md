@@ -136,7 +136,7 @@ A list of questions alone leaves four ways around it, and each needed a rule of 
 
 The rules for passing were written before the code. The first test was a service in JavaScript that asked for forbidden things. Everything was refused. Then the same service ran *without* a list, and everything was refused again. A service in JavaScript cannot see the kernel's raw calls at all, so every attempt had failed before it reached the kernel.
 
-The second test is a program in C that does what it is told: ask, listen, start, connect. It is loaded twice, once with a list and once without. A refusal counts only if the program without a list was *not* refused. This also catches a misspelt name, which would otherwise pass as a refusal.
+The second test is a program in C that does what it is told: ask, listen, start, connect. It is loaded twice, once with a list and once without. Where a question does no harm, both ask it, and the refusal counts only if the program without a list was *not* refused. This also catches a misspelt name, which would otherwise pass as a refusal. Seven of the seventeen forbidden calls have this partner. The others would have opened the microphone or typed into a window, so for them the test checks only the kernel's sentence with the name of the call.
 
 With this, all four groups of rules passed in the simulator. On the laptop, `page` played 78 seconds of a film behind its list, and the kernel had counted three refusals. The counter did not say what they were. Reading the code pointed at `video.free`, a call that had been added to the program that evening and not to the list. The list has it now, and the kernel writes the name of what it refuses. Whether these three were that call has not been confirmed.
 
