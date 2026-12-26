@@ -197,7 +197,49 @@ It does not contain the panel's timing. It has 16 stock entries for sizes such a
 - The way back to the firmware's picture in a crash with two screens. It has been shown with the model and not on the laptop.
 - Lighting a panel that is dark, for example after a sleep. This work changes only planes. Power, clocks and the training of the link are a piece of their own.
 
-## 14. Where to look
+## 14. A picture that stands on its side (added on 26 December)
+
+The laptop's hinge goes all the way round. A person can then hold it with any of the panel's four edges up, and the picture should follow. Nothing of this has run on the laptop yet. The copy that turns is written and tested on desk computers, and the reasons are worth recording because they follow from how the engine reads.
+
+### 14.1 Why the engine cannot turn it by a quarter
+
+Each plane has a two-bit field for the rotation: 0°, 90°, 180°, 270°. For display engines from version 13 on, Linux 7.3 offers only 0° and 180° ([`skl_universal_plane.c`, lines 2999 to 3004](https://github.com/torvalds/linux/blob/v7.3/drivers/gpu/drm/i915/display/skl_universal_plane.c#L2999-L3004)). This laptop has version 13.
+
+A panel receives its first line first. In a picture that is turned by 90° that line is a column: 1,920 points in 1,920 different rows, 4,800 bytes apart. Memory is read 64 bytes at a time, so the engine would fetch sixteen times the bytes that it sends. Older engines did it only with pictures stored in tiles, in which neighbouring rows lie close together.
+
+So the turned picture has to be in memory already. The design leaves everything that paints as it is: text, desk and windows go on painting an upright picture, and only the last copy, from there into the picture that the engine reads, puts each point elsewhere. With the panel's right edge up, the point (u, v) goes to x = 1919 − v, y = u. A finger on the glass needs the opposite calculation.
+
+### 14.2 The order of the writes decides the time
+
+The obvious program takes one point after the other. It is correct, and for a whole picture it took 7.9 ms on a desk computer with an Intel i7-1165G7 and 19 ms on one with an AMD Ryzen 9 3950X. A plain copy takes about half a millisecond on both.
+
+The cause is the kind of memory. Pictures for the display are mapped *write combining*: writes go past the caches, and the processor collects them in buffers of 64 bytes, each for one line of memory. A copy along a row fills such a buffer and sends it once. A turned copy goes down a column, so each point opens another line, and every line is sent sixteen times with 4 bytes in it.
+
+The remedy is a different order. The copy takes blocks of 16 × 16 points. It reads sixteen short rows into a table of 1 KiB, already turned; the table stays in the cache. Then it writes sixteen pieces of 64 bytes, each a whole line.
+
+| A whole picture, 1,200 × 1,920 points | Intel i7-1165G7 | AMD Ryzen 9 3950X |
+|---|---:|---:|
+| copied as it is | 0.42 to 0.45 ms | 0.48 to 0.58 ms |
+| turned, point by point | 7.9 ms | 19 ms |
+| turned, in blocks | 0.9 to 1.3 ms | 1.0 ms |
+
+The programs were compiled without vector registers, because the kernel does not use them. For the laptop this gives 2.6 to 3.7 ms, calculated from its own plain copy and the factor above. The rule for the first run allows 5 ms.
+
+### 14.3 A wrong cause, and a right one with a wrong size
+
+The kernel's version of this copy was correct in every point and took 2.5 ms on the AMD computer, not 1.0. The first explanation was its general loop, which serves all four edges with variable steps. Four loops with constant steps were written, and the explanation went into a comment, with the word "measured". The next measurement gave 2.5 ms again. Only the slowness had been measured, not its cause.
+
+The cause was the test's memory. The C library's `calloc` returned a picture that began 16 bytes behind a page. Each piece of 64 bytes then falls on two lines, 48 bytes on one and 16 on the other, and no buffer is ever full. With a picture that begins at a page, as in the kernel, both versions are equally fast, and the shorter one was kept.
+
+The size of the effect was the second lesson. On the AMD computer it is a factor of two to four. On the Intel computer it is between a tenth and a third. A statement about speed needs three parts: what was measured, compared with what, and on which processor. And no test of the points can find such a fault, because every point is right.
+
+### 14.4 The processor, not the 3D engine
+
+The 3D engine can turn a rectangle without extra work, since it only gets the corners of the picture in another order. The decision against it rests on energy. An engine that is awake and does nothing took 1.31 W in a measurement on this laptop, and it stays awake for two seconds after its last list. A processor takes about 1.6 W while it copies, and it copies for some milliseconds. For one changed letter the engine would need 2.6 J and the processor a few thousandths of a millijoule. The engine would win only if turning kept a processor busy for four fifths of the time. The 1.31 W was measured with the video engine; that the 3D engine takes as much is a guess, and a test for it is ready.
+
+Where the engine is awake anyway, it should turn: a film is drawn by it, and drawing it turned costs no more.
+
+## 15. Where to look
 
 In the repository: `book/kern/devloop/kernel/display.c` (guard, exchange, ends), `kernel/dispfake.c` (the model), `js/drivers/display.js` and `js/tests/display.js`; the ticket F12-DISPLAY with the rules that were fixed before the first measurement; the records `notes/hw-runs/2026-12-25-run34-gen2-*.txt`; chapter 17 of the book.
 

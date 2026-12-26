@@ -236,6 +236,34 @@ The kernel uses no timer for it. It compares the clock when the next movement ar
 
 It has not run on the laptop. Whether the painting was the cause of the jitter that was seen is a guess; if the old arrangement passes the same limits under load (at most 1 late frame in 100 with eight busy programs), the new one is not needed. A window that is dragged is still painted by the desk. The pointer no longer waits for that, so it will run ahead of the window.
 
+## 10. Dark on purpose (added on 26 December, evening)
+
+The laptop can now switch its panel off and on again with lists of its own; that was done once on the laptop, and the panel was lit 277 ms after the first write. The next question is who decides. A person who works at a monitor closes the lid, and then the panel should go dark. The code for that is built and tested on a desk computer. **It has not run on the laptop**, and the choice is "never" after each restart.
+
+### 10.1 Two reasons, one place
+
+There was one reason for a dark screen already: nobody has pressed a key for some minutes. It concerns all screens. The lid is a second reason, and it concerns the panel only.
+
+If each reason had its own switch, they would undo each other. The lid is closed, and the panel goes dark. Ten minutes later the monitor goes dark too, for the first reason. A key is pressed on another keyboard, and the first switch lights what it knows, including the panel under the lid.
+
+So one function receives all reasons and returns one of three levels: nothing dark, the panel, everything. One other place compares the level with what is dark now and does the difference. The state records what was switched off and why. The "why" matters when a new kernel takes over: it finds a dark panel and must know that this is intended.
+
+### 10.2 The way back is the lid
+
+Section 5 asked how a person who sees nothing can undo a change. The answer there was a time after which the old values return. Here there is a better signal, because the person who wants to see the panel has to open the lid. Three decisions follow:
+
+- **The way back hangs on few parts.** The service reads the lid from the memory of the embedded controller itself, one bit. It does not ask the service that normally watches the controller, because that service could be ended at the wrong moment. That service's event only makes the reaction faster.
+- **Silence means open.** If the controller cannot be read for five seconds, nobody could notice the lid opening any more. Then the panel is lit.
+- **The first time is a trial.** Twenty seconds after the panel has gone dark under the lid for the first time, it comes back by itself, with the lid still closed. Only after this has worked once does it stay dark. The person learns that the way back works before depending on it.
+
+If the panel does not light, the choice returns to "never", so that nothing is repeated, and the log on the monitor says what helps.
+
+### 10.3 What planted mistakes said about the test
+
+The test runs the real text of the service in Node, with a clock, a lid, a panel and monitors that are imitated: 55 checks, among them a monitor that is pulled out while the lid is closed, and a new kernel under a closed lid. Then a script put 17 mistakes into the service, one at a time. The first version of the test missed two.
+
+One of them would have mattered. The glass lies on the keys when the lid is closed, so the touchscreen rests. With the mistake it would have begun to feel for fingers again as soon as the monitor went dark as well. A touch counts as a sign of a person, and so the screens would have come on in a closed laptop. The test had looked at what is dark in that situation, but not at who rests.
+
 ## Where to look
 
 In the repository, under `book/kern/devloop`:
