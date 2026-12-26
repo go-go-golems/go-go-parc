@@ -1,0 +1,205 @@
+---
+title: "F12-OS: What a failed call needs so that it can wait"
+aliases:
+  - F12-LISP report
+  - Common Lisp as a language for services on Glimmung
+tags:
+  - project
+  - operating-systems
+  - common-lisp
+  - interpreters
+  - porting
+  - garbage-collection
+status: active
+type: project
+created: 2026-12-26
+repo: /home/manuel/code/wesen/2026-12-24--f12-os
+---
+
+# What a failed call needs so that it can wait
+
+Glimmung is a small kernel for the Framework Laptop 12. Its services are programs with their own memory that answer questions of each other by messages. They are written in JavaScript, C or Rust, and since today there is a plan for two further languages, Scheme and Common Lisp. The report on Scheme, [[PROJECT REPORT - F12-OS - What is left of a language when nothing answers its system calls]], tells how one finds out what an interpreter wants from the system below it. This one is about what Common Lisp brings with it that the others do not have: an error that nobody handles does not have to end the call. The call can stay, somebody repairs the program, and the call goes on.
+
+In a normal Common Lisp this works because the program stops and a person sits in front of it. A service may not stop. It has other questions to answer, and there is no keyboard. So the question of this report is technical: what has to be kept, exchanged and told to whom, so that one call stands still in the middle of its work while the same program goes on with others?
+
+> [!summary]
+> - A call in progress is more than its stack of C. In ECL it is the C stack, one structure that a single pointer finds, and the present values of all dynamic variables that it has changed. With these three, a change from one call to another takes 15 instructions and a loop.
+> - A conservative garbage collector believes that it knows the stack. With several stacks in one thread it has to be told about those that wait, and it has to be kept from *clearing* them.
+> - Without signals an interpreter can still stop an endless loop: it counts jumps. Eight places in the interpreter are enough.
+> - The whole Unix can be taken out of a full Common Lisp: 200 names of the C library at 636 places before, none after it.
+> - A start of 24 to 88 ms becomes one of 5 to 10 µs if the memory after the start is stored in the program's file. That needs fixed addresses and nothing from the program itself.
+
+**Status.** 26 December 2026. The guide is written. The engine, the waiting calls and a prototype of the notation for services have run as programs under Linux that make three system calls themselves. Nothing has run on Glimmung's kernel yet. That is the next step.
+
+## 1. The behaviour, first
+
+This service is asked for the price of something that costs 100. The function `tax` does not exist:
+
+```lisp
+(defservice shop "What things cost.")
+(defstate *sold* 0)
+
+(defcall price ((net number))
+  "With the tax."
+  (:returns number)
+  (incf *sold*)
+  (+ net (tax net)))
+```
+
+The output of the run, where `spawn` begins a call and `resume` lets one go on:
+
+```text
+> (spawn '(answer "price" "[100]"))
+(:WAITS 1 "The function SHOP::TAX is undefined."
+          ("Do the whole call again." "Give this call up."))
+> (defun shop::tax (net) (* net 0.19d0))
+SHOP::TAX
+> (resume 1 '(0))
+(:VALUE "119")
+> shop::*sold*
+2
+```
+
+Three things are visible here. The call has a number and offers ways to go on, called **restarts**. Between the error and the choice the program does other work, here the definition of `tax`. And the last line shows a limit: `*sold*` is 2, because "do the whole call again" did the counting again. A restart continues, but it does not undo.
+
+## 2. Why the call is still there
+
+In a language with exceptions, raising one means to look for a handler *further down* the stack and to cut the stack off there. When the handler runs, the function that failed no longer exists.
+
+Common Lisp separates the two. Signalling a condition is a function call on top of the stack of the function that failed. It looks for handlers and *calls* them. A handler that returns has declined. One that wants to act invokes a restart, and only then the stack is cut, at the place that offered this restart. If all handlers decline, the last call is that of the debugger, still on top of everything.
+
+An implementation that lets this last call be replaced therefore offers a precise point to intervene. In ECL it is the variable `ext:*invoke-debugger-hook*`. The function there can do anything, as long as it does not return before somebody has decided. Ours collects the restarts, writes them into a structure, and leaves for the main loop *on another stack*.
+
+```text
+main loop                         call 1
+─────────                         ──────
+spawn ──── change of stack ─────▶ (price 100)
+                                    (tax 100) → signal → hook
+     ◀──── change of stack ─────      "waits", list of restarts
+answers others, defines TAX
+resume ─── change of stack ─────▶     the hook goes on, invokes restart 0
+     ◀──── change of stack ─────  119
+```
+
+## 3. What belongs to a call in progress
+
+The change of the C stack is short on x86-64. Six registers must survive a function call by convention, so they are pushed; the stack pointer is stored; the other one is loaded; six registers are popped; and the return address found there belongs to the other call.
+
+An interpreter has more than this one stack. ECL has three of its own: for the values of its bytecode, for the places to which `throw` and `return-from` can go, and for the changes of dynamic variables. In a build without threads, a single pointer finds the structure with all of them, because this pointer is the only thing that would differ from thread to thread. Setting it to another structure exchanges all three. That is the gift of a program that was once prepared for threads: its state is already in one place.
+
+One thing is not in that structure. A dynamic variable is changed for the duration of a call:
+
+```lisp
+(let ((*who* :first))
+  (serve))
+```
+
+There are two ways to implement it. With **deep binding**, each lookup searches a list of the running call. With **shallow binding**, the value is always in the symbol; `let` stores the old one in a list and writes the new one over it. Lookup is one load. ECL uses the second way when it has no threads.
+
+Shallow binding has a consequence that a single-threaded program never sees: *the present values belong to the call that runs.* If a call is left in the middle, its values must leave with it. Each entry of the list and its symbol exchange their contents:
+
+```c
+static void go_to(struct strand *to) {
+    struct strand *from = now;
+    for (b = from->env->bds_stack.top; b >= from->env->bds_stack.org; b--)
+        exchange(b);                          /* newest first */
+    now = to;
+    cl_env_p = to->env;
+    for (b = to->env->bds_stack.org; b <= to->env->bds_stack.top; b++)
+        exchange(b);                          /* oldest first */
+    tell_the_collector(to);
+    switch_stack(&from->sp, to->sp);
+}
+```
+
+The order follows from a call that binds one variable twice. Its list has `(*who*, outside)` and `(*who*, 1)`, and the symbol has 2. Undoing begins at the newest: the symbol gets 1 and the entry 2; then the symbol gets `outside` and the first entry 1. In the wrong order the symbol would end with 1, a value from inside the call that is now visible to everybody.
+
+The test has two calls that wait with `:first` and `:second`, two thousand calls between them, and a look at `*who*` from outside after each step.
+
+## 4. The collector and the stacks that wait
+
+ECL frees memory with the collector of Boehm, Demers and Weiser. It is *conservative*: compiled C does not say which words are pointers, so every word on the stack that could be the address of an object keeps this object alive. The collector asks where the stack begins, takes the stack pointer as its end, and reads what lies between.
+
+With several stacks there are three duties:
+
+1. **Move the base.** At each change it must learn where the new stack begins.
+2. **Give it the others.** A stack that waits is not read by itself. At each collection a function of ours pushes its used part, and also the bindings, frames and values of its environment.
+3. **Keep it from clearing.** This is the one that no error message announces.
+
+The third deserves its own paragraph. Old addresses stay in the unused part of a stack, below the stack pointer. A later function whose frame covers them without writing to each word would bring them back to life, and with them objects that nobody uses. So the collector occasionally writes zeros below the stack pointer. It remembers the lowest address that the stack has ever reached, and clears down to there (`misc.c`, `GC_clear_stack`, version 8.2.8). In a program with one stack this is safe by definition: nothing lives below the pointer.
+
+If a thread has several stacks in one piece of memory, "the lowest address ever" is the lowest one *of all*. What lies between are the stacks of other calls. A waiting call would find zeros where its return addresses were, minutes later. The build option `ALWAYS_SMALL_CLEAR_STACK` limits the clearing to a small buffer in the function's own frame. We found it by reading the source with the question "what does it assume about the stack?", before it could happen.
+
+There is a fourth trap in the moment of birth. The structure for a new stack is filled with objects from the collected heap, before anything points to the structure. A collection in this short time frees them. Collection is switched off for these few lines.
+
+## 5. Ending a loop without a signal
+
+The kernel ends a service that calculates for 2 seconds without a pause. For the service that would be the loss of everything because of one bad call. The interpreter must act before, at 1.8 seconds.
+
+On Unix one would use a timer and a signal. Without them there are two ways: let the kernel interrupt, which would need a new mechanism and an interpreter that can be interrupted anywhere; or let the interpreter look at the clock itself at places where it is safe. Every endless loop in bytecode jumps back or calls something. ECL's interpreter has seven instructions that jump and one place where a function begins:
+
+```c
+#define TICK do if (!--ecl_ticks) ecl_tick(); while (0)
+```
+
+After 10,000 of them `ecl_tick` reads the clock. If the time is over, it throws to the outermost place of this call. `(loop (ignore-errors (loop)))` ends, because a throw is no error that could be ignored. `(unwind-protect (loop) (loop))` ends too: the cleanup gets a little time of its own, and then the same happens to it.
+
+What it cannot end is a long calculation in C, which passes none of these places. For that the kernel's limit remains. Two walls of a different kind are better than one, provided that one knows which cases only the second one catches.
+
+This is the only change in ECL's own source.
+
+## 6. Taking the Unix out
+
+The method is the same as in the report on Scheme: compile, and let `nm -u` say which names the object files want from outside. For a full Common Lisp the list is longer:
+
+| For what | Names | Places | What became of them |
+|---|---:|---:|---|
+| files and streams | 46 | 159 | taken out; files will be messages to a service |
+| processes, environment | 16 | 38 | taken out |
+| signals | 10 | 49 | taken out; section 5 and a comparison of the stack pointer replace them |
+| pages of memory, `malloc` | 10 | 51 | our own, over pages of the kernel |
+| where stack and variables lie | 8 | 11 | our own addresses |
+| time, chance, the end, messages for people, numbers as texts | 30 | 80 | our own |
+| bytes, jumps, flags, mathematics, one function of its own | 80 | 248 | kept; they only calculate |
+
+The sum is 200 names at 636 places, in 67,625 lines of C, 28,733 lines of Lisp, a collector and a library for large numbers. It took about 600 lines to replace them. The first compile against headers with a few lines each is the most useful step, because everything that is missing appears at once, with file and line.
+
+The result is a static program of 3.0 MB that asks its surroundings for a line of output, the time and the end. In five small programs it is not slower than the same ECL built normally for Linux. Compared with QuickJS, the interpreter of our JavaScript services, it takes between 2.2 and 8.7 times as long.
+
+## 7. A start that is stored
+
+The start of ECL builds the language: it makes the symbols and runs the first part of each Lisp module. The result, about 4 MB of tables, is the same each time. After the start the program writes all of its writable memory to a file, and a script of 42 lines puts it into the program's own file, in place of the first values of its variables. The next start finds a variable `booted` that is already 1.
+
+The conditions are few and worth writing down, because they hold for any program:
+
+- all addresses are the same in each run: no random placement of program, stack or heap;
+- the stack that is used at the moment of the copy is part of the stored memory;
+- nothing outside belongs to the state, such as an open file or a connection;
+- whatever must differ from run to run is made anew: the clock's origin, limits, and above all the random numbers.
+
+The time falls from tens of milliseconds to 5 to 10 µs. The price is memory. A kernel that copies all writable pages of a program when it starts copies 1,622 of them for each service, 6.5 MB, although a small service later writes to 221. A kernel that shares a page until somebody writes to it would need 0.9 MB for it. Whether ours should learn this is an open decision.
+
+## 8. How a failed call may wait in a service
+
+The mechanism alone would be a way to fill a service with ruins. The rules that go with it:
+
+- **Whoever asked gets the error at once.** They do not wait for a person. A value that a restart gives later goes to the person who chose it.
+- **Four calls at most, ten minutes each.** At a fifth the oldest is given up, with its cleanup forms, and the log says so. The same when three quarters of the memory are in use, and for all of them before the service is replaced.
+- **Some errors never wait:** those of time, of memory and of the stack's depth.
+- **What holds something that others need must not wait.** The program says so with one form, `(without-waiting …)`; an error inside of it ends the call at once. A transaction of the database cannot be held in this way in any case, because our database takes a whole transaction as one question.
+
+The last point is the general one. A stack that waits is harmless as long as only its own variables are on it. It becomes a danger with the first lock.
+
+## 9. What to keep
+
+- To suspend a computation, make a list of everything that is "the present state": registers, stacks, the pointer to the environment, and *global places that hold values of the running call.* The last kind is easy to miss, because it works perfectly with one call.
+- Ask of each library that touches the stack what it assumes about it. Conservative collectors read it, clear it, and compute its end.
+- Programs that can be built without threads and could be built with them have their state in one place. That build without threads is the best base for changing between computations oneself.
+- An interpreter that counts its jumps needs no timer.
+- An error text that arrives immediately, and a call that remains, do not exclude each other.
+
+What was not done: one candidate, AmiLisp, was read and not measured, because the safety check of the tool refused to build it. NPT, another Common Lisp in plain C, could be built and stopped at every start for a reason that is not known. The numbers come from a computer on which others worked at the same time; those that stand beside each other were measured in turns.
+
+## Where to read
+
+In the repository, ticket F12-LISP: the guide (`design-doc/01-…`), the diary with all errors (`reference/01-diary.md`), `scripts/02-ecl-without-unix/strands.c` for sections 3 to 5, `build.sh` for section 6, `snapshot.py` for section 7, and the outputs in `scripts/results/`. The rules for all languages are in ticket F12-SCHEME, the contract.
