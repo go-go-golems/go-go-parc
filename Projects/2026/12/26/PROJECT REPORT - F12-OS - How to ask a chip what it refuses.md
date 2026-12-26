@@ -22,16 +22,17 @@ repo: /home/manuel/code/wesen/2026-12-24--f12-os
 
 A Framework Laptop 12 has a processor for sound beside its eight cores. It takes a program from the driver, has its signature checked, and runs it. On 26 December 2026 our driver sent it such a program for the first time: 704,512 bytes, signed by Intel, from the same release that Ubuntu ships. The processor answered with one word, `80000003h`, and stopped. A second word, which is meant for the number of an error, was zero. There is no public manual for the program that refused, and we found no report of this refusal from this laptop.
 
-This report is about what can still be found out in such a case, and how. Two scripts made 45 starts, most of them with files that were wrong on purpose. They showed to the byte what the chip reads before it stops, and that the reason is not in the file. They also showed two mistakes in the way we had asked. The question itself, why it stops, is still open; the last sections say what is inferred, and which two experiments can decide it.
+This report is about what can still be found out in such a case, and how. Two scripts made 45 starts, most of them with files that were wrong on purpose. They showed to the byte what the chip reads before it stops, and that the reason is not in the file. They also showed two mistakes in the way we had asked. The question itself, why it stops, is still open. The last sections follow one inference, the experiment that weakened it, and the one that is left.
 
 > [!summary]
 > 1. A program that reads a structure and stops at the first thing that it dislikes can be measured from outside. Send input that is good up to byte n and zero from there on, and look for the n at which the end changes.
 > 2. Two such borders, at 2019h/201Ah and 2032h/2033h, fall on the two fields after which Linux names the states. Nothing after byte 2033h of 704,512 changes the result.
 > 3. An error number of zero meant nothing. One file with a known fault showed that this ROM gives no number for a plain refusal.
 > 4. Comparing only the ends of the starts led to an answer that did not fit. The way to the end held the information.
-> 5. The most useful lines had been in every record from the beginning: what the ROM asks for *before* the place where it fails.
+> 5. Lines that had been in every record from the beginning led to an explanation: the ROM asks for protected memory *before* the place where it fails, and may not get it.
+> 6. That explanation did not hold well. The laptop has two protected regions of the right size. What had looked like the end of the search was only its next question.
 
-**Status.** The driver and the two scripts are built and have run on the laptop (kernel generations 133 and 135). The audio processor has not started. The numbers are measured on the laptop where the text does not say otherwise. Logs and source are in a private repository.
+**Status.** The driver and three scripts are built and have run on the laptop (kernel generations 133, 135 and 138). The audio processor has not started. The numbers are measured on the laptop where the text does not say otherwise. Logs and source are in a private repository.
 
 ## 1. What refuses, and what it says
 
@@ -211,7 +212,7 @@ With this in mind I looked at the records again, this time at what came *before*
 
 I had passed over these lines because at that point nothing had failed yet. They say that the ROM asks somebody else for exactly the resource whose use follows the place of the stop. A public log of a related computer on which the start succeeds shows about the same time until "ready". So the engine seems to answer here as well. Whether it grants a region, and how large, does not appear in the word.
 
-The present reading is therefore: *the region is missing on this laptop, too small, or closed to the ROM*. This is an inference. It rests on the order of the steps, and nothing has confirmed it.
+The reading at this point was therefore: *the region is missing on this laptop, too small, or closed to the ROM*. This was an inference. It rested on the order of the steps, and nothing had confirmed it. The next section tests it.
 
 Sources made other explanations unlikely:
 
@@ -219,11 +220,11 @@ Sources made other explanations unlikely:
 - **A switch in the laptop's firmware.** The signal processor is switched on; the class code of the device says so (`040380h`; it would be `040300h`). Two public firmware projects have a switch for the processor. We found none for a region of memory.
 - **The class code itself.** Related laptops with the same code start their processor.
 
-## 7. Two experiments that can decide it
+## 7. The inference is tested, and becomes weaker
 
-Both are prepared, with rules that were written before the run and tried on made-up records. Neither has run.
+### 7.1 The list of isolated regions
 
-**Reading the list of regions.** The memory controller has 19 pairs of registers, a base and a mask each, which say what is isolated. An operating system may read them. The script reads them before the start, while the ROM waits, and afterwards. It is limited in a known way: the registers do not say for which device a region is.
+The memory controller has 19 pairs of registers, a base and a mask each, which say what is isolated. An operating system may read them and cannot change them. For our kernel this needed a new function of thirty lines. A third script then read the list before a start, while the ROM waited, and afterwards. One limit was known in advance: the registers do not say for which device a region is. The rules were written before the run:
 
 | It finds | What will be said |
 |---|---|
@@ -232,16 +233,46 @@ Both are prepared, with rules that were written before the run and tried on made
 | one of 16 MiB or more | the reading has become weaker |
 | nothing at all | a hint only: the list may not show everything |
 
-**Letting the other system try.** Ubuntu passes by the signal processor on this laptop, as we do. One word at the start of its kernel makes it try, for one start and without a setting that stays.
+The 16 MiB come from the sources of the firmware, which describe the region as the signal processor sees it. This is what the laptop answered:
+
+| Region | From | Size |
+|---|---|---|
+| 0 | 45000000h | 16 MiB |
+| 2 | 46000000h | 16 MiB |
+| 8 | 47000000h | 4 MiB |
+| 7 | 47400000h | 512 KiB |
+| 6 | 47480000h | 256 KiB |
+| 12 | 474C0000h | 32 KiB |
+| 15 | 474C8000h | 32 KiB |
+
+One entry worked out by hand: region 0 has the base 114000h and the mask FFFFC000h, in units of 1 KiB. 114000h times 400h is 45000000h. The mask ends in 14 zeros, and 2 to the power of 14 units are 16 MiB.
+
+The regions follow each other without a gap. That is a check on the instrument, too: an address read from a wrong register would hardly fit exactly behind its neighbour. Another pair of registers names a range that is hidden from the laptop's cores altogether, 64 MiB from 45000000h on, and all seven lie in it. The list was the same at all three times.
+
+### 7.2 What is left of the reading
+
+By the third rule the reading has become weaker. "Missing" and "too small" are now unlikely, because two regions of the right size are there. They could belong to other devices, so the two words are not excluded.
+
+Three possibilities remain, and nothing measured so far prefers one of them:
+
+- The ROM is not let into the region. There are registers that say which device may enter which region, but the datasheet does not give their places.
+- The ROM is let in and looks at a wrong place, because somebody should have told it the base.
+- The reason has nothing to do with this memory. The order of the steps suggested the memory, and an order is not a cause.
+
+A sentence like "the firmware does not provide the memory" would have been easy to write after section 6. It explained every record. It was also the kind of sentence that ends a search, because nobody can change a laptop's firmware from a driver. The experiment that could contradict it cost one function and one second of the laptop's time.
+
+### 7.3 The experiment that remains
+
+Ubuntu passes by the signal processor on this laptop, as we do. One word at the start of its kernel makes it try, for one start and without a setting that stays.
 
 | It finds | What will be said |
 |---|---|
-| Linux stops at `80000003h` | the laptop does not provide what the ROM needs; "not possible here", with this version of its firmware |
+| Linux stops at `80000003h` | the laptop does not provide what the ROM needs, whatever that is; "not possible here", with this version of its firmware |
 | Linux starts the program | our driver lacks something; the registers of both are compared one by one |
 | Linux stops at another state | neither is shown |
 | the word did not arrive, or the file was missing | no result |
 
-The second experiment is the stronger one, because it changes the one thing that all 45 starts had in common: our own driver. It changes nothing else. Linux takes an older version of the program for this laptop, and our driver has sent that file as well, in an earlier run, with the same end. Until it has been made, the table of the laptop's pieces says "not yet" for this one, and not "not possible".
+This experiment does not depend on any idea about the reason. It changes the one thing that all starts so far had in common: our own driver. It changes nothing else. Linux takes an older version of the program for this laptop, and our driver has sent that file as well, in an earlier run, with the same end. Until Linux has tried, the table of the laptop's pieces says "not yet" for this one, and not "not possible".
 
 ## 8. What to do again, and what not
 
@@ -250,6 +281,7 @@ The second experiment is the stronger one, because it changes the one thing that
 - **Put a known fault among the experiments.** Without the wrong feature mask the zero in the error word would still count as evidence.
 - **Write the rules before the run, and add one line: "none of these".** A rule that has to choose the nearest answer gives one that does not fit.
 - **Make experiments cheap first.** The first runs needed a new kernel for each idea. After the driver had received four parameters, *keep*, *hole*, *change* and *size*, a new idea was a line in a script.
+- **Test the explanation that explains everything.** The missing memory fitted all records. It was still only a reading, and its own experiment did not support it.
 - **Stop when the method has said what it can.** The borders were exact after 35 starts. A hundred more would have been equally exact, and about the same thing.
 
 The procedure does not depend on audio or on this chip. It needs an input that can be changed, a sign of how far the reader has come, and a refusal that costs nothing. A boot loader that names its phase, a device that reads a descriptor, or a library that reports only "invalid file" fulfils these conditions.
