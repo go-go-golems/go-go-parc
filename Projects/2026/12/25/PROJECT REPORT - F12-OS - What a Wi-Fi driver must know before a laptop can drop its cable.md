@@ -291,7 +291,22 @@ Two further savings change what the driver can know:
 
 The order matters in the second case. *Tell, wait for the acknowledgement, switch off*; and on the way back *switch on, then tell*. In any other order the access point may send two streams while one receiver listens, and those frames are lost.
 
-All of it is written, compared with Linux's structures field by field, and off until somebody switches it on. A shorter form had lost a few of a hundred pings on 25 December. Four settings that Linux sends were missing in it. Whether that was the reason is not known.
+All of it is compared with Linux's structures field by field, and off until somebody switches it on. A shorter form had lost a few of a hundred pings on 25 December. Four settings that Linux sends were missing in it. Whether that was the reason is not known. With them no ping was lost.
+
+On 26 December each state was measured twice, for a minute, in one order and then in the opposite one:
+
+| State | laptop | processor's package | interrupts a second | a ping from outside, middle |
+|---|---|---|---|---|
+| in no network | 14.94 W | 5.28 W | 0 | |
+| joined, nothing saved | 15.69 W | 5.49 W | 81 | 4 ms |
+| without the neighbours' beacons | 15.32 W | 5.30 W | 9.9 | 5 ms |
+| and resting between beacons | **14.70 W** | 5.26 W | 8.3 | 66 ms |
+| and without our own beacons | 14.64 W | 5.23 W | 0.4 | 70 ms |
+| and with one receiver | 14.63 W | 5.23 W | 0.3 | 67 ms |
+
+Resting saves 0.63 W, 4 % of what the laptop takes with a lit screen. The processor's own meter shows nothing of it: the card takes less. The two further savings bring no watts that this meter sees, although the last interrupts disappear. Twenty times fewer interrupts and not one measurable watt: a count of events is no measure of energy. So the driver keeps its own beacons and its second receiver.
+
+The price is time. A packet that comes from outside after a pause waits until the card listens again, 66 ms in the middle and 0.37 s in the worst of 600 cases.
 
 ## 5. A kernel by radio
 
@@ -598,7 +613,7 @@ A fourth habit belongs to them since section 6.6: **write down what a good resul
 - A day without the cable: the address has to be renewed after 24 hours, and a change of the group key has not been seen yet with either kind. Then joining again after a sleep.
 - 80 MHz for a day of use, with a person who watches the pointer while a large file comes, then as the usual width. The watts at rest and a pen beside a file have passed (6.7): 99 of 100 reports of the pen were followed within 0.15 ms, as many as without the file.
 - The kernel asks for more time before the lease of its address ends. It runs on the laptop, and the kernel knows its lease of two days there; the question itself, after one day, has been seen in the simulator only.
-- Low power while joined and idle: the measurement of 4.5, six states with watts, interrupts and pings.
+- Resting between beacons as the usual way: first a transfer with it switched on, to see that it is not slower, and then the same day of use as for 80 MHz.
 - WPA3: it is built, compared with the standard's own values and with a recorded connection of other devices, and off after each start. It has not spoken to a real access point.
 
 ## Related
