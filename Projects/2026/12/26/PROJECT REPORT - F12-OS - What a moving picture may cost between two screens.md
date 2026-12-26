@@ -1,0 +1,250 @@
+---
+title: "F12-OS: What a moving picture may cost between two screens"
+aliases:
+  - F12-OS passages
+  - Transitions between text and desk
+  - The price of a reading in a full-screen shader
+tags:
+  - project
+  - operating-systems
+  - graphics
+  - gpu
+  - shaders
+  - measurement
+status: active
+type: project
+created: 2026-12-26
+repo: /home/manuel/code/wesen/2026-12-24--f12-os
+---
+
+# What a moving picture may cost between two screens
+
+F12-OS is a set of small kernels, written for one laptop and explained in a textbook. The laptop is a Framework Laptop 12 with a 13th-generation Intel processor. Its largest kernel, Glimmung, has two faces: a text screen, where the kernel writes its log and takes typed lines, and a desk with windows, drawn by a browser engine. Two keys change from one to the other. This report describes how that change became a moving picture of a third of a second, how the start of the system and its screensavers got pictures too, and what each of them costs.
+
+The pictures are the smaller part. The larger one is a set of promises: a key never waits for a picture, the right screen is there afterwards whatever happens, the start does not get longer, and a resting screen costs nothing. The most useful result came from a failure. The first version of one picture took more than three times as long as planned, the explanation for it fitted all the numbers, and it was wrong.
+
+> [!summary]
+> - A transition is a function of the place on the screen and of the progress, without memory. So a missed picture does no harm to the next one, and turning round halfway needs no extra code.
+> - The kernel owns the change, and a program only draws it. After 50 ms without a picture, or 500 ms in all, the kernel shows the new screen by itself. 100 double presses of the keys: the wrong screen 0 times.
+> - First round on the laptop: 22 of 120 transitions without a missed frame. Second round: 119 of 120.
+> - In a shader for the whole screen, reading a picture once costs as much as about 40 instructions. Readings that lie far apart cost up to 30 times as much as readings of neighbours.
+> - The start shows what the kernel knows: each service, what it waits for, when it is ready. There is no bar, because nobody knows how much is left.
+> - Two of the new screensavers take less power than the desk that they cover. That says something about the desk.
+
+**Status.** 26 December 2026. Three transitions, one picture for the start and three new screensavers run on the laptop. The transitions meet their rule. All measurements come from one laptop in one night, with the graphics engine at 200 MHz. What is open is listed in section 9.
+
+## 1. The task
+
+The laptop's panel shows 1920 × 1200 points, 60 times a second. Without a transition, one frame has the text and the next one the desk. The laptop's owner asked for something to look at in between, and for the start, and for the screensaver.
+
+The rules were written before any code:
+
+| | Rule |
+|---|---|
+| Smooth | 19 of 20 transitions of each kind miss no frame, and the first picture is there at most 50 ms after the key |
+| Right | after 100 double presses at different times, the screen that was chosen is there |
+| Exact | the first picture is point for point the old screen, the last one the new screen |
+| Start | the times to the desk, with and without a picture, overlap in three starts each |
+| Watts | a screensaver takes at most 0.5 W more of the processor's package than the desk |
+
+A person knows what they want when they press the keys. So the keyboard belongs to the new screen at once. Only what the panel shows takes 0.3 to 0.42 s to follow.
+
+## 2. A picture as a function
+
+A transition is written as a function. It gets the place of a point and the progress s, from 0 for the old screen to 1 for the new one, and gives a colour. The simplest one is a fade:
+
+```text
+colour(x, y, s) = old(x, y) · (1 − s) + new(x, y) · s
+```
+
+The graphics engine is built for this. It runs a small program, a **shader**, for every point of a picture, on many points at the same time. The function does not know which picture came before. This has two consequences:
+
+- If a picture is missed, the next one is still right, because it is calculated from s alone.
+- If the person presses the keys again halfway, s runs back. Nothing else is needed.
+
+In a fade all points do the same at the same moment. The transition *Letters* gives each cell of 8 × 10 points, the size of a character, a delay of its own:
+
+```text
+delay = 0.82 · distance from the pointer + 0.18 · chance
+own   = limit((s − 0.5 · delay) / 0.5)        limit: not below 0, not above 1
+```
+
+At s = 0 every cell has 0, and at s = 1 every cell has 1, whatever its delay is. This is what makes the first and the last picture exact. In between, a cell shows characters. To let the text become the desk, a dark piece of the desk needs a character with much ink, and a pale one a character with little. The 95 characters of the system's own font were counted and sorted by their set dots, and the average colour of each piece of the desk chooses among them.
+
+![The transition Letters at 45 per cent, from the text to the desk. Drawn by a browser from the same definition that the laptop uses.](_assets/f12-passage-letters.jpg)
+
+*Growth* takes its delays from a net of lines, the borders between scattered points. The lines come first, and the areas between them close. *Beam* presses the old screen together to a bright line and opens the new one from it.
+
+![A part of the transition Growth at 45 per cent](_assets/f12-passage-growth.jpg)
+
+One definition in JavaScript is translated three times: into instructions for the laptop's graphics engine, into GLSL for a browser, and into ordinary JavaScript for tests. The page on which the owner chooses therefore shows the real transitions. The translation is also a second opinion, and it was needed: a test found that the engine's version of *Beam* subtracted a colour's red part from its green and blue. In the browser's version it was right. Whoever had judged by the page would have found nothing wrong.
+
+## 3. The kernel does not trust the picture
+
+The drawing is done by a service, a program of its own, which owns the graphics engine. A program can hang, crash or be replaced at any moment. If the change of the screen depended on it, a mistake in a decoration could lock a person out of their desk.
+
+So the kernel makes the change, and lends the panel for a short time:
+
+```text
+the keys are pressed
+    the keyboard belongs to the new screen
+    is a drawing program ready, and does the panel show one of the two screens?
+        no:  show the new screen; done
+        yes: hold the panel, and ask the program for pictures
+             first limit: 50 ms from now
+             last limit: 500 ms from now
+
+at each turn of the kernel's loop
+    a limit has passed, or the program has ended, or it says "over",
+    or something else needs the panel:
+        show the new screen, as it is now
+```
+
+Every way out ends with the same last step, and this step is the ordinary change that had been in use before. The program cannot make it wrong, only late, and at most half a second late.
+
+The program needs to read both screens. The kernel copies them for it once, when the keys have been pressed, into memory from which only this program reads. Only the program that came with the kernel may ask for this, not one that somebody has sent to the machine later. Otherwise a transition would be a way to read what is on the screen.
+
+A test with the kernel's own files and an imitation of the display ran 602 changes, with programs that are in time, too slow, give up, end in the middle or leave a copy behind that never finishes. Then four mistakes were put into the kernel on purpose. The test found three. The fourth was invisible, because the imitated slow program was so slow that it never got a picture onto the panel. After a change of the test it is found within three rounds.
+
+## 4. The first round
+
+A frame lasts 16.7 ms. The plan had calculated 7.4 ms for a picture of *Letters*. The laptop measured 24.4.
+
+| Transition | Without a missed frame, of 20 to the desk and 20 to the text | Drawing one picture |
+|---|---|---|
+| *Beam* | 9 and 8 | 8.2 ms, at most 13.1 |
+| *Growth* | 4 and 1 | not noted |
+| *Letters* | 0 and 0 | 24.4 ms |
+
+The other rules were met at the first try: 0 of 100 at the wrong screen, and 0 wrong points of 145,920 at both ends.
+
+There were two different failures here. *Letters* could not be in time at all. But *Beam* was drawn in time, even at its slowest, and still missed frames.
+
+The reason for *Beam* was found by reading. A picture that is finished before the display has taken the previous one has to wait for the next frame. The kernel sleeps when it has nothing to do, and each part of it names the moment at which it wants to be woken. This part named only the end of the transition. The beginning of the next frame was not among its moments, so the kernel woke for it only if something else happened to wake it.
+
+## 5. An explanation that fitted, and was wrong
+
+For *Letters* the question was which part of the calculation had been too low. A test on a small screen, of 480 × 304 points, had given times without the display. The three programs have these sizes:
+
+| Transition | Instructions for a point | Readings of a picture for a point | Small screen |
+|---|---|---|---|
+| *Beam* | 56 | 3 | 312 µs |
+| *Growth* | 76 | 4 | 434 µs |
+| *Letters* | 152 | 6 | 1,183 µs, with its preparation |
+
+The calculation had used 0.002 clock cycles for an instruction. That is the price if none of the engine's 64 units ever waits: each one finishes eight points in a cycle. With nearly twice that price the three times were met within 6 per cent. There was a reason to believe it, too. In these programs nearly every instruction needs the result of the one before it and has to wait for it. The remaining difference on the large screen was put down to the size of the two pictures that were read, 9.2 MB each.
+
+The second version of the programs did what this explanation asked for, and something more. Values that are equal for a whole cell went into small pictures of 238 × 118 points. A point now reads only the screen that it will show. And what does not change during a transition is drawn once.
+
+| Transition | Instructions, before and after | Readings, before and after | One picture, before and after |
+|---|---|---|---|
+| *Beam* | 56, 50 | 3, 1 | 8.2 ms, **2.5 ms** |
+| *Growth* | 76, 42 | 4, 3 | not noted, **4.9 ms** |
+| *Letters* | 152, 50 | 6, 5 | 24.4 ms, **5.65 ms**; the first one 19.2 |
+
+This refutes the explanation. The second *Beam* has 50 instructions, and on the small screen it takes 199 µs, where the high price for an instruction asks for 245. The three programs have nearly the same number of instructions now, and their times are 1 to 2.3. What they do not share is the number of readings.
+
+The three numbers of the first round could not have shown this. Between the three programs, instructions and readings had grown together, so a price could be moved from one to the other, and the sum stayed the same.
+
+> [!important]
+> An explanation that meets all measurements is only worth something against another one that would not. The next thing to measure is the case for which the two say different numbers.
+
+## 6. What a reading costs
+
+With the calculated price for an instruction and a fitted one for a reading, five of the six small times are met within 6 per cent. The prices, in clock cycles of the engine:
+
+| | For one point | For the whole screen at 200 MHz |
+|---|---|---|
+| to write a colour | 0.085 | 1.0 ms |
+| to read a picture, when neighbours read neighbours | 0.08 | 0.9 ms |
+| an instruction | 0.002 | 0.02 ms |
+
+One reading costs as much as 40 instructions. For a program that fills the screen, the first question is therefore how often it looks at another picture.
+
+This still does not explain the 24.4 ms of *Letters*: the prices give 10.7. The missing part was a preparation that seemed too small to matter. For each cell it needs the average colour of the piece of the old and of the new screen behind it, from 20 readings in each. That is 1.1 million readings, a tenth of what the visible picture needs. It takes 13.6 ms, and the first version drew it again for every frame.
+
+The readings in it lie apart. Two neighbouring points of the small picture read places that are 8 points or 10 lines from each other. Each reading costs 2.4 cycles there, thirty times the ordinary price.
+
+*Beam* shows the way from one price to the other, although nobody had planned that experiment. Its program is always the same, and it has one reading. While the old screen is pressed together, neighbouring points read places that lie further and further apart:
+
+| Lines between two readings | Cycles for a point |
+|---|---|
+| 1 | 0.20 |
+| 1.3 | 0.22 |
+| 1.7 | 0.24 |
+| 2.5 | 0.55 |
+| 4.1 | 1.07 |
+| 8.2 | 1.5 |
+
+Up to 1.7 lines nothing much happens. The likely reason for the step after that: a reading between points mixes four neighbours, two in one line and two in the next. While rows of the screen come from places less than two lines apart, a row finds one of its lines, or both, where the row before has just read. From two lines on, every row needs lines that have not been read yet. Which of the engine's caches is involved cannot be seen from outside.
+
+A test on a small picture does not show this price, because the whole picture is only 0.6 MB there. The size of the real picture belongs to the measurement.
+
+## 7. The second round
+
+| Transition | Without a missed frame, to the desk and to the text | First picture after the key, at most |
+|---|---|---|
+| *Beam* | 20 and 20 of 20 | 18.9 ms |
+| *Growth* | 20 and 20 | 19.2 ms |
+| *Letters* | 20 and 19 | 32.4 ms |
+
+With a graphics engine that was asleep, the first picture came after 43 ms at most. The rule is met.
+
+What had made *Beam* and *Growth* smooth cannot be said from this round. Their programs had become faster, and in the same step the kernel had learned to wake at the beginning of the next frame. Two kernels that differ in this line only exist for the answer.
+
+The one missed frame of 120 was again the kernel's: the picture was ready after 6.7 ms and reached the display 26.7 ms later. By reading, a gap was found. If the kernel looks just when a frame has begun, and the display has not yet taken the previous picture, it waited for the frame after this one. It looks again a tenth of a millisecond later now.
+
+## 8. The start and the screensavers
+
+### A start without a bar
+
+A bar has to say which share of the start is over, and nobody knows it. What the kernel does know is when each of its services began, when it was ready, and which other one it waited for. The picture shows this. Every point is a service, and a thread grows to it from the one that it depends on. A point lights up when its service is ready. How far a thread is before that cannot be known, so it grows more and more slowly, and only "ready" lets it arrive.
+
+![The picture of the start after 1.9 s, with the times of a real start. Drawn by a browser.](_assets/f12-start-threads.png)
+
+To place 50 points without crossings takes longer than the start allows. Each kernel therefore does it for the next one, long after its own start.
+
+| | The desk is there, ms after the order to change the kernel | The middle one |
+|---|---|---|
+| with the picture | 3521, 3618, 3631 | 3618 |
+| with the text | 3577, 3587, 3600 | 3587 |
+
+The two groups overlap, so the rule is met. Three starts of each kind can only show a large delay. The difference of 31 ms between the middle ones may be chance or not.
+
+The record of this run held a sentence that could not be true. Twice the program said that its picture had ended because "a key was pressed", and nobody had been at the laptop. The program had seen that its picture was gone and that the desk was not there yet, and concluded the rest. In fact it had been the browser engine. When it begins, it passes on to the kernel whether the owner prefers the desk or the text, and the kernel took this as a wish to see the desk immediately. Two things follow from it. Passing on a preference and asking for a change need different words. And a program that writes down a reason should write what it has observed, not what it has concluded.
+
+The picture is seen only for the last 0.65 to 0.86 of 3.6 s, because its program waits for its turn behind most of the other services. It could begin a second earlier. Then the others would wait for it, and the rule for the start has to be measured again.
+
+### Pictures that run for hours
+
+For a transition of a third of a second, power does not matter. For a screensaver it is the main thing. The three new ones are drawn by the processor, and only what is new is drawn. *Questions* shows the services as points and lets a spark run when one asks another. *Sand* lets the letters of the log fall and pile up. *Embers* is a fire in the cells of the text screen.
+
+| Picture | Processor's package, against the desk | Whole laptop, against the desk |
+|---|---|---|
+| the old one, a poster | +0.46 W | +0.70 W |
+| *Questions* | −0.08 W | −0.11 W |
+| *Sand* | −0.06 W | −0.10 W |
+| *Embers* | +0.11 W | +0.09 W |
+
+Each value is a mean over 20 s, between two readings of the desk that differ by 0.03 W at most.
+
+Two of the pictures take less than the desk. This does not mean that drawing is free. The desk is a page in a browser engine, with clocks and tiles that change, and each change is laid out and painted. When a screensaver covers it, the kernel tells the engine that nobody sees its page. The value is the work of the picture minus this work of the desk. The two parts were not measured separately. For that, an empty screen with a covered desk is needed as a third case.
+
+## 9. What is known, and what is not
+
+- **Measured on the laptop:** two rounds of 120 transitions; both ends point for point, on a small screen; 100 double presses; the watts of four screensavers for 20 s each, with the charger connected; six starts.
+- **Tested elsewhere:** 602 changes with the kernel's own code and an imitation of the display; the programs' translation for the engine against the one for the browser.
+- **Fitted, not taken from a manual:** the price of a reading. On the small screen it holds within 6 per cent in five of six cases, on the large one within about a quarter.
+- **Concluded:** why readings get expensive from a distance of two lines on.
+- **Not known:** which of the two changes made *Beam* and *Growth* smooth; the watts of ten transitions a minute; the power of the graphics engine itself, so no screensaver uses it yet; whether scattered readings are cheaper from a picture that lies in tiles.
+- **Repaired and not yet seen on the laptop:** the gap behind the one missed frame, and the picture of the start that ended too early.
+
+## 10. What holds elsewhere
+
+- A decoration between two states should be a function of the progress and own nothing. Then it can be late, turned round, cut off or left out.
+- Whoever is responsible for the right state at the end should not be the one who draws the way there. It takes two limits of time and one last step that is always the same.
+- In a shader for a whole screen, count the readings before the instructions, and look at how far apart they lie. What stays the same is drawn once. What is the same for many points is calculated in a small picture.
+- Three measurements that change everything together have one piece of information, not three.
+- A saver of the screen is compared with what it covers. That comparison is a measurement of both.
+
+The code is in `book/kern/devloop`: `kernel/passage.c` for the change and its limits, `js/passages.js` for the three transitions, `js/motion.js` for the language in which they are written, `js/savers.js` and `js/threads.js` for the other pictures. Section 23.12 of the book explains the prices, and its test takes them from the logs. The design and the records of both rounds are in the ticket F12-MOTION.
