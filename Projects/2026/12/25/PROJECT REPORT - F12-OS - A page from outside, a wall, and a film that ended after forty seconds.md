@@ -269,7 +269,7 @@ The one patch is for WebSocket connections: Blink asks a frame for an object tha
 
 ## Later: a shop, storage that lasts, and ten pages (25 December 22:00 to 26 December 2026)
 
-*Added on 26 December 2026. The text above is as it was written on the evening before. A newer program than the one described there has been on the laptop since 11:20 on 26 December. What this part tells of the 26th ran on Linux and in the simulator, and not yet on the laptop.*
+*Added on 26 December 2026. The text above is as it was written on the evening before. A newer program than the one described there has been on the laptop since 11:20 on 26 December. What this part tells of the 26th ran on Linux and in the simulator; the laptop has run the check of the storage since then, and not the rest.*
 
 The first evening ended with a program that shows articles and films. The next question was larger: can somebody buy something with it? This part follows the front page of a large shop to its cart, and then compares ten named pages with those of an ordinary Chromium. Most of what was missing had one form. Blink asks its surroundings, and where we had not written an answer, a default answered for us.
 
@@ -438,7 +438,8 @@ One measurement for it is worth telling. While an article scrolled, our counter 
 |---|---|---|
 | Ordinary things that work, of 74 | 48, then 55 | Linux |
 | Forms: letters, lists, a date, sending, going back | 21 of 21 | Linux |
-| Storage: rules for keeping, wall and forgetting | all | Linux and simulator, not yet laptop |
+| Storage: rules for keeping, wall and forgetting | all | Linux and simulator |
+| Storage: kept over the program's end, closed to other services, forgotten | 8 of 8 checks | laptop, 26 December, 12:17 |
 | The walk through the shop | 6 of 6 rules | Linux |
 | Ten pages | 5 as in Chromium, 3 different, 2 not judged | Linux |
 | Changes to the engine's own files for this part | 2 | |
@@ -452,3 +453,106 @@ One measurement for it is worth telling. While an article scrolled, our counter 
 - Code that was right for one user carries its assumption to the next one. "Our pages have one origin" was a comment, and true, and a hole on the evening of the same day.
 - Fix the rule and the names before the first look. With names chosen afterwards, ten of ten would have been easy.
 - Ask of a comparison what both sides have in common.
+
+## Later again: a database, a question, a file, and two halves that did not fit (26 December 2026, afternoon)
+
+*Added on 26 December 2026. It answers the first three points of "what still cannot be done" in section 12. Everything here ran on Linux and in the simulator, and not yet on the laptop.*
+
+The list of defaults in section 7 ended with things that Blink offers a page and that our program refused. Three of them have one thing in common: the page needs something that lives outside of the engine. A database needs a place that lasts, a dialog needs a person, a chosen file needs somebody who may read the card. In each case the design question is the same. How much does the program that shows foreign pages have to be allowed?
+
+### 14. A database for a page
+
+#### 14.1 What has to be built
+
+*IndexedDB* is the database that a browser offers to scripts. A page has named databases with *object stores*, which hold records of a key and a value. Reads and writes happen in *transactions*: all changes of one take effect, or none. Of 18 public pages, 5 used it in their first ten seconds without any press.
+
+Chromium divides the work. The engine holds the JavaScript objects, turns values into bytes, and computes the keys of indexes. The browser process holds the records, decides which transaction may run, and writes to the disk. An interface of about 35 calls connects them (`indexeddb.mojom`). Our program had the first half from the beginning, and in place of the second an object of twenty lines that said no.
+
+The second half exists in Chromium as 27,694 lines on top of LevelDB, a library with 11,507 more that keeps keys and values in a folder of files. We have no folder of files for it, and one would have had to be built on our own database service, which is SQLite. Two systems for safe changes would then run one inside the other. We wrote a small one instead: 2,429 lines, 160 KB of machine code, records in memory, changes sent to a service. The first guess had been 1,000 lines.
+
+The price of a rewrite is that nobody knows whether it behaves like the original. So the original was the test. One page exercises 40 behaviours and prints a line for each; the output of our program has to equal that of Chromium 139. The first run gave 37 of 40. Two of the three differences show what kind of mistake survives reading:
+
+- The keys `-0` and `0` are equal for the database and different for JavaScript. Replacing one record by the other in a sorted map kept the old key object with the new value.
+- Automatically given numbers end at 2^53. The code compared a 64-bit integer with a double, and at that size a double represents only every second integer.
+
+#### 14.2 Making a change whole
+
+A transaction must be complete on the card or absent. The natural design is one table row for each record and one SQLite transaction for each commit. It fails for a reason outside of the design: a transaction of our database service may change 16 MiB at most, since its log on the card has a fixed size, and deleted content counts because it is overwritten. One page may own 16 MiB. A large commit must be sent in parts, and a power failure between two parts would leave half of it.
+
+The rows therefore hold *changes*, and not records. Each line says "write this key" or "remove the keys from here to there". Lines are only appended. Beside them, each database has one number, `done`.
+
+```text
+ id   what
+ 101  write  note 6    "Call Anna."
+ 102  write  count     6
+ ------------------------------------ done = 102: a reader stops here
+ 103  write  note 7    "Buy milk."          first part of a change
+ 104  write  count     7                    last part; the same SQLite transaction sets done = 104
+```
+
+Three properties follow.
+
+- **The change is visible all at once**, because one number makes it visible, however many parts it had.
+- **An interrupted change leaves only lines after `done`.** Nobody reads them, and the next change removes them.
+- **Tidying is safe at every step.** A line that a later one has replaced can be deleted or not; reading in order gives the same result.
+
+The test kills the program at 20 random moments while a page writes records in pairs. Of 501 pairs none was ever half there, and no pair was missing before one that was present. At most the last complete pair was lost for each kill. That loss is intended and has a name in the standard, *relaxed durability*: the page is told "complete" when the change is under way. The test ends a program and not a machine; what the card does at a power failure was examined for the database service separately.
+
+#### 14.3 Bytes that outlive their program
+
+The program changes daily, and the lines on the card stay. The first byte of each database names the form in which its lines are written. A program that meets an unknown form gives the page an empty database for that start, writes nothing, and records it in the log. The alternative, an error to the page, would be more honest and less useful, because many pages then show nothing at all. An empty database is a state that every page knows from its first visit.
+
+### 15. A script that stands still
+
+`confirm("Delete?")` returns after a person has pressed a button. In the meantime no line of the script may run and no timer of the page, while the box has to be drawn, the press has to arrive, and downloads should continue. The engine and the network service share one thread in our program, so the waiting thread is the one that would have to do all of this.
+
+The answer is a *nested loop*. The function behind `confirm` repeats a small version of the program's main loop: wait for an event, handle it if it is of the network or the answer to the box, put it aside otherwise, let the engine run what is not paused. All pages are paused by Chromium's own mechanism for this case.
+
+Events that were put aside need a decision. During a box, presses and keys for the page are thrown away: the person sees the box and not the page, and a click that arrives later could hit a button that has moved. During a waiting request (`XMLHttpRequest` with `false`, the second user of the same loop) they are kept and delivered in their order, since the person had no sign that anything was waiting.
+
+The box is drawn outside of the program, by the HTML of the desktop's window around the picture. The page cannot cover it or press it. It shows which site asks, and the text is shown as text.
+
+### 16. One file, and not the card
+
+A page may ask for a file that a person chooses. The direct implementation lets the program read files. That would add a call to the list of section 3, and a page that has taken over the engine could then read everything on the card.
+
+The chooser therefore belongs to the desktop. Its own page lists folders, reads the file that the person has chosen, and passes name, date and bytes to the program. The path never arrives there. The list of permitted calls has not changed by a word. As a rule: when a program needs one object of many, somebody else should pick it, and the program should receive the object and not the right to look for it.
+
+### 17. Two halves that did not fit
+
+In the middle of this work a version of the program was put onto the laptop that showed pages and played no film. The length of the film was known, no picture came, and no part reported an error.
+
+The program is linked from two separately compiled halves: the engine, and the part around it that speaks with the kernel. They share a structure with the addresses of functions. This work had added four functions in the middle of it. The engine had been compiled with the new declaration, the other half with the old one.
+
+| Byte in the structure | Written by the old half | Read by the new engine as |
+|---|---|---|
+| 56 | `sound` | `change` |
+| 88 | `full` | `sound` |
+| 96 | behind the end | `video` |
+
+The engine asked for a sound stream and called the function that reports a page's wish for the full screen. No answer came back, and a film waits for its sound. The linker had no reason to object. It joins names, and the members of a structure are not part of any name.
+
+An explanation of this kind is easy to believe, so it was tested. The same engine objects were linked once with the matching other half and once with the old one. The first played both test films, the second stopped both at the same point as the laptop. Its log contained the line `full 1` at the start of each film: the engine's first question for sound, number 1, received by the function for the full screen. The link step now compares the declaration that the engine was compiled with, byte for byte, with the one that the other half is about to use, and refuses. And "a film plays" has become part of the test of every new version, because this fault was in a part that nobody had changed on purpose.
+
+### 18. Numbers of this part
+
+| What | Value | Where |
+|---|---|---|
+| Behaviours of IndexedDB equal to Chromium 139 | 40 of 40 (37 at the first run) | Linux |
+| Kills at random moments without a half change | 20 of 20, 501 pairs | Linux |
+| Databases, boxes, waiting requests and files together with the services | 18 of 18 checks, no call refused | simulator |
+| The box and the chooser in the window | 7 of 7 | simulator |
+| A public page's own database (github.com, 237 KB) found again after a new start | yes | Linux |
+| Ordinary things that work, of 74 | 57 (55 before) | Linux |
+| Growth of the program | 311,296 bytes of 144 million | |
+| New entries in the list of permitted calls that concern files | 0 | |
+
+**Still refused**: service workers, `navigator.locks`, notifications, calls with camera and microphone, WebGL, and signing in, for which only a design exists.
+
+### 19. What to keep from it
+
+- Where a large change cannot be atomic, append it and make it visible by one small change that can.
+- A second implementation of a standard needs the first one as its test, and not the standard's text.
+- Give bytes that outlive their program a number for their form on the first day.
+- Hand over the object, not the permission to search for it.
+- Separately compiled halves need a check that they mean the same structure. The linker does not make it.

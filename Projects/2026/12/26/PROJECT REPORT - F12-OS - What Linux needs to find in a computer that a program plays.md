@@ -34,7 +34,8 @@ The report explains the design from the first instruction of the guest to its di
 > - The guest's network carries no packet to the outside. The program ends each TCP connection itself and opens one of its own.
 > - Linux asks for devices that no table names, and keeps memory that it calls free. Both were found by counting what the guest does.
 > - Arithmetic is as fast as outside. Steps through 16 MiB in random order are 9 % slower and fail our limit of 5 %. The reason is the second set of tables: with 4,096 pages, a step takes 3.5 ns longer.
-> - Not done: the installed Linux on the laptop's own drive, more than one processor, a screen.
+> - An encrypted Ubuntu from a test disk has its login 13.3 s after its start on the laptop, a small desktop has a window, and the laptop's own drive refuses the guest. In a simulator only, so far: the password reaches nobody but the guest, and the guest calculates on another processor than the desk (section 10).
+> - Not done: the installed Linux on the laptop's own drive, more than one processor.
 
 **Status.** Run on the laptop: starting, stopping, a shell in a window, disks in memory, the network, a change of the kernel under a running guest, and the build of Linux 7.3. The repository is private; short excerpts are shown here.
 
@@ -266,12 +267,104 @@ In all three the rule stayed as it was, and the result stayed written down as a 
 6. If programs already have connections, a guest's TCP can end in the monitor. That is less than a network, and it takes nothing new in the kernel.
 7. What a program prints for people is a poor thing to test. Colours, questions to the terminal and echoes are all in the same stream.
 
-## 10. What is missing
+## 10. A disk that has to stay as it is
 
-- **The build of Glimmung itself in the guest,** compared byte for byte with the one from the other computer. This is the next step, and the purpose of all others.
-- **The Linux that is installed on the laptop's drive.** It lies on an encrypted partition, will only be read, and waits for its owner's decision.
-- **More than one processor for a guest.** A build uses one of eight today.
-- **A screen, a keyboard device, sound.** The guest has a console in a window.
+*On 26 December the laptop ran the central part of this section: the refusal of its own drive, an encrypted Ubuntu from a disk that we had made for the test, and a desktop in a window. The planted mistakes, the search for the password and the guest on another processor have only run in a simulator.*
+
+The purpose of the guest is to run the Linux that is already installed on the laptop's drive. Its owner uses that system, so it must be exactly the same afterwards. But a system that starts also writes: it plays back the journal of its file system, counts the mount and writes logs.
+
+### 10.1 An overlay, and its table
+
+The guest gets the whole drive with its partition table, and each read of a block that it has not written goes to the drive. Each write goes into the monitor's memory, the **overlay**, and stays there until the guest ends.
+
+The first overlay had a table with four bytes for each block of 4 KiB of the disk. For a disk of 1 GiB that is 1 MiB. For a drive of 1 TB it is 954 MiB, before anything was written. A hash table needs room only for what may be written: 8 MiB for 2 GiB of writes. In one life on the laptop the test system read 80.2 MB, wrote 105.8 MB, of which 104.9 were our own test file, and kept 25,827 blocks.
+
+| Since the start, on the laptop | First life | Second life |
+|---|---|---|
+| asks for the passphrase | 1.9 s | 1.9 s |
+| has refused a wrong one | 5.2 s | not tried |
+| login | 13.3 s | 10.1 s |
+
+The second life asks for its passphrase as if the first had never been. That is the purpose of the overlay, seen from the inside.
+
+### 10.2 Showing that something does not happen
+
+"No write reaches the drive" can be true today and false after the next change. So several independent parts refuse it. The kernel lets the monitor ask the driver only two questions, and none of them writes. The driver answers only if a constant in its text allows it, and for the laptop's own drive it says no until the owner has decided. All commands of the driver go through one function that lets only the read command pass.
+
+Each of these was tried with a mistake on purpose:
+
+| Mistake on purpose | What happened |
+|---|---|
+| a monitor that also asks six questions which it may not ask, twice | twelve refusals with the name of the question in the log; the disk's file has the same SHA-256 |
+| a driver with eight commands that change something | eight refusals; no change |
+| the same driver without its last check, one write | the file changed, and the drive's own counter went from 0 to 1 |
+
+The third row is the control. In its first run that day the file did *not* change, although the drive had written: the file was the one from the day before, and it already held the same bytes. A test that compares needs a fresh object, or "equal" means nothing.
+
+### 10.3 The kernel that the disk itself names
+
+There is no firmware and no boot loader in this computer. What the boot loader would find out stands in a text file on an unencrypted partition: which kernel, which initial files, which words. The monitor reads it with some 300 lines for the file system ext4, through the same function that serves the guest's own reads.
+
+One property of such initial files made our first attempt hang. dracut, which makes them, puts in only what "this computer" needs. We had made ours in a place where nothing was encrypted, so the part that opens an encrypted partition was missing, and the start waited for ever. The disk hung in the same way in plain QEMU. This is why it had to start there first: what fails in both places is not the monitor's fault.
+
+### 10.4 Who hears the password
+
+On the usual way a key passes the keyboard's driver, the desk's queue, the browser, the page, the web server and the monitor. For a password the kernel now **lends** the keyboard to the monitor for one line. Nobody else gets the keys, the driver's record of recent bytes stays empty, and the kernel paints a blue disc over everything in the corner of the screen. A page can imitate a question for a password. It cannot paint this disc.
+
+The test types an invented password on the simulated keyboard, ends the guest, and searches all of the simulated machine's memory for it, in seven forms: letters, two-byte letters, keyboard codes, queued keys, and each half alone. It was nowhere in 1.7 GB. Typed on the usual way, the same search found it four times. While the guest runs, one copy exists. It is gone at the end because the kernel fills the pages of such a guest with zeros.
+
+That test finishes its line. What stays if the line is *not* finished is a different question, and reading the source with it in mind found three places. Half a password would stay at the guest's question, in front of the next attempt. A buffer for 4,096 letters kept each letter after it had been read. A machine that is put to sleep in the middle of a line would keep the keys in the kernel's queues as long as it sleeps. Nobody had seen one of them go wrong. All three are closed, and a second test now gives up in the middle in each way that there is, sleep included: nothing of the half is left in 1.9 GB, and the same half typed on the usual way is found ten times. For every secret in a program it is worth asking what happens to it if the next step never comes.
+
+Another test found a real mistake by doing nothing. The loan is to end after 60 s without a key, and it ended after 19. The monitor's question waited for 20 s, and its patience was 20 s as well, so chance decided which ended first. A test that typed at once could not see that.
+
+### 10.5 A window
+
+For the picture the guest has a virtio graphics device without 3D. Linux says where in its memory the picture lies and which rectangle is new. The standard has two steps, "transfer" into the device's own memory and "flush" to the screen. The monitor sees the guest's memory anyway, so "transfer" only gets an answer, and "flush" copies the rectangle straight into the picture of our window. Keys and pointer go back as two virtio input devices; the pointer sends places and not steps, so the guest's pointer is where the desk's is.
+
+All of this reads numbers that the guest has chosen. The same source files were therefore compiled for a PC with the compiler's checks for each access to memory, and got three million commands, many of them wrong on purpose. No access went astray. Whether such a test can see anything has to be shown, too. The first mistake that we planted was harmless, because a later line cut the rectangle to the window. The second one was dangerous and stayed unseen, because our lying guest never named memory near the end. After that was changed, two planted mistakes were found within seconds.
+
+On the laptop, 1280 × 800 random points painted by a guest and read back from our picture were all equal, and Weston, a small desktop, had its shell 1.4 s after the start and followed five changes of its window's size.
+
+### 10.6 A rule that failed, and an explanation that was a guess
+
+One rule for the end of a guest had been written before any test: *as many free pages as before*. It failed. The first life of a guest left 3,589 pages of 4 KiB behind in the simulator, the second one 126. The rule was then changed to compare the second life with the first, which asks whether the loss *grows*. That can be the better question, but a rule that is changed after a failure proves less than one that was passed. So both verdicts are kept: as written, failed; as changed, passed.
+
+There was also an explanation, that the pages were the tables of the guest's memory. It was plausible, it was written down, and nobody had looked. Then the laptop said 690 for the same guest. The same test on another morning, with 3,290 pages missing, counted them by name:
+
+| Pages that are gone after the first life | |
+|---|---|
+| the monitor | 1,857 |
+| a service that measures how the machine started, and was itself still starting | 1,223 |
+| others | about 210 |
+
+Of the monitor's 1,857, its source explains 1,811: 1,026 for tables, one for each 2 MiB of the guest's 2 GiB and two above them, 528 for sixteen windows onto the disk, 257 for a buffer. The other 46 are not explained. On the laptop another guest had been there before and had left 384 tables and all the buffers, which leaves 640 tables for this one; that fits the 690, but it is a calculation.
+
+The next guest uses the pages again, so nothing is lost. The lesson is about the explanation. It was half right, and half right is the kind that survives, because every later look finds something that agrees with it. The count by name took ten lines of a script.
+
+### 10.7 A guest that leaves the first processor to the desk
+
+The kernel and the desk work on one processor, and a guest took turns with them there. A calculation of our own that needs 0.29 s beside a guest at rest needed 0.71 to 0.79 s beside a guest that calculated. Now a turn of the guest may run on another processor: the kernel hands it over, the other processor enters VT-x, runs the guest until something needs the monitor, leaves VT-x, and the turn comes back. The same calculation then takes 0.36 s, and the guest's share of the first processor falls from 89 % to 0.5 %.
+
+Two details decide whether this is safe and whether it is fast.
+
+- **A processor in VMX root operation ignores INIT** (Intel SDM, volume 3C, section 26.8), and INIT is how the next kernel starts the other processors. If the kernel crashes while a guest is elsewhere, that processor has to leave VMX operation before it is stopped, or the next kernel never gets it.
+- **A page that is missing is a trip home.** Only the first processor may give out memory. A Linux that starts touches its pages one after the other, so the first version made 17,827 trips and started in 8.6 s and not in 1.5. When each trip brings the sixteen pages around the missing one, 1,095 trips are left, and the start takes as long as at home.
+
+These numbers are from the simulator and only compare one with the other.
+
+Two results on the way were none, and both teach the same thing.
+
+- **A test passed without its condition.** The disk and the network of a guest elsewhere were tested, everything passed, and it was written down. Then the script was made to say how many turns the guest had had elsewhere: 0. Its description allowed it to leave, and the kernel's switch was off. The test now fails if the guest was not where it should have been. With the switch on it had 62,759 turns elsewhere and passed.
+- **A test failed without a fault.** One stage gave no result for 400 s, which looks like a guest that is lost between two processors. The source was read for a wake-up that gets lost, and six more runs were watched. The kernel had ended the *test*, because it calculated for 1.8 s without a rest on a busy day; the service then began anew, and nobody was left who could have answered.
+
+A test has to show that its condition was there, and that the one who should answer was still there.
+
+## 11. What is missing
+
+- **On the laptop itself:** the password on a real keyboard, the desk beside a guest that paints without a pause, and the guest on another processor.
+- **The Linux that is installed on the laptop's drive.** It waits for its owner's decision.
+- **More than one processor for a guest.** A build uses one of eight today, wherever that one is.
+- **Sound, and pictures drawn by the graphics engine.** The guest paints with its processor.
 - **A guest does not survive** a change of the kernel or sleep. It ends as after a power cut.
 - **No protection against side channels.** A guest with hostile code could try to guess what the kernel holds. For our own Linux this was accepted.
 
@@ -280,8 +373,10 @@ In all three the rule stayed as it was, and the result stayed written down as a 
 In the repository `2026-12-24--f12-os`:
 
 - `book/kern/devloop/kernel/guest.c`, `guestrun.S`: the part in ring 0
-- `book/kern/devloop/user/guest/`: the monitor; `boot.c`, `acpi.c`, `cpu.c`, `apic.c`, `clock.c`, `virtio.c`, `disk.c`, `net.c`
+- `book/kern/devloop/user/guest/`: the monitor; `boot.c`, `acpi.c`, `cpu.c`, `apic.c`, `clock.c`, `virtio.c`, `disk.c`, `ext4.c`, `screen.c`, `input.c`, `secret.c`, `net.c`
 - `book/kern/devloop/js/drivers/machine.js`: the interface in JavaScript that describes and starts a machine
 - `ttmp/2026/12/25/F12-GUEST…`: the design guide with the rules, the diary, the scripts, the sources
-- `notes/hw-runs/2026-12-25…` and `2026-12-26-cycle50-linux-guest-step-3.txt`: the records of the laptop
-- section 22.9 of the book: the first guest, of twelve instructions
+- `notes/hw-runs/2026-12-25…`, `2026-12-26-cycle50-linux-guest-step-3.txt` and `2026-12-26-cycle50-gen132-ubuntu-from-a-test-disk.txt`: the records of the laptop
+- section 22.9 of the book: the first guest, of twelve instructions, and what a Linux, a disk, a password, a window and another processor add to it
+
+The build of Glimmung inside such a guest has a report of its own: [[PROJECT REPORT - F12-OS - A kernel that is built on the machine it runs on]].

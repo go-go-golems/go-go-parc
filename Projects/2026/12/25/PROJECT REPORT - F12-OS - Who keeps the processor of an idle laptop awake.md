@@ -437,7 +437,7 @@ The rules for that measurement were written before the code: the limit has to en
 
 ### 13.4 Fewer watts before the processor brakes itself
 
-*Built on 26 December, switched off, not run on the laptop. The temperatures are measured, the hour of load is calculated.*
+*Built on 26 December and switched off. The temperatures are measured, the hour of load is calculated. The rule in its present form has passed its first test on the laptop; ten minutes of full load are still to come.*
 
 At 100 °C the processor lowers its speed by itself, and no software can prevent that. A kernel that lowers the power limit earlier adds no safety. It decides how the processor becomes slower: a watt at a time, and not in jumps.
 
@@ -479,7 +479,7 @@ The record made it possible to compare rules without the laptop. Each rule got o
 
 That the middle one of five can fail has a reason worth knowing. Something else on this laptop also happens twice a second, and with one processor at work every fifth look is 1.3 to 1.5 °C higher than the others in the mean. A rule that looks at a fixed distance can meet this moment each time. The lowest value is the one that such a coincidence disturbs least.
 
-The kernel now compares the lowest of the last four looks, which means: the processor has been so hot for two seconds without a pause. In the model with the recorded peaks laid on top, the old rule changes the limit 100 times in fifty minutes, and the new one never. The model of the first version could not show the mistake, because its temperature was smooth: it contained what its author had thought of. The new rule has not run on the laptop yet.
+The kernel now compares the lowest of the last four looks, which means: the processor has been so hot for two seconds without a pause. In the model with the recorded peaks laid on top, the old rule changes the limit 100 times in fifty minutes, and the new one never. The model of the first version could not show the mistake, because its temperature was smooth: it contained what its author had thought of. In the afternoon the new rule passed the test that the old one had failed: two steps down at 66 and 67 °C while one processor calculated, none after the work had ended, and both steps back at 58 and 57 °C.
 
 ### 13.5 What is open
 
@@ -488,7 +488,8 @@ The kernel now compares the lowest of the last four looks, which means: the proc
 - Every number about `UMWAIT` and `TPAUSE` on this processor. Intel gives none.
 - Taking single processors out of work and bringing them back while the others go on, and pages of 2 MiB for programs that use much memory. Both are planned and not built. The first has become cheap: since a run of 26 December the kernel starts all seven other processors in 62 µs, or 107 µs after a rest of 3 ms, and a hundred times in a row none of them needed a second try.
 - Whether a watt less in time leaves more work for the same heat than the processor's own brake.
-- Whether the text screen can be had for nothing. The record of section 13.4 also has the energy of each tenth of a second, and once a second the package took 0.33 J more, 0.33 of the 5.18 W at rest. The first guess was the clock on the desk, which changes only once a minute. The second was a small curve on the desk that is painted anew each second. A run of the afternoon compared them: 4.67 W with the desk, 4.65 without the curve, and 4.97 with the text screen, which alone has the rhythm. Both guesses were wrong. The first record had been made with the text on the panel, and it could have told so, because it lists the services that were busy: three of them work only for the text screen. The cause is a service that asks some thirty others for their state once a second, and one of these looked for the longest path through a start that was over hours ago. Both are changed, and the change has not been measured yet.
+- Whether the text screen can be had for nothing. The record of section 13.4 also has the energy of each tenth of a second, and once a second the package took 0.33 J more, 0.33 of the 5.18 W at rest. The first guess was the clock on the desk, which changes only once a minute. The second was a small curve on the desk that is painted anew each second. A run of the afternoon compared them: 4.67 W with the desk, 4.65 without the curve, and 4.97 with the text screen, which alone has the rhythm. Both guesses were wrong. The first record had been made with the text on the panel, and it could have told so, because it lists the services that were busy: three of them work only for the text screen. The cause is a service that asks some thirty others for their state once a second, and one of these looked for the longest path through a start that was over hours ago. Both are changed.
+- **Measured on the same afternoon:** with somebody at the keys the text screen takes 0.25 W more than a screen without tiles, and 0.04 W after a minute without a key, when it is painted every five seconds. One painting costs 0.24 J, which explains both numbers. The services calculate for only about 40 mJ of it, and who takes the rest is not known. The test nevertheless ended with "failed" by its second rule, which compared the highest of ten looks with the second highest and called the second one chance. For noise alone that ratio is 1.4, calculated from 20,000 random phases, and the rule allowed 1.5. It would have refused one quiet run in four. The verdict was not changed afterwards; later runs have another rule.
 
 ### 13.6 The price of slow work, measured (26 December, noon)
 
