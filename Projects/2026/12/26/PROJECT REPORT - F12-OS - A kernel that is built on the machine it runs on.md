@@ -226,6 +226,29 @@ None of these finds a kernel that has a network and is wrong elsewhere. Then the
 
 In this run the same change was built on the other computer as well, in a new folder. Both kernels were equal. That was a test of the method and no part of it.
 
+### 9.6 The second build in half the time
+
+A guest forgets its folder when it ends, so every build began with nothing. An hour later the guest gave back its whole folder beside the kernel, 78 MB, and the next guest went on in it. Six states of the source were built in a row, each once more on the other computer in a new folder. All six pairs were equal.
+
+| | What was changed | Folder | Time |
+|---|---|---|---|
+| 1 | a sentence in the kernel | new | 100 s |
+| 2 | and a line in a service | kept | 50 s |
+| 3 | both taken back, a sentence in the interpreter's C | kept | 52 s |
+| 4 | taken back, a comment in a header | kept | 53 s |
+| 5 | taken back, a new file in the kernel, a sentence in the monitor | kept | 53 s |
+| 6 | everything taken back | new, because a file is gone | 104 s |
+
+The danger is an object that should have been made again. The linker takes it without a word, and the kernel then contains something that stands in no source file. Three rules keep this out:
+
+- What has changed is decided by SHA-256. A file that goes back to its old text has an old time, and a comparison of times would see nothing. Every changed file therefore gets the present time.
+- If a file is gone, the build begins in a new folder. Its object would otherwise be linked.
+- There is a list of files for which old objects may stay. Everything that is not in it means a new folder. A list of the dangerous files would be wrong as soon as one was forgotten.
+
+**One of the six tests could not have failed.** States 4 and 6 gave the same kernel. That is right, because state 4 only added a comment to a header, and a compiler makes nothing of a comment. But state 4 was there to show that objects are made again when a header changes. An old object would have had the same bytes, and the test would have passed. The state now adds a constant that every object with this header contains, and the script refuses a kernel that was there before. To be certain, the mistake was made on purpose: with objects that were too old, the comment gave the same kernel as with right ones, and the constant gave another.
+
+On the other computer the same step had saved two thirds, 31 against 90 seconds. There 16 compilers work side by side; the guest has one processor. Measured with one processor, the other computer saved half as well.
+
 ## 10. What holds elsewhere
 
 1. Before you compare two builds, separate what is loaded from what is not. Look at the second list last.
@@ -237,12 +260,12 @@ In this run the same change was built on the other computer as well, in a new fo
 7. Test a safety net by its trigger. Ours depended on three words in a text.
 8. Before you build something new, build something known with the same tools in the same place. It costs one more build and rules out everything but the change.
 9. Keep changes apart from the original. A list of changed files is worth more than a comparison of two programs.
+10. Ask of each test what it would say if the mistake were there. Then make the mistake once, and look.
 
 ## 11. What is missing
 
 - **A person at the laptop's own page** who changes a sentence, builds and starts it.
 - **A cold start with a change on the card.** The card's kernel has to come back, and the change has to be there still.
-- **A faster second build.** On another computer a build in the folder of the last one gave equal bytes in six states, in 31 seconds against 90. On the laptop this has not been tried.
 - **The browser.** Its engine alone took 15.7 hours of processor time on the build machine, against 90 seconds for the kernel.
 - **The Linux that is installed on the laptop's own drive.** It was the original wish, lies on an encrypted partition, and was not touched.
 
