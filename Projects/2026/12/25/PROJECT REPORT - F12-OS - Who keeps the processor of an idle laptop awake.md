@@ -525,9 +525,45 @@ No wake-up is lost, because each side writes first and reads afterwards. Either 
 
 In the first version each thread counted itself. A review found that this holds only as long as every thread does it: one that calls the kernel in its own way would sleep for good. The same review found two more weak places. The kernel ends a thread that calculates for two seconds without a pause, and a wait in place is no pause, so each thread must go to the kernel now and then. The program noted for each thread when it had slept last, and told threads apart by six bits of the address of their stack. Two stacks at a distance of 4 MiB shared one note, and a thread that never slept could look rested. And a thread that did ask the kernel for a sleep, but found the word changed each time because its partner was quick, had not paused either. All three have the same cause: the program guessed what only the kernel sees. Now the kernel writes both facts down, and the question for a sleep counts as a pause. None of the three was seen on the laptop; they were found by reading.
 
+With the counter in the kernel the same test ran again an hour later:
+
+| Two threads hand a word over 100,000 times each | Off, before | 5 µs in place | 10 µs | 20 µs | Off, after | Calls for each turn |
+|---|---|---|---|---|---|---|
+| on two small cores | 2,407 ns | 115 ns | 201 ns | 194 ns | 3,700 ns | 1.007 off, 0.000 on |
+| on the two halves of a large core | 2,623 ns | 29 ns | 215 ns | 73 ns | 2,823 ns | 1.012 off, 0.000 on |
+
+The last column is the proof of the explanation. Without waiting in place there was one call for each turn, which is the wake-up for nobody; a pair that had really slept would have needed two. With it there is none. The time alone would not have proved that, because a shorter time can have many reasons. How long the wait may last makes no difference here: each answer comes long before 5 µs are over. Why the numbers within a row differ is not measured. They fit a mixture of two cases: a thread that finds its answer at once goes on after 20 to 30 ns, and one that has begun to rest needs 100 to 190 ns to wake.
+
 **A second rule failed because of an address.** One test hands over addresses that no kernel may accept, and expects an error for each. With waiting in place the program was ended by a page fault instead. The wait reads the word before the kernel is asked, and so it was the first to touch an address that is not the program's. The protection of memory held; what was broken was the contract of the call, under which a wrong address is an error and not the end. There were three ways to repair it. The contract could be changed. The program could compare the address with the limits of its own memory, which it does not know exactly. Or the program waits in place only at words that the kernel has accepted before. The third one is built: the first wait at each word goes to the kernel, which checks the address as always, and its answer is remembered. It costs one trip for each word, and the contract stays as it was.
 
-A last measurement says less than it seems. While one half of a large core waited in any of the five ways, the other half did at least 99.5 % of its usual work, even beside a loop. But the calculation in this test is a single chain in which each step needs the result of the one before it. It leaves most of the core's units idle, so a neighbour can take nothing from it. A second calculation, which fills the core, has been written and has not run yet.
+A last measurement says less than it seems. While one half of a large core waited in any of the five ways, the other half did at least 99.5 % of its usual work, even beside a loop. But the calculation in this test is a single chain in which each step needs the result of the one before it. It leaves most of the core's units idle, so a neighbour can take nothing from it. A second calculation makes sixteen chains that need nothing from each other. Beside a loop it kept 94.5 % of its work, beside a loop with `PAUSE` 91.6 %, and beside the two rests 98.1 and 98.9 %. Two equal phases differed by up to 4.6 %, so the loss beside the loops is shown, and the one beside the rests is not.
+
+### 13.8 A processor that leaves while the others work (26 December, noon)
+
+Does it help the battery to switch processors off? To answer that, the kernel must be able to take a single one away without a pause for the rest. Until now it started and stopped all seven at once.
+
+A processor that works owns four things: a thread, translations of addresses, a few registers that were set for programs, and the interrupts that others send it. Each of them needs an answer before the processor may go. It is marked first, so that it gets no further thread. A thread that is there is called home by an interrupt, and another processor continues it. The registers get the firmware's values back. Then the processor leaves paging, which empties its translations, and rests in a small page of its own. On the way back it receives INIT and a start-up message, runs the start-up code, and its clock is compared with the first processor's.
+
+The difficulty is not in these steps. It is in every other loop of the kernel that addresses all processors and waits for their answers. Thirteen loops had to learn that one may be missing. One that is forgotten does not show in a test that only takes processors away. It shows later, for example when somebody reads the counters of all processors: the kernel asks each one and waits, and the one that is away never answers.
+
+The test therefore has work on all the others. Six threads calculate, take locks, allocate and return memory, sleep and wake each other in random order, and check every result. Meanwhile each of the seven processors leaves and returns a hundred times.
+
+| 700 departures and returns | In the middle | 99 of 100 | At most |
+|---|---|---|---|
+| the first processor is busy with a departure | 5.2 µs | 8.9 µs | 19.7 µs |
+| ... and with a return | 12.4 µs | 44.7 µs | 53.9 µs |
+
+No result was wrong, no page was lost, and no processor needed a second start. The predictions had been 10 to 20 µs and 20 to 40, both too high in the middle.
+
+Then the energy. For ten seconds each, and in both orders, the seven rested lightly at their places, rested deeply at their places, or were away:
+
+| The seven others | First phase | Second phase | Mean |
+|---|---|---|---|
+| light rest | 6.86 W | 6.29 W | 6.58 W |
+| deep rest, still in use | 5.35 W | 5.53 W | 5.44 W |
+| taken away | 5.29 W | 5.24 W | 5.26 W |
+
+The step from light to deep rest is worth 1.1 W. The step from deep rest to "away" shows 0.18 W, and the two phases of deep rest differ from each other by just as much, so nothing may be concluded from it. The guide had predicted this before the run: a processor in its deepest state has already given up its voltage and its caches, and it makes no difference to it whether the kernel still counts it. Switching processors off is useful for repairs, for tests, and for the way back from sleep. It is not a way to save energy on this laptop, as long as the others rest deeply.
 
 ## Sources
 
@@ -536,7 +572,7 @@ Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-
 - **Design and diary**: ticket F12-POWER in `ttmp/2026/12/25/`, the guide in `design-doc/`, with the rules in section 8, and `reference/01-diary.md`.
 - **Code**, in `book/kern/devloop/kernel/`: `rest.c` (`rest`, `energy`, `package`), `speed.c` (`speed`, `hwp`, `feedback`), `watermark.c`, `display.c`; the readings in `js/tests/power.js` and the service in `js/services/power/`.
 - **Logs**, in `notes/hw-runs/`: `2026-12-25-run33-gen10-power.txt`, `2026-12-25-run34-gen1-power.txt`, `2026-12-25-run34-gen2-power-iommu.txt`, `2026-12-25-run34-gen2-when-rows-are-read.txt`, `2026-12-25-run34-gen29-package.txt`, `2026-12-25-ubuntu-root.txt`, `2026-12-25-ubuntu-power.txt`. For section 13: `2026-12-25-cycle42-gen4-speed-timers.txt` and `2026-12-26-0558-f12-heat-E0-E1-E2-E3.txt` and `2026-12-26-cycle50-gen131-starts.txt`, for 13.6 `2026-12-26-cycle50-gen133-speed-with-rest-measured-each-time.txt`, and for 13.7 the three of 26 December that end in `-f12-low-power-wait-in-place.txt`.
-- **For sections 13.3 and 13.4**: ticket F12-LOW-POWER, guide 03 with all rules; `kernel/inplace.c`, `user/inplace.h`, `user/waits.c`, `kernel/cool.c`, `host/cooltest.c`; Intel, *Software Developer's Manual*, volume 2B, `TPAUSE`, `UMONITOR` and `UMWAIT`; Linux 7.3, `arch/x86/kernel/cpu/umwait.c`.
+- **For sections 13.3 and 13.4**: ticket F12-LOW-POWER, guide 03 with all rules; `kernel/inplace.c`, `user/inplace.h`, `user/waits.c`, `kernel/cool.c`, `host/cooltest.c`; for 13.8 guide 04, `kernel/smp.c`, `kernel/spread.c` and the log `2026-12-26-1244-f12-low-power-a-core-leaves.txt`; Intel, *Software Developer's Manual*, volume 2B, `TPAUSE`, `UMONITOR` and `UMWAIT`; Linux 7.3, `arch/x86/kernel/cpu/umwait.c`.
 - **The book**, chapter 19: 19.2 for speeds, 19.3 for core states, 19.4 for the package and the watermarks, 19.5 for energy; section 3.6 for the feedback table.
 - Intel, *Software Developer's Manual*, order number 325462, version 093US: volume 3, chapter 17, and volume 4 for the registers.
 - Intel, *13th Generation Core Processors, Datasheet, Volume 1*, revision 015: section 3.2.5 for package states, tables 8 to 10 for what they need, 4.1.1.2 for Psys.
