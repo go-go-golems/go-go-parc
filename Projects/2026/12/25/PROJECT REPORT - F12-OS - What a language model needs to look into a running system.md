@@ -275,11 +275,93 @@ The last row is not settled. In another run one question was interrupted after 1
 5. Do not promise a mode that cannot be kept.
 6. If something is shown in another form than it has, keep a way to the original, and compare the two by machine.
 
+## 13. 26 December 2026: a page that moved, and a bar that did not
+
+After a day of use the person at the laptop had two complaints about the agent's page. The conversation moved while they read it, and the scroll bars could not be dragged. The two look like one problem. They were two, in different programs, and the second had been there since the browser first drew a page.
+
+### 13.1 A drag that asked a part which does not exist
+
+The laptop's own screen is drawn by Blink, the part of Chromium that lays out and paints pages, inside a program of the project's own. The bar was drawn correctly, and a press reached it. What happens after that can be read in Chromium 122:
+
+```mermaid
+flowchart LR
+    A[press and movement] --> B[Scrollbar: MoveThumb]
+    B --> C[ScrollableArea: InjectScrollbarGestureScroll]
+    C --> D[ChromeClient: InjectScrollbarGestureScroll]
+    D -->|Chrome| E[compositor's thread moves the page]
+    D -->|this project| F[empty function]
+    style F fill:#f8d7da
+```
+
+The bar does not move the page. It calculates how far the page should go and sends that as a message to the *compositor*, the thread that moves finished pieces of a page while the page's own thread is busy. The project's browser has no compositor. Its class for these messages derives from `EmptyChromeClient`, which has a body for every function, so that a small program does not have to write them all. The body of this one is `{}`.
+
+An interface with empty defaults saves work at the beginning, and hides what is missing. A function without a body would have been found by the compiler. This one was found by a hand. The mouse wheel had worked all along, because the project's program moves the page itself for the wheel, so there was no reason to suspect scrolling in general.
+
+The repair is short: find the area by its number, and move it at once. The same test ran with the program from before and with the new one. It drives the browser, built for Linux, with the mouse, a finger, the pen and a press beside the thumb. Before, none of them moved the page. Afterwards, all did.
+
+Four causes had been guessed first, and none explains why the mouse failed. Reading the path of one press to its end showed the cause.
+
+### 13.2 The reader's place while text arrives
+
+The page had one rule: if the view is less than 60 pixels from the end, go to the end. A person who scrolled up by 40 pixels was brought back with the next word.
+
+The rule measures what it should remember. "40 pixels from the end" can mean that a person has begun to read upwards, or that three lines have arrived and the view should go after them. The number is the same in both cases, and only the history tells them apart. So the page now has a state:
+
+```text
+follows = true                       when a conversation is opened, or something is sent
+
+before each change:
+    if the view is higher than where the page itself had left it:   follows = false
+    if a person has moved it down to the end:                       follows = true
+    remember the first line in view, and its distance from the upper edge
+
+after the change:
+    if follows:   go to the end
+    else:         correct the position, so that this line has the same distance again
+```
+
+The comparison with "where the page had left it" works for wheel, finger, keyboard and bar, without a rule for each. Three details belong to it:
+
+- **What folds by itself waits.** A step of the agent folds when it is done. If that happens above the reader, even a perfect correction changes the length of the page, and the thumb slides away under the hand that holds it. So nothing folds in view or above it until the view follows again.
+- **While the view follows, it never goes back.** A step that folds makes the conversation shorter, and everything on the screen would jump down. An empty box at the end takes the height, and the next text grows into it.
+- **Text is changed, not replaced.** The page used to build a paragraph anew for each word. Then a marked passage loses its mark, and there is no element left whose place could be remembered.
+
+### 13.3 Tested at 150 per cent, used at 75
+
+The first test of the bar passed at a scale of 150 per cent. The desk on the laptop is drawn at 75, which its user had chosen the day before. There the bar was 1.4 mm wide. Nothing in the test was wrong, except that it answered for a screen that nobody uses. The bar is wider now, a finger may come down up to 2 mm beside the thumb, and the test runs at both scales. For everything that a hand has to hit, the size on the glass in millimetres is part of the condition.
+
+A second mistake passed all 25 checks of the page. In the function that draws a thought, the number of words had the same name as the number of the part. So the page noted the wrong part to be folded later, and the thought stayed open. It was found by reading the code once more. The check for it was written before the repair and failed, as it should.
+
+### 13.4 Which of two connections has failed
+
+A page has two ways to the laptop: requests, and one stream on which events arrive. When the stream failed, the page said "The laptop does not answer". On that day the kernel's table of listeners was full, only the stream was refused, and everything else worked. The sentence sent its reader to look for a fault in the network.
+
+Now a page that loses the stream first asks the laptop for a small file. If that comes, the page says that only the news are missing, gives the reason that the server names, and says that what one presses still works. The agent's page makes that true: without news it asks for the conversation every two seconds.
+
+### 13.5 What was measured, and what was not
+
+| What | Result | Where |
+|---|---|---|
+| bar and wheel, alone and in a frame, two scales | 34 checks at each, all passed | the project's browser, built for Linux |
+| the page while text arrives, folds and fails | 33 checks, all passed | headless Chromium, with a stand-in for the service |
+| the new browser on the laptop | it runs | laptop, 26 December, 11:18 |
+| a hand on the bar: touchpad, finger, pen | not known yet | laptop |
+
+That the empty function concerns the bars of every page follows from the source. It was seen on the agent's page only. `EmptyChromeClient` has more empty functions, and nobody has gone through them yet to ask which ones this browser needs.
+
+### 13.6 Working rules from this day
+
+1. When a class with empty defaults is used, list what is left empty. Each entry is a function that will fail without a word.
+2. If a rule cannot tell two situations apart by measuring, keep the history that can.
+3. Test what a hand must hit at the size that the hand meets.
+4. A sentence about a failure names what was tried and failed, and not the largest thing that could be behind it.
+
 ## Sources
 
 - Anthropic, Messages API: streaming, tool use, thinking and prompt caching, documentation as of 25 December 2026.
 - OpenAI, guides on conversation state, function calling, reasoning and streaming responses, as of 25 December 2026; types of the package `openai` 7.59.0.
 - SQLite, "Compile-Time Authorization Callbacks" (`sqlite3_set_authorizer`), <https://www.sqlite.org/c3ref/set_authorizer.html>.
+- Chromium 122.0.6261.171, `third_party/blink/renderer/core/scroll/scrollbar.cc` and `core/page/chrome_client.h`, for section 13.
 - In the project's repository: the design document, the diary and the recorded conversation of ticket F12-AGENT; `js/services/agent/service.js`, `js/drivers/models.js`, `js/www/format.js`, `host/mockmodel.mjs`, `host/agenttest.mjs`, `user/db/sql.c`.
 
 ## Related notes
