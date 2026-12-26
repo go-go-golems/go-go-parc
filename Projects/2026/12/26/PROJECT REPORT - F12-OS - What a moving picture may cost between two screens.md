@@ -223,6 +223,8 @@ The two groups overlap, so the rule is met. Three starts of each kind can only s
 
 The record of this run held a sentence that could not be true. Twice the program said that its picture had ended because "a key was pressed", and nobody had been at the laptop. The program had seen that its picture was gone and that the desk was not there yet, and concluded the rest. In fact it had been the browser engine. When it begins, it passes on to the kernel whether the owner prefers the desk or the text, and the kernel took this as a wish to see the desk immediately. Two things follow from it. Passing on a preference and asking for a change need different words. And a program that writes down a reason should write what it has observed, not what it has concluded.
 
+*Added on 26 December 2026.* The kernel now only notes the preference as long as the desk has no picture. In four starts after this repair the desk ended the picture each time. Before it, that was so in one of three.
+
 The picture is seen only for the last 0.65 to 0.86 of 3.6 s, because its program waits for its turn behind most of the other services. It could begin a second earlier. Then the others would wait for it, and the rule for the start has to be measured again.
 
 ### Pictures that run for hours
@@ -242,12 +244,12 @@ Two of the pictures take less than the desk. This does not mean that drawing is 
 
 ## 9. What is known, and what is not
 
-- **Measured on the laptop:** four times 120 transitions; both ends point for point, on a small screen; 100 double presses; the watts of four screensavers for 20 s each, with the charger connected; six starts.
+- **Measured on the laptop:** four times 120 transitions; both ends point for point, on a small screen; 100 double presses; the watts of four screensavers for 20 s each, with the charger connected; ten starts.
 - **Tested elsewhere:** 602 changes with the kernel's own code and an imitation of the display; the programs' translation for the engine against the one for the browser.
 - **Fitted, not taken from a manual:** the price of a reading. On the small screen it holds within 6 per cent in five of six cases, on the large one within about a quarter.
 - **Concluded:** why readings get expensive from a distance of two lines on.
 - **Not known:** the watts of ten transitions a minute; the power of the graphics engine itself, so no screensaver uses it yet; whether scattered readings are cheaper from a picture that lies in tiles.
-- **Repaired and not yet seen on the laptop:** the picture of the start that ended too early. The gap behind the one missed frame is closed too; the kernel with this repair missed none in 120, which fits and is no proof.
+- **Repaired, with a likely cause:** the gap behind the one missed frame. The kernel with this repair missed none in 120, which fits and is no proof.
 
 ## 10. What holds elsewhere
 
