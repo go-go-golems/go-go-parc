@@ -360,6 +360,16 @@ Two rules decide what happens when something goes wrong:
 
 The first rule proved itself before the work was finished. The database gives bytes in another form than the one we had expected, so the first three tries in the simulator read nothing back. The items on the card were still there after each of them.
 
+> **Correction, 26 December 2026, 15:10: the separation of sites has a gap, and the test did not look there.** This report said that the rules for storage, with the separation between sites, had all passed. That holds for pages and for frames. It does not hold for *workers*, the threads in which a page can run scripts beside its own.
+>
+> A page can contain a frame from another site, an advertisement for example, and the script of that frame can start a worker. `page` answers every request of a worker in the name of the outermost page, and not in the name of the site that started it. So the worker of the foreign frame receives what belongs to the page around it.
+>
+> *Measured on Linux on 26 December*, with a page from one address and a frame from another: the frame itself saw nothing, as intended. Its worker listed the page's databases, read a record from one, replaced that record, saw the page's stored answers (`caches`), and heard what the page sent to its own other parts (`BroadcastChannel`). A worker that was started by this worker did the same.
+>
+> *Only read in the source, not measured yet*: a WebSocket that such a worker opens should name the outer page as its origin, because the request takes the same way. `localStorage` and `document.cookie` do not exist in a worker. The services on the card are not concerned: another service still receives nothing. The desktop has no workers.
+>
+> The earlier test asked from pages and from frames, and had no worker in it. Its result was right, and the word "all" was too wide. The repair is under way: a worker gets the identity of the frame or worker that starts it, at the moment when it starts.
+
 #### 8.3 What is not protected
 
 The items lie on the card as they are. A cookie of a site where somebody is signed in is worth as much as the password. As long as nobody signs in with this engine, there is none. For signing in there is a design and no code: the service that holds secrets *types* the password as keys, after a person has pressed a button outside of the page, and only for the address for which the password was entered. Another way, in which the page never sees the password, fails at the many pages that change a password by script before they send it.
@@ -438,7 +448,8 @@ One measurement for it is worth telling. While an article scrolled, our counter 
 |---|---|---|
 | Ordinary things that work, of 74 | 48, then 55 | Linux |
 | Forms: letters, lists, a date, sending, going back | 21 of 21 | Linux |
-| Storage: rules for keeping, wall and forgetting | all | Linux and simulator |
+| Storage: rules for keeping and forgetting | all | Linux and simulator |
+| Storage: separation of sites | holds for pages and frames; **does not hold for workers** (correction in 8.2) | Linux |
 | Storage: kept over the program's end, closed to other services, forgotten | 8 of 8 checks | laptop, 26 December, 12:17 |
 | The walk through the shop | 6 of 6 rules | Linux |
 | Ten pages | 5 as in Chromium, 3 different, 2 not judged | Linux |
@@ -497,6 +508,8 @@ Three properties follow.
 - **Tidying is safe at every step.** A line that a later one has replaced can be deleted or not; reading in order gives the same result.
 
 The test kills the program at 20 random moments while a page writes records in pairs. Of 501 pairs none was ever half there, and no pair was missing before one that was present. At most the last complete pair was lost for each kill. That loss is intended and has a name in the standard, *relaxed durability*: the page is told "complete" when the change is under way. The test ends a program and not a machine; what the card does at a power failure was examined for the database service separately.
+
+> **Correction, 26 December 2026, 15:10.** The databases of this section are separated by site for pages and frames, and not for workers: a worker of a frame from another site reads and changes the databases of the page around it. The passage at the end of 8.2 says what was measured. None of the tests in this part had a worker of another site in it.
 
 #### 14.3 Bytes that outlive their program
 
