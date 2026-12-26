@@ -238,7 +238,24 @@ The programs were compiled without vector registers, because the kernel does not
 >
 > The table says where the cause is not. The position "bottom" goes through the same code, reads the same blocks and writes the same whole lines of 64 bytes, and it is as fast as a plain copy. What differs is where the next block goes. For "bottom" it lies beside the last one, in the same sixteen rows. For "right" and "left" it lies sixteen rows further, 122,880 bytes away. The remedy of this section, whole lines, is needed but not enough; the order of the blocks counts as well.
 >
-> The mistake in the calculation was to carry over a factor. It had been measured on computers that wrote into ordinary memory, and nothing had shown that the display's memory behaves in the same way for a pattern of writes that jumps. The laptop's own plain copy was calculated from a measurement in the same memory, and that number, 1.42 ms, was right. Why the jumps are so expensive there is not known yet. A test that separates the possible causes is being built, and the result will be added here.
+> The mistake in the calculation was to carry over a factor. It had been measured on computers that wrote into ordinary memory, and nothing had shown that the display's memory behaves in the same way for a pattern of writes that jumps. The laptop's own plain copy was calculated from a measurement in the same memory, and that number, 1.42 ms, was right. Why the jumps are so expensive there was not known at that time. The next paragraphs have the answer.
+
+**The cause (26 December 2026, a second run on the laptop).** Three places between the program and the memory chip can charge for a jump to another page: the processor's own page tables, the memory chips, which open one of their rows at a time, and the graphics device. The kernel reaches these pictures only through that device, by a range of addresses called the *aperture*, and the device looks up in a page table of its own where each page lies. The test let the same copy write into four places, chosen so that each cause predicts another pattern. The rule was written before the run: the time for "right" or "left" divided by the time for "bottom" is *dear* above 5 and *cheap* below 2.5.
+
+| If the cause is | display, pages of 4 KiB | display, 2 MiB | ordinary memory, 4 KiB | ordinary memory, 2 MiB |
+|---|---|---|---|---|
+| the processor's page tables | dear | cheap | dear | cheap |
+| the rows of the memory chips | dear | dear | dear | dear |
+| the way through the device | dear | dear | cheap | cheap |
+| **measured: bottom** | 1.48 ms | 1.56 ms | 0.84 ms | 0.82 ms |
+| **measured: right** | 24.68 ms | 24.65 ms | 0.89 ms | 0.89 ms |
+| **measured: left** | 24.79 ms | 24.87 ms | 0.92 ms | 1.04 ms |
+
+The first column is the control, the slow case of the first run, and it was slow again. The pattern is that of the device. Each line that lies in another page than the last one takes 161 ns more on this way. What the device does in that time was not measured; that it reads the entry of its table from memory each time is a guess.
+
+**The remedy.** The two pictures lie across each other, so either the writing jumps or the reading. The repaired copy goes along the rows of the panel's picture, writes without jumps, and reads the block that belongs there from the upright picture, which lies in ordinary memory with caches. A whole picture now takes 2.50 ms for "right", 3.18 ms for "left" and 1.40 ms for "bottom", and the rule of 5 ms has passed, again with every point right. Into ordinary memory the first order is the better one, 0.9 ms against 2. Which of the two pictures may be read or written in jumps depends on where it lies.
+
+**What this means elsewhere.** The 161 ns belong to this device. The method does not: a set of cases in which every suspected cause predicts a different pattern, one of them the known slow case as a control, and the rules written before the run. A guess that fits the first observation is not yet an explanation; two of the three causes fitted it as well.
 
 ### 14.3 A wrong cause, and a right one with a wrong size
 
@@ -254,7 +271,7 @@ The 3D engine can turn a rectangle without extra work, since it only gets the co
 
 Where the engine is awake anyway, it should turn: a film is drawn by it, and drawing it turned costs no more.
 
-*Added on 26 December 2026:* these numbers were calculated with a few milliseconds for a whole picture. With the 27 ms that the laptop needed (14.2) the comparison still holds for single letters, which are a few blocks, and not for a page that changes as a whole. It will be calculated again when the copy is repaired.
+*Added on 26 December 2026, with measured times:* a page that scrolls over the whole screen needs a copy into the upright picture (at most 1.4 ms) and a turned one (2.5 to 3.2 ms), where an upright screen needs one plain copy of 1.4 ms. That is 2.5 to 3.2 ms more for each picture, and at 60 pictures a second and 1.6 W for a busy processor 0.24 to 0.31 W (calculated), against 1.31 W for the engine. The decision stands. With the first order of the blocks it would have been different: 27 ms are more than a picture lasts, and for anything that moves the engine would have won. Such a comparison is only worth as much as the times of the code that is there, measured on the machine where it runs.
 
 ## 15. Where to look
 
