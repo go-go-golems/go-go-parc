@@ -1,0 +1,222 @@
+---
+title: "F12-OS: What a language asks of a kernel when it brings its own scheduler"
+aliases:
+  - F12-GO report
+  - Go's runtime on a kernel without Unix
+  - Go's compiler as a program of Glimmung
+tags:
+  - project
+  - operating-systems
+  - go
+  - compilers
+  - porting
+  - reproducible-builds
+status: active
+type: project
+created: 2026-12-26
+repo: /home/manuel/code/wesen/2026-12-24--f12-os
+---
+
+# What a language asks of a kernel when it brings its own scheduler
+
+Glimmung is a small kernel for the Framework Laptop 12. What runs above it are services: programs that answer questions of each other, each in an address space of its own. Until now they were written in JavaScript, C or Rust. This report describes two steps that belong together. First, services written in Go run on this kernel, on its own calls and without a layer that imitates Linux. Second, Go's own compiler and linker run there too, still with such a layer, and make the same bytes as on Linux, so that a service can be compiled on the machine on which it will run.
+
+Go is an instructive case because it brings so much along. Every Go program contains a scheduler, a garbage collector, timers and a random number generator, 1.2 MB of machine code before the first line of one's own. This *runtime* was written for operating systems of the usual kind. The question of the first part is what of an operating system it really uses, and the question of the second is how one can be certain that a compiler works in a place for which nobody made it.
+
+> [!summary]
+> - A program that prints one line makes 208 system calls, and 130 of them are about signals. Without signals, names for memory and small files, what remains is memory, threads, sleeping on a word, and a clock.
+> - The port replaces nine source files while the program is compiled, with some 800 lines. Compiler and linker are the official ones.
+> - A thousand goroutines that wait cost the kernel nothing, not one call in 250 seconds, after one line had switched off a collection that the runtime forces every two minutes.
+> - Programs for Linux are generous with addresses, because Linux counts memory when it is touched. On a kernel that promises memory this appears as a bill for 32 MiB that nobody uses.
+> - A compiler whose output is reproducible can be tested with one number. On the laptop it was equal, and a changed service answered 138 ms after its text had been handed over.
+> - A test that looks whether anything was left behind finds only what its author thought of.
+
+**Status.** 26 December 2026. A service in Go and Go's compiler have run on the laptop once each. The package with which one writes such services exists as an experiment with four examples. The service that will turn a folder of sources into a running program is designed and not written.
+
+## 1. Four words
+
+- A **goroutine** is a function that runs beside others. It has a stack of its own that begins with 2 KiB and grows. The runtime decides which goroutine runs; the kernel does not know them.
+- A **thread** is what the kernel knows. The runtime starts a few and lets them run goroutines, one after the other.
+- To **park** is to sleep until another thread says that one may go on.
+- A **port** of Go is the set of files that connects the runtime with one operating system. Go's source has them for Linux, Windows, Plan 9, WebAssembly and others.
+
+## 2. Counting before deciding
+
+There were four ways to bring Go to this kernel: compile for Linux and let a layer answer Linux's calls; write a port; compile to WebAssembly and use the interpreter that is there; or use TinyGo, another compiler of the same language for small chips. Reading alone does not decide between them, so each was tried with the same small programs.
+
+`strace` shows what a program asks Linux. For one that prints `hello`:
+
+| How often | For what |
+|---|---|
+| 130 | signals: handlers, stacks, masks |
+| 24 | memory |
+| 22 | names for pieces of memory, for debuggers |
+| 14 | reading small files: the size of large pages, the share of the processors |
+| 13 | three threads, their sleeping and waking |
+| 5 | the rest, among them the `write` |
+
+A *signal* is Unix's way to interrupt a program at any instruction and make it run something else. Go uses it for two things. A read from address 0 becomes an error that the program can handle, and a goroutine that calculates for too long is interrupted so that others get their turn. Glimmung has no signals. But neither have two of Go's official ports, Plan 9 (for the second purpose) and WebAssembly. So the runtime can do without them, and its authors have already written down how.
+
+That left a short list, and the kernel had an answer to each entry.
+
+| The runtime wants | The kernel's call |
+|---|---|
+| pages that may be used from now on, at an address that the program chooses | `access(at, pages, how)` |
+| a thread with this first instruction, this stack and this base of FS | `thread(rip, rsp, fs)` |
+| to sleep if a word still has this value, until a time | `park(at, value, until)` |
+| to wake so many who sleep at this word | `unpark(at, n)` |
+| the time | the processor's counter and a factor, both readable without a call |
+| chance | the processor's instruction `RDRAND` |
+
+The third row deserves a second look. A thread that finds no work wants to sleep. Between its last look and its sleep another thread may bring work and call for it; the call comes too early, and the sleeper never wakes. The remedy is to hand the kernel the value that was seen. The kernel compares once more and puts the thread to sleep in one step. In Go's source the function for Linux carries the comment "Atomically, if(*addr == val) sleep". The kernel's own description of `park` says the same in other words, and it was written for a browser's engine, with nobody thinking of Go. When two parties arrive at the same call independently, it is probably the right one.
+
+WebAssembly worked too, but a change from one goroutine to another cost about 90 times as much in the interpreter, and a service needed 0.7 to 1 s to start. TinyGo made files of 68 KB in place of 1.2 MB, and a thousand waiting goroutines then took 68 MiB, twenty times what they take in Go. The choice fell on the port.
+
+## 3. A port as nine replaced files
+
+A port in Go's sense has a name, such as `GOOS=plan9`, and this name stands in tables of the compiler, the linker and the build command. Everybody who writes a service would need tools that we have compiled. There is a smaller way. `go build` has an option `-overlay`: a file with pairs of paths, the original and its replacement. It exists for editors, which want to compile a file that has not been saved. It also works for files of the runtime.
+
+```json
+{ "Replace": {
+  "/go/src/runtime/sys_linux_amd64.s": "/port/sys_glimmung_amd64.s",
+  "/go/src/runtime/mem_linux.go":      "/port/mem_glimmung.go",
+  "/go/src/runtime/netpoll_epoll.go":  "/port/netpoll_glimmung.go" } }
+```
+
+For the compiler the program remains one for Linux. Only what it stands on is another. Sleeping is this:
+
+```go
+func futexsleep(addr *uint32, val uint32, ns int64) {
+	until := ^uint64(0)
+	if ns >= 0 {
+		until = uint64(nanotime()) + uint64(ns)
+	}
+	park(addr, val, until)
+}
+```
+
+The price has two parts. The program carries Linux code that can only fail, and `runtime.GOOS` says something that is not true. And the files belong to one version of Go exactly; the build refuses any other. Between two versions a year and a half apart, about 215 lines in five of these files had changed, so following along is a small piece of work twice a year.
+
+```mermaid
+flowchart TD
+  S["the person's code: calls, events, state"] --> G["glim: messages as Go types"]
+  G --> R["Go's runtime: goroutines, collector, timers"]
+  R --> P["nine replaced files"]
+  P --> K["the kernel: access, thread, park, unpark, send, wait"]
+  G --> K
+  style P fill:#fde9c9
+  style K fill:#d6e8d5
+```
+
+## 4. Who wakes a sleeping laptop
+
+A service sleeps most of the time, so its cost at rest matters more than its speed. The kernel counts for each thread how often it has called and how long it has calculated.
+
+One thread of the runtime, `sysmon`, watches the others and wakes up to 50,000 times a second while there is work. One might expect that it never quite stops. Its source says that it sleeps until the next timer, at most a minute, when no goroutine can run. A service with a thousand waiting goroutines confirmed that: no call in 20 seconds.
+
+After some work the picture was different: 57 calls and 3 ms of processor time in 250 s. The reason is a period of two minutes, after which the runtime forces a garbage collection if there has been one before. This is little work, but it wakes a processor four or five times a minute, for each service, for ever. The period is a variable of the runtime, and one of the nine files belongs to the runtime:
+
+```go
+func osinit() {
+	forcegcperiod = 1 << 62 // no collection while nothing happens
+```
+
+Measured again: 250 s, a thousand goroutines, no call and no microsecond. What is given up is that a service which has made garbage and then rests keeps it.
+
+## 5. Addresses that somebody counts
+
+The first service used 3.3 MiB, and the kernel had promised it 39.8. A second program did not start at all, because it was "larger than it may be", with a file of 3.4 MB.
+
+Both have one cause. Linux gives out addresses freely and counts a page when it is first touched. If too much is touched in the end, some program is killed. Glimmung counts when a program *may* use a page, so that a program that has been given memory can rely on it. Go keeps a table with 4 million entries, one for each piece of 64 MiB that its heap could ever occupy: 32 MiB, of which a small program touches a few pages. And its random numbers have a mode for use by public authorities, off by default, with a scratch area of 2^25 bytes. The comment beside it says that it costs nothing if nobody uses it. On Linux that is true.
+
+The cures were in Go's own source. Windows counts memory as Glimmung does, and there the table has two levels. On WebAssembly the scratch area is left out. With the same two choices the promise fell to 7.4 MiB. The general rule: if a program for Linux seems to want absurd amounts of memory, look at what the same program does on Windows.
+
+## 6. Four ways to go wrong
+
+The first line of a service says how much memory it may have, and the kernel ends a program that calculates for two seconds without a pause. The aim is that a mistake ends as little as possible and says where it is.
+
+| Mistake | What ends | What the asker reads |
+|---|---|---|
+| an index out of range, a division by zero | this one call | `index out of range [3] with length 0 (main.go:202)` |
+| an endless loop | the service; it is back after 0.2 s without its state | `calculated for 1.6 s without a pause, at main.go:206` |
+| a nil pointer | the service | `page fault, a read from 0x0, at 0x53c80f` |
+| too much memory | the service | `exit 2`, and the whole stack in the log |
+
+The second row needed help from the compiler. Without signals nobody can interrupt a loop that calls no function. Go's compiler has an experiment, `preemptibleloops`, that puts a look into each loop. So the service itself notices after 1.5 s which goroutine still calculates, asks for its stack, and ends with a sentence that names the line, before the kernel's limit would end it with less to say.
+
+The third row is the weak one, because a nil pointer is the most frequent mistake in Go. On Linux it is a signal, and Go makes an error of one call from it. A proposal for the kernel is written: a thread names an instruction, a stack and a place for its registers, and its next fault goes there. The question that took longest is how such a program is prevented from hiding an endless loop of faults. The answer is that a fault is no pause: the two seconds go on, and the kernel looks at them at each fault.
+
+## 7. On the laptop, and why the simulator had it the wrong way round
+
+One question there and back, the middle one of 2,000, three rounds in turns:
+
+| | Go | JavaScript |
+|---|---|---|
+| in the simulator | 112 µs | 100 µs |
+| on the laptop | 23, 24, 23 µs | 26, 26, 26 µs |
+| memory on the laptop, fresh | 3.3 MiB | |
+| memory after 8,001 and 6,001 questions | 7.7 MiB | 1.2 MiB |
+
+This was a first look and not a measurement by the rules that had been fixed for it; those are still to come. It shows one thing clearly: in the simulator Go was behind, and on the machine it is ahead. A simulator says whether something works. It does not say which of two things is faster.
+
+The memory grows because the collector begins only when the heap has doubled, and not below 4 MiB. A service that makes little garbage should therefore stay near 8 MiB. That is a guess until somebody has asked 100,000 questions.
+
+## 8. A compiler, and one number that tests it
+
+If the laptop is to change a service in Go by itself, it needs the compiler. `go build` is a large command, but `go build -x` shows that two programs do the work: `compile` makes an *archive* from one package, and `link` makes a program from all archives. The rest is finding files and deciding what need not be repeated. Calling both by hand, with lists that a script writes, gave the same file as `go build`, byte for byte.
+
+That sentence is also the test. Go's tools put no date, no path and no computer's name into their result if one asks for that. The same sources give the same file everywhere. For a compiler in a strange place this is worth more than any number of programs that seem to work: a wrong instruction in a function that is rarely called would stay hidden for months, and it cannot hide from a comparison of all bytes.
+
+The two programs were taken as go.dev offers them for Linux and put on the layer that answers Linux's calls. The layer had to learn 19 lines: threads as Go starts them, an error for files that cannot be watched, and two forms of calls about folders. All files lie in memory. The results on the laptop, ten rounds:
+
+| Step | Middle | All ten |
+|---|---|---|
+| compile the service's own package | 60 ms | 54 to 65 |
+| link it with 80 packages that were compiled before | 55 ms | 51 to 79 |
+| start; the new version takes over the variables of the old one | 21 ms | 11 to 22 |
+| a question and its answer | 0.2 ms | 0.1 to 1.2 |
+| **from the text to the answer** | **138 ms** | 125 to 162 |
+
+Both files had the SHA-256 of Linux. A mistake in the text came back after 11 ms with file, line and column. One gap remains: the linker received the archive from Linux and not from the compiler that had just made the equal one, because a program of this layer takes only texts as input at present.
+
+Most of the speed lies in what is *not* done. The compiler opened two archives of the 80. An archive repeats what it uses from others, so the compiler never follows the chain, and packages may not import each other in a circle.
+
+```mermaid
+flowchart LR
+  T["main.go"] --> C["compile"]
+  A["2 archives"] --> C
+  C --> M["main.a"]
+  M --> L["link"]
+  B["80 archives, compiled before"] --> L
+  L --> X["program, 3.1 MB"]
+  X --> H{"SHA-256 as on Linux?"}
+  H -- yes --> S["the kernel starts it"]
+  style H fill:#fde9c9
+```
+
+## 9. A test that asked the wrong question
+
+The script for the laptop promised in its first lines that it writes nothing to a disk or a card. At its end a rule compared the services, the images and the memory with those before. The rule passed.
+
+Somebody who read the output noticed that the service `store` had grown by 9 MB. `store` keeps each text that is sent, so that it comes back after the next start. Removing a service does not remove its versions, on purpose, so that one can go back. So 3 MB had been left in its database, and the promise in the script had been wrong. The rule had checked the author's own list of things that might stay. The useful question is another one: *who is told about what I do, and what do they do with it?*
+
+An earlier version of the same rule had failed for the opposite reason. It allowed all programs together to grow by 4 MB, and they grew by 38, because the interpreters that had helped with the test had larger heaps afterwards. Nothing was lost. The rule was changed to count pages that belong to no program. A rule that is changed after it has failed is suspicious, and rightly. The script therefore keeps the old rule, its result and the reason for the change in its own text.
+
+## 10. What to keep
+
+- Count what a program asks for before deciding how to bring it over. The number says where the work is, and here more than half of the calls were for a mechanism that could be left out.
+- Look into the program's own ports. Somebody has already solved the absence of signals, or a stricter way of counting memory, for another system.
+- "How often does it wake up when nobody asks" is a question of its own. The answer was not zero, and one line made it zero.
+- Reproducible output turns a doubtful experiment into a comparison of two numbers.
+- Take the layer that imitates another system where a finished program cannot be changed, and leave it out where the source is at hand. Here the compiler has it, for now, and the services do not.
+
+## 11. Open questions
+
+- Does the memory of a service in Go really stop growing near 8 MiB?
+- The compiler can be built with the same nine files. It links. It cannot run yet, because the port answers no question about files; some ten calls are missing.
+- Is a build service on the laptop worth having, beside a Linux guest that can do everything `go` can and needs 5 s to start?
+- A fault that comes back to the program is written for the kernel and not tested.
+
+## Where to read
+
+All in the repository named above: the guides of the tickets F12-GO and F12-GO-BUILD in `ttmp/2026/12/26/`, with their scripts and outputs; the nine files in `book/kern/devloop/user/go/port/`; the package and its examples in `book/kern/devloop/user/go/glim/`; the two runs on the laptop in `notes/hw-runs/`, generations 133 and 140.
