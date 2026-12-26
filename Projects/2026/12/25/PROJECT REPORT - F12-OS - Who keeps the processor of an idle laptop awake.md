@@ -154,7 +154,7 @@ Slow work takes less energy for each step but lasts longer, and everything that 
 
 *One run. Work and its energy are measured. The last column adds the rest at the 6.4 W that the idle package took in the same run.*
 
-*(Note of 26 December 2026: the 6.4 W were measured while every processor asked for full speed. Section 13.2 says what that does to this table.)*
+*(Note of 26 December 2026: the 6.4 W were measured while every processor asked for full speed. Section 13.2 says what that does to this table, and 13.6 has a better one.)*
 
 The energy of the work alone favours the fastest run, and that is where a careless comparison would end. But the package goes on taking 6.4 W afterwards, and so hurrying loses here.
 
@@ -458,11 +458,32 @@ The model itself contained a mistake that its checks could not find. It had firs
 
 ### 13.5 What is open
 
-- The repaired test `speed`: what rest costs under eight different requests, and with that the price of slow work.
+- The price of slow work was the first point of this list. Section 13.6 has it since the same day.
 - Whether a processor in C6 still has a say in the speed of the others.
 - Every number about `UMWAIT` and `TPAUSE` on this processor. Intel gives none.
 - Taking single processors out of work and bringing them back while the others go on, and pages of 2 MiB for programs that use much memory. Both are planned and not built. The first has become cheap: since a run of 26 December the kernel starts all seven other processors in 62 µs, or 107 µs after a rest of 3 ms, and a hundred times in a row none of them needed a second try.
 - Whether a watt less in time leaves more work for the same heat than the processor's own brake.
+
+### 13.6 The price of slow work, measured (26 December, noon)
+
+The repaired test has run. It did 120 million cycles of work at three speeds on each kind of core, and measured rest again after each change of the request:
+
+| Speed | Energy of the package | More than at rest |
+|---|---|---|
+| large core, 798 MHz | 894 mJ | 77 mJ |
+| large core, 2,239 MHz, the processor's own choice | 371 mJ | 80 mJ |
+| large core, 4,489 MHz | 339 mJ | 191 mJ |
+| small core, 798 MHz | 862 mJ | 46 mJ |
+| small core, 2,478 MHz, the processor's own choice | 356 mJ | 92 mJ |
+| small core, 3,289 MHz | 342 mJ | 138 mJ |
+
+So a step of work costs a large core 2.5 times as much at full speed as at 798 MHz, and a small one three times. The test also did a quarter of the work at six speeds. Four times those numbers differ from the table by up to 14 mJ, and that is how good such a difference is.
+
+Rest took 5.27 to 5.41 W while everybody asked for a low speed and 5.50 to 5.59 W while everybody asked for a high one. The direction is the one that 13.2 expected, but the size is smaller. It explains 26 of the 65 mJ that were missing in the line with the 946. For the remaining 39 there is no explanation yet.
+
+Section 5 can now be answered as well. Over the same 150 ms the slow run took 894 mJ, and the processor's own choice with the rest behind it took 371 + 523, which is 894 too. They are equal in this run, because its rest of 5.4 W lies exactly on the border between them. The fastest run took 1,019 mJ.
+
+A reader of the log can be misled here, and one was. It has two rows "asked for 800" for each kind of core, one with 2,239 MHz and one with 798. Between them the test switches Race to Halt off, and the rows did not say so. Now they do.
 
 ## Sources
 
@@ -470,7 +491,7 @@ Files are in the project's repository, `/home/manuel/code/wesen/2026-12-24--f12-
 
 - **Design and diary**: ticket F12-POWER in `ttmp/2026/12/25/`, the guide in `design-doc/`, with the rules in section 8, and `reference/01-diary.md`.
 - **Code**, in `book/kern/devloop/kernel/`: `rest.c` (`rest`, `energy`, `package`), `speed.c` (`speed`, `hwp`, `feedback`), `watermark.c`, `display.c`; the readings in `js/tests/power.js` and the service in `js/services/power/`.
-- **Logs**, in `notes/hw-runs/`: `2026-12-25-run33-gen10-power.txt`, `2026-12-25-run34-gen1-power.txt`, `2026-12-25-run34-gen2-power-iommu.txt`, `2026-12-25-run34-gen2-when-rows-are-read.txt`, `2026-12-25-run34-gen29-package.txt`, `2026-12-25-ubuntu-root.txt`, `2026-12-25-ubuntu-power.txt`. For section 13: `2026-12-25-cycle42-gen4-speed-timers.txt` and `2026-12-26-0558-f12-heat-E0-E1-E2-E3.txt` and `2026-12-26-cycle50-gen131-starts.txt`.
+- **Logs**, in `notes/hw-runs/`: `2026-12-25-run33-gen10-power.txt`, `2026-12-25-run34-gen1-power.txt`, `2026-12-25-run34-gen2-power-iommu.txt`, `2026-12-25-run34-gen2-when-rows-are-read.txt`, `2026-12-25-run34-gen29-package.txt`, `2026-12-25-ubuntu-root.txt`, `2026-12-25-ubuntu-power.txt`. For section 13: `2026-12-25-cycle42-gen4-speed-timers.txt` and `2026-12-26-0558-f12-heat-E0-E1-E2-E3.txt` and `2026-12-26-cycle50-gen131-starts.txt`, and for 13.6 `2026-12-26-cycle50-gen133-speed-with-rest-measured-each-time.txt`.
 - **For sections 13.3 and 13.4**: ticket F12-LOW-POWER, guide 03 with all rules; `kernel/inplace.c`, `user/inplace.h`, `user/waits.c`, `kernel/cool.c`, `host/cooltest.c`; Intel, *Software Developer's Manual*, volume 2B, `TPAUSE`, `UMONITOR` and `UMWAIT`; Linux 7.3, `arch/x86/kernel/cpu/umwait.c`.
 - **The book**, chapter 19: 19.2 for speeds, 19.3 for core states, 19.4 for the package and the watermarks, 19.5 for energy; section 3.6 for the feedback table.
 - Intel, *Software Developer's Manual*, order number 325462, version 093US: volume 3, chapter 17, and volume 4 for the registers.
