@@ -22,7 +22,7 @@ Glimmung is a small kernel for the Framework Laptop 12. It has no code for Bluet
 
 This report follows one command to the radio and its answer back. The command is a wrong one on purpose. The same question got two different answers on the same morning, and to understand why, one has to know which program inside the radio was speaking. After that come three moments in which the order of messages, or their absence, meant something else than it seemed. The last part is about what a listening program should *not* tell.
 
-Pairing with a mouse or a keyboard, which needs sending, is a later piece of work and is not described here.
+Pairing with a mouse or a keyboard, which needs sending, is a later piece of work. Section 7, added on 26 December, describes what is built for it. Nothing of it has been sent over the air yet.
 
 > [!summary]
 > - A Bluetooth radio is a computer. After a restart of the machine it runs a small boot program that knows a few commands of its maker. Everything else is in a file that the host must send.
@@ -218,6 +218,111 @@ One of its tests had passed for a wrong reason. A file without its last command 
 - **Still to be shown by a person:** that a phone laid on the keyboard is the strongest device in the list, and falls when it is carried away.
 - **True for this radio:** Intel's boot program, its file, the answers over 82h. **True for every radio with HCI:** the list of commands under way, both forms of an answer, the flow control. **True for every USB device:** no order between endpoints, and a transaction error that means silence.
 
+## 7. Added on 26 December 2026: pairing, built and not yet sent
+
+Sections 1 to 6 are about a radio that listens. A mouse needs more: a connection, a key that both sides know and nobody else, and then a report for each movement. In the evening and night of 25 December the code for this was written, seven drivers, a service and its page.
+
+**Nothing has been sent over the air.** No mouse and no keyboard has taken part. Everything below was tried on a desk computer against a program that plays the radio and the mouse. Only one value comes from the laptop, the limits for sending in section 7.5, and reading it sends nothing. The first real mouse waits for the laptop's owner, who has to give the permission and hold the mouse.
+
+### 7.1 How two devices get a key while somebody listens
+
+A mouse and a laptop that meet for the first time have nothing in common that a listener does not hear, too. Afterwards both must have the same 128-bit key, and the listener must not have it.
+
+Bluetooth's protocol for this is the *Security Manager Protocol*, SMP. Its newer way, *LE Secure Connections*, begins with a calculation. Each side draws a secret number and multiplies a fixed point of an elliptic curve, P-256, with it. The result is a second point, its *public key*, and may be heard by everybody. Now each side multiplies the *other's* public key with its own secret number. Both get the same third point, because it does not matter in which order the two multiplications are done. From the two public points alone nobody can calculate the third in any useful time.
+
+```text
+laptop                                                  mouse
+Pairing Request   01 01 00 0d 10 00 02  ───────────>
+                  <───────────  02 03 00 09 10 00 02    Pairing Response
+public key A                            ───────────>
+                  <───────────                          public key B
+                  both calculate W from the two
+                  <───────────                          confirm value for its random number
+random number Na                        ───────────>
+                  <───────────                          random number Nb
+check over all that was said            ───────────>
+                  <───────────                          the other check
+the radio encrypts with the new key
+```
+
+Two bytes of the first message decide what follows. The second one, `01`, says "I have a display and can say yes or no". The fourth, `0d`, has three bits set: keep the key, please prove who you are, use Secure Connections. The mouse answers `03`, it has neither a display nor keys, and does not set the bit for the proof.
+
+The mouse sends its confirm value *before* it knows the laptop's random number. This value fixes its own random number without telling it. If it could choose the number later, somebody between the two could try numbers until the six digits of the next section agree by chance.
+
+The check at the end covers the bytes of the first two messages as well. Somebody who changes the `0d` on its way, to make both use a weaker method, gets two checks that differ, and the pairing ends.
+
+### 7.2 A key with whom?
+
+The calculation protects against a listener. It does not say who the other side is. Somebody who stands between the two can do one pairing with the laptop and one with the mouse.
+
+A mouse can do nothing about that. The specification calls its method *Just Works*, and the page therefore says "Paired, without proof". A keyboard types passwords, so more is asked of it, and it has keys to give the proof. The laptop draws six digits and shows them, the person types them on the keyboard, and the exchange of confirm values and random numbers is repeated for each of the 20 bits of this number. In each round both sides fix one bit before the other shows it. Who does not know the number has to guess each bit, with one chance in two. For all 20 bits that is about one in a million.
+
+One case is left: a device that calls itself a keyboard and claims to have no keys. It gets a key only after the person has agreed to a sentence on the page that says what is missing.
+
+### 7.3 A lock at the last place
+
+A radio reaches the neighbours' devices as well. The rule of the project is that a device is sent something only if a person has named it, and that nothing at all is sent before a person has pressed "may send". It is a rule about the code, so there has to be one place in the code that enforces it.
+
+The first version had this place in `central.js`, the driver that makes connections. Each of its functions asked first whether sending was allowed. While I wrote down what a second reader should check, I found the way around it:
+
+```js
+radio.send(0x2043, bytes); // LE Extended Create Connection, by its number
+```
+
+The function `send` belongs to the driver below, `hci.js`. It takes any command by its number, and asked nobody. The service was the only user of the radio, so nothing would have gone wrong that day. But the check saw only the calls that went through `central.js`.
+
+The lock is now in `hci.js`, in the function that hands a command to USB, and it asks right before the bytes leave:
+
+```js
+if (QUIET.has(number) || (SENDS.has(number) && lock.isOpen()))
+  return undefined; // it may go
+```
+
+`QUIET` holds 27 command numbers that were looked at one by one: resets, questions, lists, the passive scan, Intel's commands for loading, and "disconnect". `SENDS` holds five. Every other number is refused, also with the lock open. This is a list of what is allowed and not of what is forbidden, and the difference matters for a command that nobody has thought of: it stays here.
+
+The moment of the question matters, too. A radio takes one command at a time, so others wait in a queue. If the question were asked when a command enters the queue, one that was allowed then would still go after somebody has shut the lock. A test sends every number from 1 to 65,535, with the lock shut and open, and looks at what arrives at USB. It also shuts the lock while a command waits.
+
+The lock is shut after every start and after F10, the key for flight mode. Ending a connection is one of the quiet commands, so it still works then. The lock prevents mistakes of our programs. It does not prove that a person has pressed the button, because a program could call the same function. The kernel could give such a proof; that is not built.
+
+### 7.4 A mouse that is a program
+
+The drivers were tested against a model that plays the mouse and the radio's side of USB. It can cheat: send a point that is not on the curve, return our own public key, change a check, fall silent.
+
+A model of this kind has a weakness that no number of tests removes. The same person wrote it and the driver, so both can contain the same misunderstanding. Two things from outside reduce this. The calculations are compared with the test values of the specification and with a second implementation, OpenSSL. And the order of the messages stands in the specification as drawings, against which another reader can hold both. The first real mouse will be the first independent witness.
+
+What the tests found was often not in the driver:
+
+- **A test that depended on the load of the computer.** Of 25 repetitions, 4 failed with "the device has not sent its public key". The test gave the model 60 ms for each answer. One multiplication on the curve takes about 20 ms there, and more when other programs run. The driver itself waits 30 s, as the specification says.
+- **A model that knew too little.** Pairing over the page ended with a wrong check. The addresses of both sides go into the calculation of the key. The service had drawn an address, as it should, and the model used a fixed one.
+- **A search that could not find anything.** After a round, a script looks for secret keys in the log and in all answers. It said "nothing found". It ran after the button "Forget" and took the list of keys from the table, which was empty by then. Now it remembers each key that has existed, and it plants one to see that it is noticed.
+- **A word that came too early.** The service said "connected" as soon as the connection was encrypted. At this moment the mouse's reports were not switched on yet, and a movement in between was lost.
+- **A key that would have stayed pressed.** If the radio itself disappeared while a key was held down, nobody released it. This was found by reading, and has a test now.
+
+With these repaired, 108 checks pass in the real service with an imitated radio. The 17 tests of the drivers pass as well, also in the JavaScript engine that the kernel uses.
+
+### 7.5 How strongly may it send?
+
+The maker of a laptop knows where the antennas are and how close a person's body gets to them. If the radio should send less than it can, the maker writes this into the ACPI tables, which are data and small programs that the firmware gives to the operating system. For Intel's Bluetooth radios the method is called `BRDS`. Linux runs it after loading the radio's firmware and turns the answer into settings.
+
+Our service does the same each time before the lock opens. If the answer has a shape that Linux would not expect, the lock stays shut. On 25 December at 22:09 the laptop was asked for the first time:
+
+```text
+[0, [18, 0, 0, 0, 0, 0, 0, 0]]      224 µs, 0 writes
+```
+
+18 names the kind of device, Bluetooth. The next number is a switch, and it is 0: the limits do not apply. The six numbers after it are zero, too, and it would be a mistake to read them as "0 dB". They stand behind a switch that is off. So **this laptop asks for no limits**, Linux sends the radio no settings in this case, and our service sends none either. How strongly the radio then sends is decided by its own firmware. We have not measured it.
+
+### 7.6 Known and unknown
+
+- **Calculated and compared with foreign values:** all functions that make the key.
+- **Shown with a model only:** pairing with and without digits, coming back after an absence, forgetting, flight mode, the reports of a mouse and a keyboard, the page.
+- **Read on the laptop:** the method `BRDS` and its answer.
+- **Not known:** whether a real mouse accepts any of this; how long the calculations take on the laptop; how strongly the radio sends; how soon a mouse works again after it was switched off.
+- **Refused on purpose:** the older way of pairing, which gives no protection against a listener.
+- **Planned only, not built on 25 December:** headphones. They belong to the older kind of Bluetooth, where a device is normally found by calling out to everybody nearby, and this needs a decision of its own.
+
+The next step is a round of 15 minutes with a mouse. Its steps, and what to do when one of them fails, were written before the first packet.
+
 ## Working rules
 
 - Write down that you wait for an answer before you send the question.
@@ -225,6 +330,8 @@ One of its tests had passed for a wrong reason. A file without its last command 
 - Measure a time also when it is better than expected.
 - Let the device enforce the limits that must hold when the program is gone.
 - Decide what a sensor may tell before it is switched on.
+- Put a check where every way passes, and ask at the last moment (section 7.3).
+- Show that a search can find something before you believe that it found nothing (section 7.4).
 
 ## Related
 
@@ -232,4 +339,4 @@ One of its tests had passed for a wrong reason. A file without its last command 
 - [[PROJECT REPORT - F12-OS - What has to come back when a cable does]], section 14: how the radios get their files without a person
 - [[PROJECT REPORT - F12-OS - Glimmung, a kernel that runs JavaScript and starts its own successor]]
 
-In the repository: ticket `F12-BLUETOOTH`, the drivers `hci.js`, `ibt.js` and `gap.js` in `book/kern/devloop/js/drivers/`, the service in `js/services/bluetooth/`. Sources outside: the Bluetooth Core Specification 7.0; Linux 7.3, `drivers/bluetooth/btusb.c` and `btintel.c`.
+In the repository: ticket `F12-BLUETOOTH`, the drivers `hci.js`, `ibt.js` and `gap.js`, for pairing also `central.js`, `smp.js`, `p256.js`, `btkeys.js`, `gatt.js`, `hogp.js`, `l2cap.js` and `mates.js`, in `book/kern/devloop/js/drivers/`, the service in `js/services/bluetooth/`. Sources outside: the Bluetooth Core Specification 7.0; Linux 7.3, `drivers/bluetooth/btusb.c` and `btintel.c`.
