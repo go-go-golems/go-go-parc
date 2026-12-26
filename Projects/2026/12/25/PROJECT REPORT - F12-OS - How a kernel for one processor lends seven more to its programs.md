@@ -33,8 +33,9 @@ On 25 December 2026 threads of programs began to run on the other seven, althoug
 > - A thread that returned from another processor was always served first. One program could thereby keep all others from the first processor for more than a second. The advantage now ends after one millisecond.
 > - An idle laptop takes no more power with the feature on: +0.005 W, with a margin of 0.008. This holds for the lightest rest of the chip, the only one that the laptop reached during the measurement.
 > - The same film took 5 % less power, for the whole chip, when the decoding threads could use one small core as well. With four small cores it took as much as with none, and with one large core 2 % more. No picture was lost.
+> - Sixty minutes of random load, in two parts, gave no wrong result: 139 million steps, 48 of the minutes at a reduced clock.
 
-**Status.** The feature is in the kernel and off by default. Run on the laptop: the hand-over, the old translations, seven minutes of random load, and the display of each processor's load. Written but not run on the laptop: a program that asks for the feature in its own first line. Measured: the power of the idle laptop, and that of one film. Not measured: an hour of random load, other films, ordinary web pages, and battery operation. The repository is private; short excerpts are shown here.
+**Status.** The feature is in the kernel and off by default. Run on the laptop: the hand-over, the old translations, an hour of random load in two parts, the taking back of windows, and the display of each processor's load. Written but not run on the laptop: a program that asks for the feature in its own first line. Measured: the power of the idle laptop, and that of one film. Not measured: what happens when such a program is ended from outside or the kernel is replaced meanwhile (tried in a simulator only), other films, ordinary web pages, and battery operation. The repository is private; short excerpts are shown here.
 
 ## 1. The problem
 
@@ -214,8 +215,15 @@ The counter must be higher, because it includes the way in and out of a thread a
 ## 7. What is missing
 
 - **Power.** Spreading work does not save energy by itself, because the same instructions are executed. It can save if the processors then run at a lower speed, or if small cores need less energy for the same work. An idle laptop must not take more than before. The idle laptop has been measured, as section 8 describes, and one film, as section 9 does.
-- **Windows that are taken back.** The program with the web engine has decoded films on other processors. The kernel has not yet taken a window's memory back from it at the same moment.
-- **Duration.** The rule asks for an hour of the storm. There are seven minutes.
+- **Endings from outside.** A program that works on several processors has been ended in the middle, and the kernel has been replaced under it, only in a simulator.
+- **A benefit that a person notices.** The film needs less power. Whether pages are built faster, or the desk answers sooner while a film plays, has not been measured. A Linux guest gains nothing, because it runs inside a system call and those stay on the first processor.
+- **The highest clock.** Of the hour of random load only 12 minutes ran without a power limit.
+
+**The hour.** The rule fixed before the first run asked for an hour of the storm in all, with the test of old translations after each minute. It was met in two parts. After 12 minutes the processor was at 100 °C, its limit, and a guard ended the run. The other 48 minutes ran with the chip limited to 15 W for the first and 12 W for the rest, at 85 °C or less with 12 W. All 60 storms were right, with 139 million steps; in 1.2 million rounds no old translation was seen; and no page was left without an owner. The free memory fell by 54 MiB in the 48 minutes. That memory has owners, probably services that grow, but the record does not name them.
+
+If a mistake came by chance once in 20 minutes on average, an hour without one would have a probability of 5 %. This is what an hour can say, and for the highest clock, with 12 minutes, the corresponding interval is 4 minutes.
+
+**Windows that are taken back.** The window of the web engine got a new size 134 times while its decoder worked on a small core for 30 % of the time. Each time the kernel took the old memory back. The program continued, there was no page fault, and three pictures were identical, point by point, in six comparisons. This does not prove that a thread was reading the very page that went away; the test of old translations is made for that.
 - **The cost while it is off.** Giving up the processor and getting it back takes about 2.6 µs. An older kernel took 2.4, but it was measured right after its start and the new one after several tests, and one and the same kernel differs by 0.17 µs between two such states. The cost is too small to be seen in these runs.
 
 ## 8. A measurement that said "met", twice
@@ -270,7 +278,8 @@ Two runs of the same way differed by 0.04 W at most. In each run some 900 pictur
 5. A measurement should also record whether the thing to be measured happened at all. Here one number beside the watts, the time outside, showed that it had not.
 6. Random load does not find every mistake. With the question about translations left out on purpose in a simulator, the storm still reported every result as right, because each of its threads gave back only memory that no other thread had read. A mistake that needs two processors at one address needs a test that brings them there.
 7. Small cores can save energy although they need more time, but only as many of them as have work. A core that waits in a light state of rest costs something too.
-8. Whoever is given precedence needs a limit to it, and the program to watch is the one that is *not* being measured.
+8. A rule has to name the counter that it uses, by what the counter counts. One rule for the hour spoke of hand-overs, and the script counted interrupts for the translations. The system calls in the log led to the same decision, but that was luck.
+9. Whoever is given precedence needs a limit to it, and the program to watch is the one that is *not* being measured.
 
 ## Where things are
 
