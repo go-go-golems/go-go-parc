@@ -33,10 +33,11 @@ One difficulty returns in almost every section. Three times our code was wrong a
 > - A frame that arrives twice is not a replayed one. The access point repeats what it got no acknowledgement for. This has to be recognised before the packet number is compared.
 > - A new kernel of 7.1 MB comes over Wi-Fi in 4.7 s and answers 5.8 to 7.7 s after the handover begins. With the oldest kind of data frame the speed is 9 to 13 Mbit/s between two computers that share the same air. The processor is idle for 70 % of the time, so it does not limit it: a driver with half of the processor time was not faster.
 > - With 802.11ac in a channel of 20 MHz it is 78 to 97 Mbit/s to the laptop and 67 to 72 from it, with the other computer on a cable. Two omissions had made it slower than the old kind, or no faster: the driver did not say how wide it listens, and the list from which the card takes frames was too short for groups. Neither gave an error.
+> - In a channel of 80 MHz it is 310 Mbit/s to the laptop and 169 from it, 2.9 and 2.0 times as much as with 20 MHz in the same run. To the laptop one processor is then the limit and no longer the air.
 > - While a file comes or goes, everything else waits 0.12 to 0.16 s. In one direction the queue stands in the access point, in the other it is ours.
 > - If the new kernel has no network after three minutes, it goes back to the last good one by itself, once.
 
-**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Also on the laptop, switched on by a call: 802.11ac at 20 MHz. It has also stayed connected for an hour, almost without traffic, and has carried four minutes of full load with the same memory at the end (6.4). Every start asks for it since then, and it came by itself after a start, after flight mode and with a kernel received by radio. Not seen yet: a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
+**Status.** On the laptop: the firmware, a passive scan, joining, data in both directions, joining again after flight mode and after a new kernel, a cold start without the cable, new kernels received by radio, and the way back to the older kernel after a loss of the network that was ordered. Also on the laptop, switched on by a call: 802.11ac at 20 MHz. It has also stayed connected for an hour, almost without traffic, and has carried four minutes of full load with the same memory at the end (6.4). Every start asks for it since then, and it came by itself after a start, after flight mode and with a kernel received by radio. 80 MHz has run once, switched on by a call (6.5). Built and not run on the laptop: looking at a stopped card again without a person (4.4), and resting between two beacons as Linux does it (4.5). Not seen yet: a change of the group key, and joining after a sleep. The code is in a private repository; short excerpts are shown here.
 
 ## 1. The card is a computer that has no program
 
@@ -265,6 +266,33 @@ The pauses were needed on the first evening. After six switches of flight mode w
 
 After flight mode the laptop is back in the network after 2.1 seconds. After a change of the kernel nobody types anything.
 
+### 4.4 After a sleep, and after a card that has stopped
+
+In the sleep state S3 the memory keeps its power and the Wi-Fi card does not. Glimmung's kernel begins anew after S3, with the same image in the same memory. For the card such a sleep is a start like every other: it has no program, gets both files, and the service joins the network of last time.
+
+Reading that path step by step, and asking at each step what happens if it fails, showed one state without an exit. When the card stops with an error, or does not start, the service is `stuck`. Nothing happened after that until a person pressed a button on a web page, and that page comes over the network that is gone. With a cable this had been a nuisance that nobody noticed.
+
+The service now resets the card and starts it again by itself, 5, 60 and 300 s after the stop, and then waits for a person. It does so only if somebody has joined by hand and flight mode is off. The number of attempts is limited because a card that fails at the same place each time would otherwise start and stop without end. The three times are guesses; no card has needed them here yet.
+
+This was tested without the laptop: the real services with a real SQLite database, against an imitated card and an imitated access point. The test goes through a sleep, a network that is away when the laptop wakes, a card that starts only at the second attempt, and one that never starts. The first version of that test stood still after the first stop. The imitated card had kept the queues of the session before. A real card loses them with the reset.
+
+### 4.5 Resting between two beacons
+
+A joined card that transfers nothing costs 1.15 W more than one that is ready and in no network. A part of it has probably gone since the card no longer passes on foreign beacons (3.4); nobody has measured it since.
+
+802.11 has a rule for resting. The member says with one bit in an empty frame that it rests. The access point then keeps the member's frames and names it in the list that each beacon carries. The member wakes for the beacons only. On this card the firmware carries this out, and the driver sends permission: 40 bytes with, among others, the time without a frame after which it may rest, 100 ms in each direction in Linux. A transfer is therefore not slowed down. The first frame after a pause waits for the next beacon.
+
+Two further savings change what the driver can know:
+
+| Saving | What the driver loses | What takes its place |
+|---|---|---|
+| the card keeps our network's own beacons to itself while nothing in them changes | it can no longer count beacons to see whether the network is there | the card reports missing beacons; after 30 s without any frame the driver asks |
+| one of two receivers is off until something comes | two streams cannot be received at that moment | the access point is told first; it asks before it sends two streams |
+
+The order matters in the second case. *Tell, wait for the acknowledgement, switch off*; and on the way back *switch on, then tell*. In any other order the access point may send two streams while one receiver listens, and those frames are lost.
+
+All of it is written, compared with Linux's structures field by field, and off until somebody switches it on. A shorter form had lost a few of a hundred pings on 25 December. Four settings that Linux sends were missing in it. Whether that was the reason is not known.
+
 ## 5. A kernel by radio
 
 ### 5.1 The way there
@@ -426,6 +454,36 @@ That run has taken place and has passed. In four minutes 2.3 million frames went
 
 So 802.11ac is the usual kind since then: every start asks for it. On the laptop it came by itself each time that was tried: after a start, one second after flight mode, and two seconds after the first answer of a kernel that had come by radio, 6.3 MB in 0.9 s. That is one run with one event of each kind; that every start does it is a conclusion from the code. One failure is enough to bring back the old kind, and it stays until somebody asks again: 802.11ac cannot join where the old kind can, the router does not answer for ten seconds, the connection ends within a minute, or for the third time in half an hour, or the card stops. Wi-Fi may be the only way to this laptop, so a second try with the way that has just failed is worth less than a slow connection. These ways back have run against the imitation only.
 
+### 6.5 A channel four times as wide
+
+A signal of 802.11ac consists of many carriers that carry data at the same time: 52 in 20 MHz, 234 in 80 MHz. With two streams that makes 173.3 and 866.7 Mbit/s for a single frame. Before the first frame of that width three things have to be known.
+
+**Where the channel lies.** The access point says it in element 192 of its beacons, five bytes. In `01 9b 00 00 00` the first byte means 80 MHz, and `9Bh` = 155 is the number of the middle. Channel numbers count in steps of 5 MHz, so the four parts are at -6, -2, +2 and +6: 149, 153, 157 and 161.
+
+**Which part is the main one.** Beacons and slow frames use only one of the four. The firmware has to know it, and counts the parts from the lowest to the highest as 1, 0, 4 and 5: two bits for the distance from the middle, and bit 2 for "above the middle" (`iwl_mvm_get_ctrl_pos()` in Linux 7.3).
+
+**Whether it is allowed.** The card has a list of channels for the country. The driver takes 80 MHz only if all four parts are on it, all have the mark for 80 MHz, and none may be used by a radar. The same function is asked twice, before joining and again when the order for the channel goes to the card. A mistake in the code between the two cannot open a wider channel.
+
+The measurement compares 80 MHz with 20 MHz before and after it in the same run, with a computer on a cable at the other end. The limits, 1.5 and 1.3 times, had been written down before.
+
+| Middle of the turns | To the laptop | From the laptop |
+|---|---|---|
+| 20 MHz, six turns | 106.3 Mbit/s | 82.7 Mbit/s |
+| 80 MHz, three turns | 310.3 | 168.9 |
+| a single frame on the air, with 80 MHz | 571 to 599 | 676 to 809 |
+| the processor rests, with 80 MHz | 7 to 8 % | 21 to 26 % |
+| expected by calculation | about 250 | about 180 |
+
+*Why not five times as fast?* To the laptop, the processor is the limit. 26,700 frames arrive in a second, and each takes 35 µs, of which 31 belong to the driver in JavaScript. That fills 92.7 % of the time.
+
+*Why was the calculation wrong by a fifth?* It took the price of a frame from a run at 97 Mbit/s, 46 µs, and assumed that it stays the same. A frame becomes cheaper when more of them come. The cause is not the size of the groups on the air, which stayed at 46 to 50 frames. A straight line through one measured point is a first guess and no prediction.
+
+*And from the laptop?* The processor rests for a quarter of the time, and the air is taken for about 40 %. On average 38 frames are under way, of 64 that may be. What they wait for is unknown.
+
+80 MHz is not yet what a connection begins with. Ten minutes of load come first, because the card's 256 empty buffers last for only 9.6 ms at this speed, and then a day of use. In that day one question needs a person: whether the pointer still follows the hand while the driver takes 83 % of the first processor.
+
+The way back works in steps, because three things can be on trial at the same time and a silent router does not say which was wrong. Each failure takes back one, the newest first: the additional resting, then the width, then 802.11ac. It notices a connection that dies. It does not notice one that is only slower, and at a weak place 80 MHz may be slower, since the noise that a receiver hears grows with the width.
+
 ## 7. What the imitation can and cannot do
 
 The imitation of the card and of an access point has, with its tests, about 2,000 lines. It runs on the development machine in seconds, needs no radio, and can do what no real access point does on request: be silent, repeat message 3, refuse a password after a good connection. Without it the driver would not exist.
@@ -441,6 +499,10 @@ It has let three mistakes pass, and in the same way each time:
 Section 6 adds two of another kind. The imitation read element 191 as we had written it, and it sent groups from a ring of 128 places. In both the driver was correct by its own understanding, and only slow. The imitation has no opinion about speed.
 
 The scripts that judge the real laptop have the same weakness. The first run of the test for "by itself" reported that nobody answered. The laptop had answered some forty times, with `SyntaxError: unexpected end of string`. The question was JavaScript inside a Python text, Python had replaced `\n` by a real line break, and the script counted every answer that it could not read as silence. It had been tried before with an invented laptop, which gave prepared answers and never read the question. A test of a distant machine has three results: right, wrong, and "could not ask". The script now stops with the machine's own words in the third case, and each question is put once to a real kernel in the simulator before it goes to the laptop.
+
+Later the invented laptops were made to collect the questions, and node reads each one without running it. A question that is wrong on purpose shows that this check can fail.
+
+A test can also be weak because the imitation is too generous. The imitated access point changed the group key, and the test passed. But the imitated card opened every encrypted frame, whichever keys it had been given, and frames to everybody did not carry the number of their key. A driver that stored the new key under the wrong number would have passed as well. The imitated card now opens a frame only with a key that it holds.
 
 The conclusion is not to test less against it. It is to know what such a test shows: that the code does what its author means. Whether the author is right needs a source that the author has not written. In practice three habits came out of this:
 
@@ -464,9 +526,10 @@ The conclusion is not to test less against it. It is to know what such a test sh
 
 - A shorter queue for what the laptop sends with the old kind: at most 10 ms in the card, and a ping under 30 ms beside a file, for at most 5 % of the speed.
 - A day without the cable: the address has to be renewed after 24 hours, and a change of the group key has not been seen yet with either kind. Then joining again after a sleep.
-- 80 MHz, after that.
+- 80 MHz for ten minutes under load and for a day, then as the usual width.
 - The kernel asks for more time before the lease of its address ends. It runs on the laptop, and the kernel knows its lease of two days there; the question itself, after one day, has been seen in the simulator only.
-- Low power while joined and idle. A first test lost a few of a hundred pings, and the watts have not been measured.
+- Low power while joined and idle: the measurement of 4.5, six states with watts, interrupts and pings.
+- WPA3.
 
 ## Related
 
@@ -475,4 +538,4 @@ The conclusion is not to test less against it. It is to know what such a test sh
 - [[PROJECT REPORT - F12-OS - What a received byte costs a small kernel]]: the same kernel with a cable, at 932 Mbit/s
 - [[PROJECT REPORT - F12-OS - Who answers when a host asks a Bluetooth radio]]: the other radio on the same card
 
-In the repository: ticket `F12-WIFI` with five design documents, the drivers in `book/kern/devloop/js/drivers/`, the service in `js/services/wifi/`, the logs in `notes/hw-runs/`. Sources outside: Linux 7.3, `drivers/net/wireless/intel/iwlwifi`; RFC 2131, 2202, 3394 and 6070.
+In the repository: ticket `F12-WIFI` with six design documents, the drivers in `book/kern/devloop/js/drivers/`, the service in `js/services/wifi/`, the logs in `notes/hw-runs/`. Sources outside: Linux 7.3, `drivers/net/wireless/intel/iwlwifi`; RFC 2131, 2202, 3394 and 6070.

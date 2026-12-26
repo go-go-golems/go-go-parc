@@ -224,9 +224,21 @@ That is 27 % of FFmpeg's way. Each row is one run, and the last one comes from a
 | without a name | 0.05 |
 | `inside` | 6.69 |
 
-While the film runs, a unit waits for next to nothing. The older numbers were means over the whole film with its beginning and a jump, where 16 units arrive quickly. Whether units wait there has not been measured. So we do not know where the 2 to 2.5 ms were spent. They belong to a version of the service that no longer runs, and cannot be divided up afterwards.
+While the film runs, a unit waits for next to nothing. The older numbers were means over the whole film with its beginning and a jump, where 16 units arrive quickly. A later run measured that part, too: each of the first 104 pictures waited 2.57 ms, and each of the next 196 waited 0.01 ms. Over the whole film this makes 0.9 ms a picture, less than half of the 2 to 2.5 ms. The rest belongs to a version of the service that no longer runs, and cannot be divided up afterwards.
 
 What went wrong is easy to name. "Fits the numbers" was all that spoke for the explanation, and the control used another film. A counter around the suspected wait took a few lines, and should have come before the conclusion.
+
+### A store that could not fill again
+
+*Added on 26 December 2026. Linux only; the laptop has not run this yet.*
+
+A YouTube video of 635 seconds lost between 1.0 and 2.1 seconds of its sound in its first minute, in each of five runs. Our player had 400 ms written in advance. The page's scripts, its layout and the writing of the sound share one thread, and one script of more than half a second used the store up.
+
+That explains a short gap, but not two seconds. The notes of the player showed what followed. For about two seconds each turn of the thread took 70 to 180 ms, and in each turn the player wrote one block of 20 ms. More was heard than was written, so the store stayed empty long after the long script had ended.
+
+The player now writes 900 ms in advance and up to five blocks in a turn. Three runs had 51, 0 and 30 ms of silence, and one of them was seen to reach the end of the film. On a very busy machine the sound still breaks off for seconds: turns of more than 900 ms empty any store of that size, and five blocks are only 100 ms. A thread of its own for the sound would not depend on the page at all.
+
+The general point: a store in front of a busy thread needs two numbers. One is how long it lasts. The other is how fast it fills again, measured in turns of that thread and not in time.
 
 ## 7. What holds elsewhere
 
