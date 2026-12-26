@@ -404,13 +404,94 @@ The verdict was correct for the rows that it had. It did not say which rows were
 
 ### 12.5 What this leaves open
 
-All arrangements with other processors were measured with the two classes. How they do with accounts is not known, and some of the slow ones may have waited for the same 20 ms.
+All arrangements with other processors were measured with the two classes. How they do with accounts is not known, and some of the slow ones may have waited for the same 20 ms. (Section 13.1 has the answer.)
 
 The account has a limit of its own. A program that has slept may be 5 ms ahead of the others and no more; otherwise one that has slept for an hour would be alone for an hour. The menu needs 45 ms, so the desk calculates 5 ms alone and shares the rest. A model of the rule says that a limit of 50 ms would bring the menu after 48 ms instead of 88, on one processor. The model has a weakness that is known: the 5 ms of today should be visible in the third row of the first table, and they are not. So this has to be measured before it is believed, and a film beside it has to keep all its pictures.
 
 What holds elsewhere: a rule that favours programs which seldom use up their turn is a common first design, and it fails for a program that needs slightly more than a turn beside others that hand the processor to each other. More processors hide this weakness and do not remove it.
 
 Evidence: guide of ticket F12-SMP, sections 19 and 20, and diary, step 22; `scripts/18`, `20` and `21`; logs `2026-12-26-cycle50-gen146-how-fast-is-the-desk.txt` and `…-desk-2.txt`; `kernel/proc.c`, `procs_turn`; Linux 6.8, `Documentation/scheduler/sched-design-CFS.rst`, sections 1 to 3.
+
+## 13. Added on 26 December, afternoon: a test that could not see the wait, and a clock without a call
+
+### 13.1 The same measurement with accounts everywhere
+
+Section 12.5 left open how the arrangements with other processors do when the first processor divides its time by accounts. They were measured again with a newer kernel, all under one rule and one limit of power.
+
+| Beside the desk | The menu is there after |
+|---|---:|
+| nothing | 47 ms |
+| seven threads on the seven others that only calculate | 98 ms |
+| six threads on the seven others that calculate and call the kernel all the time | 142 ms |
+
+For the last row a forecast had been written down, 90 to 110 ms, and it was wrong. With the older rule the row had 280 ms, and about 140 of those were waits of 20 ms. The remaining 142 consist of three parts. The desk needs 47 alone. Seven busy processors take power from the first one, and one of them shares a core with it: that makes 98. The rest is the kernel. The six threads came home 247,000 times a second. The kernel answers on the first processor, and it takes that time off before the accounts divide anything, so no account shows it. From 98 to 142 ms is 31 % of the processor, or 1.3 µs for each trip. This is derived from the rows and was not measured directly.
+
+It is also the limit of the design. A kernel that runs on one processor and needs 1.3 µs of it for each call from outside has nothing left for its own programs at about 700,000 such calls a second. A film made 460.
+
+One conclusion of section 12.3 becomes weaker. With accounts, the desk on the other large core has its menu after 58 ms beside a calculation. That is as good as the calculation on a small core, 56 and 63 ms, and the calculation keeps the faster core. At rest the desk on a core of its own costs 1 W and gives nothing. Which of the two should leave is one question now, and it is open.
+
+### 13.2 Waiting that counted as work
+
+The limit from section 12.5, 5 ms ahead after a sleep, became a setting. Its test has a service that sleeps for 100 ms and then needs 30 ms of calculation beside a program that never stops. The rule can be calculated. With a lead of `a` and a calculation of `w`, both in milliseconds, the service is alone for `a` and shares the rest in halves:
+
+```text
+answer = a + 2 * (w - a)      for a < w
+a =  5:   55 ms        a = 20:   40 ms        a = 45:   30 ms
+```
+
+The first run gave 30.4 ms for 5 and 31.1 for 20. The setting was not at fault. The service calculated like this:
+
+```js
+const t = now(); while (now() - t < ms);
+```
+
+The clock goes on while another program has the processor. A wait inside the loop is counted as calculation, and the answer takes 30 ms whatever the rule is.
+
+An older test, `turns.share`, used the same loop and had passed on the laptop. Its result has to be read again. A wait that is longer than the whole calculation is visible, because the loop ends late; so the 22 ms of the older rule were real. Several short waits inside the calculation are invisible; so the statement that an answer under the new rule comes 0.2 ms later than alone is not supported by that test.
+
+The loop now does a fixed number of steps. The number is found once, while nothing else calculates. An answer of 3 ms, asked for again 3 ms after the last one, then takes 4.4 ms longer beside two programs that never stop. The test failed, and this time the limit in the test was wrong: a third of the processor is the share of one among three, and 3 ms in every 6 are more than that. An answer of `w` with a pause of `p` after it takes at least `3w - p` under equal shares. With a pause of 12 ms the answer is not delayed at all.
+
+Five mistakes were then planted, one at a time, to see whether the tests notice them.
+
+| Planted mistake | Test | What it reported |
+|---|---|---|
+| the setting is accepted and has no effect | `turns.ahead` | 66.4 ms where 44 and 34 are due |
+| the lead is given anew after each short wait | `turns.ahead` | noticed by the wrong check, see below |
+| the counter of one processor is 1 µs behind | `spread.clocks` | 2,940 of 45 million readings before an earlier one, by up to 628 ns |
+| the factor is wrong by one part in 100,000 | `spread.clocks` | 99 % of the kernel's answers outside |
+| the time of day is 1 s late | `spread.clocks` | all answers outside, for this clock only |
+
+The second mistake showed another flaw. `turns.ahead` has one check that exists for it: a service that is asked again and again without a pause must not get more than half of the processor. Under the mistake this check passed, with 41 %, while other checks failed. The program beside the service slept for no time after each 1.5 ms of calculation, which the kernel counts as a wait. It received the lead anew every 1.5 ms, and the service only every 30. The program now calculates for 200 ms without a sleep. The service then gets 98 % under the planted mistake and 51 % without it, and all other checks pass in both cases. Whoever plants a mistake has to look at which check fails, not only at whether one does.
+
+### 13.3 The time without the kernel
+
+A program on another processor came home 34,000 times a second to ask what time it is. The kernel answers by reading the processor's time-stamp counter and multiplying it by a constant. The instruction that reads the counter is allowed in user mode, and the constant can lie on a page that programs may read and not write:
+
+```c
+lfence; rdtsc                      /* wait for earlier instructions, then read */
+ns = ((unsigned __int128)ticks * factor) >> 32
+```
+
+The product of a counter value one minute after the start and the factor has 68 bits. With 64 bits the clock would be right for 4.3 seconds.
+
+In a simulator a reading takes 17 ns this way and 123 by the call. For a thread on another processor the difference on the real machine should be the whole trip, 4 to 6 µs; that has not been measured yet.
+
+Four conditions make this safe:
+
+- The counters of all processors have to agree. The kernel compares them when it starts the processors, and keeps threads at home if they do not.
+- `rdtsc` does not wait for earlier instructions. The `lfence` in front of it makes it wait.
+- After a sleep in S3 the counter begins at 0. The kernel has to set it forward before any program continues. The time of day, in contrast, has to jump. Its base lies on the same page, and a program reads it once more after the counter; if it has changed, the program begins again.
+- A program that a test starts on Linux does not have the page. It finds out once whether it is there. For the Lisp system this needs care: it builds an image of its own memory on Linux, and an answer found while it builds would be stored in the image.
+
+The test has eight threads. Under a lock each compares its reading with the last one of all threads. Every hundredth time a thread asks the kernel between two readings of its own, and the answer has to lie between them. On eight simulated processors 45 million readings and 450,000 answers were right.
+
+### 13.4 What holds elsewhere
+
+- Work in a test for a scheduler has to be an amount, not a duration. A loop that ends when the clock says so hides the very delay that is measured.
+- A test that passes has shown something only if it can fail. Planting the mistake that it is meant to find is the cheapest way to know.
+- On a system where a call to the kernel is expensive, first count which calls there are. Here one of them, the clock, could be removed without any change to the kernel's design. Linux does the same with its vDSO.
+
+Not measured on the laptop yet: the setting, the clock and the corrected test. Evidence: guide of ticket F12-SMP, sections 16, 19 and 20; `kernel/start.h`, `js/tests/turns.js`, `user/threads.c`; log `2026-12-26-cycle50-gen149-desk-shares.txt`; Intel SDM, volume 2B, RDTSC; Linux 6.8, `lib/vdso/gettimeofday.c`.
 
 ## Where things are
 
