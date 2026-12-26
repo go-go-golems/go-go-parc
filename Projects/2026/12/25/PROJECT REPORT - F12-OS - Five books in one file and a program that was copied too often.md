@@ -29,7 +29,7 @@ This report has two subjects. The first is a design: how pages that were written
 > - A memory limit that was tested with an empty database has not been tested. The same request succeeded with 3 other programs stored before, and failed with 6.
 > - On the laptop the first search takes 47 ms and later ones 7 to 20 ms. Without a question the service uses no processor time.
 
-**Status.** The library runs on the laptop and is in use. Two things are open: whether the place where one stopped reading survives a restart there (in the simulator it did), and how long the largest chapter takes until it stands on the screen. The code is in a private repository; short excerpts are shown here.
+**Status.** The library runs on the laptop and is in use. One thing is open: whether the place where one stopped reading survives a restart there (in the simulator it did). The code is in a private repository; short excerpts are shown here.
 
 ## 1. What the books are, and what is wrong with them
 
@@ -240,7 +240,7 @@ when the value is bound:
 
 The limits were written down before the service existed.
 
-The time until a chapter *stands on the screen* is not in this table, because it was not measured on the laptop. In the same engine on the development machine the largest chapter shows its first lines 0.14 to 0.26 s after the click; the limit is 1.5 s. A small chapter is the slow one there: its first lines come as quickly, and then its scripts calculate for 13 to 19 s, during which nothing on the desk answers.
+The time until a chapter *stands on the screen* was measured later, on 26 December, once for each of two chapters. The largest one, with 881,239 bytes, shows its first lines on the laptop's own screen 151 ms after the click; the limit was 1.5 s. The second, a chapter with many figures, needs 177 ms, and then its scripts keep the page busy for another 118 ms. On the development machine the same engine took 0.14 to 0.26 s for the largest. A small chapter is the slow one there: its first lines come as quickly, and then its scripts calculate for 13 to 19 s, during which nothing on the desk answers.
 
 ## 8. What holds elsewhere
 
