@@ -26,7 +26,7 @@ The pictures are the smaller part. The larger one is a set of promises: a key ne
 > [!summary]
 > - A transition is a function of the place on the screen and of the progress, without memory. So a missed picture does no harm to the next one, and turning round halfway needs no extra code.
 > - The kernel owns the change, and a program only draws it. After 50 ms without a picture, or 500 ms in all, the kernel shows the new screen by itself. 100 double presses of the keys: the wrong screen 0 times.
-> - First round on the laptop: 22 of 120 transitions without a missed frame. Second round: 119 of 120.
+> - First round on the laptop: 22 of 120 transitions without a missed frame. Second round: 119 of 120. The cause was one missing moment in the kernel and not the speed of drawing, as two kernels that differ in one line showed.
 > - In a shader for the whole screen, reading a picture once costs as much as about 40 instructions. Readings that lie far apart cost up to 30 times as much as readings of neighbours.
 > - The start shows what the kernel knows: each service, what it waits for, when it is ready. There is no bar, because nobody knows how much is left.
 > - Two of the new screensavers take less power than the desk that they cover. That says something about the desk.
@@ -190,9 +190,19 @@ A test on a small picture does not show this price, because the whole picture is
 
 With a graphics engine that was asleep, the first picture came after 43 ms at most. The rule is met.
 
-What had made *Beam* and *Growth* smooth cannot be said from this round. Their programs had become faster, and in the same step the kernel had learned to wake at the beginning of the next frame. Two kernels that differ in this line only exist for the answer.
+What had made them smooth could not be said from this round. The programs had become faster, and in the same step the kernel had learned to wake at the beginning of the next frame.
 
-The one missed frame of 120 was again the kernel's: the picture was ready after 6.7 ms and reached the display 26.7 ms later. By reading, a gap was found. If the kernel looks just when a frame has begun, and the display has not yet taken the previous picture, it waited for the frame after this one. It looks again a tenth of a millisecond later now.
+*Added on 26 December 2026, after a third run.* Two kernels with the same fast programs, which differ in this one line, gave the answer. The rule for judging had been fixed before: if the old line misses frames and the new one does not, the line was the cause.
+
+| Without a missed frame, of 20 to the desk and 20 to the text | *Beam* | *Growth* | *Letters* | Together |
+|---|---|---|---|---|
+| slow programs, old line (first round) | 9 and 8 | 4 and 1 | 0 and 0 | 22 of 120 |
+| fast programs, old line | 8 and 3 | 5 and 0 | 6 and 4 | 26 of 120 |
+| fast programs, new line | 20 and 20 | 20 and 20 | 20 and 20 | 120 of 120 |
+
+It was the kernel. Faster drawing alone brought next to nothing, because a finished picture was not handed over in time. *Letters* needed both changes: 24.4 ms do not fit into a frame, and 5.65 ms were not enough by themselves.
+
+The one missed frame of the second round was again the kernel's: the picture was ready after 6.7 ms and reached the display 26.7 ms later. By reading, a gap was found. If the kernel looks just when a frame has begun, and the display has not yet taken the previous picture, it waited for the frame after this one. It looks again a tenth of a millisecond later now.
 
 ## 8. The start and the screensavers
 
@@ -232,12 +242,12 @@ Two of the pictures take less than the desk. This does not mean that drawing is 
 
 ## 9. What is known, and what is not
 
-- **Measured on the laptop:** two rounds of 120 transitions; both ends point for point, on a small screen; 100 double presses; the watts of four screensavers for 20 s each, with the charger connected; six starts.
+- **Measured on the laptop:** four times 120 transitions; both ends point for point, on a small screen; 100 double presses; the watts of four screensavers for 20 s each, with the charger connected; six starts.
 - **Tested elsewhere:** 602 changes with the kernel's own code and an imitation of the display; the programs' translation for the engine against the one for the browser.
 - **Fitted, not taken from a manual:** the price of a reading. On the small screen it holds within 6 per cent in five of six cases, on the large one within about a quarter.
 - **Concluded:** why readings get expensive from a distance of two lines on.
-- **Not known:** which of the two changes made *Beam* and *Growth* smooth; the watts of ten transitions a minute; the power of the graphics engine itself, so no screensaver uses it yet; whether scattered readings are cheaper from a picture that lies in tiles.
-- **Repaired and not yet seen on the laptop:** the gap behind the one missed frame, and the picture of the start that ended too early.
+- **Not known:** the watts of ten transitions a minute; the power of the graphics engine itself, so no screensaver uses it yet; whether scattered readings are cheaper from a picture that lies in tiles.
+- **Repaired and not yet seen on the laptop:** the picture of the start that ended too early. The gap behind the one missed frame is closed too; the kernel with this repair missed none in 120, which fits and is no proof.
 
 ## 10. What holds elsewhere
 
