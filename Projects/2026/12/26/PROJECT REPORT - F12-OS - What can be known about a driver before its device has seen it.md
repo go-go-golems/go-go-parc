@@ -19,8 +19,8 @@ repo: /home/manuel/code/wesen/2026-12-24--f12-os
 
 # What can be known about a driver before its device has seen it
 
-> [!warning] No list of this driver has reached a real engine yet
-> Everything here was measured on a development computer, in a simulator, and on the laptop with its 3D engine left out. No picture in this report was drawn by that engine. A section about that run will follow when it has happened.
+> [!note] Written before the engine had seen a list
+> Everything here was measured on a development computer, in a simulator, and on the laptop with its 3D engine left out. No picture in this report was drawn by that engine. The run took place later on the same day. Its first list drew nothing, for a reason that none of the checks below could find: [[PROJECT REPORT - F12-OS - When a device reads a table in another format]].
 
 Glimmung is a small kernel for the Framework Laptop 12, written to explain the laptop's hardware. It now has a service with the name `gl`: Mesa's driver for OpenGL, about 28 MB that were written for Linux, running as an ordinary program of a system that has no files, no processes and no signals. It compiles shaders, writes command lists for the laptop's 3D engine and gives the kernel 60 pictures a second for a window. They are grey, because the engine is not asked to do anything.
 
@@ -375,7 +375,7 @@ A judge should be tried on the mistakes that one expects, before it is believed 
 
 ## 10. What is open
 
-- Whether the engine draws these lists. The run is prepared in this order: an empty list, a filled picture that nobody sees, the twelve triangles, the boxes, the test for the caches, ten seconds in a window. After each step the desk's own pictures are checked, because the engine is shared.
+- Whether the engine draws these lists. (Answered since: after one correction it does, see the note at the beginning.) The run is prepared in this order: an empty list, a filled picture that nobody sees, the twelve triangles, the boxes, the test for the caches, ten seconds in a window. After each step the desk's own pictures are checked, because the engine is shared.
 - Whether a list depends on time in yet another way. The library still asks for the time, 23 times for the smallest list. Such a list would be refused, which is safe, and a nuisance.
 - Reader and driver come from the same authors. A mistake that both share is invisible in every comparison of this report.
 - The library contains drivers' code for seven generations of chips and uses one. Nobody has yet tried how much of its 28 MB can go.
