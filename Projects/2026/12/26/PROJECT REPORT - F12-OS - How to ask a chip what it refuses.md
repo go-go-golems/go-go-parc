@@ -12,7 +12,7 @@ tags:
   - audio
   - experiment-design
   - f12-os
-status: active
+status: completed
 type: project
 created: 2026-12-26
 repo: /home/manuel/code/wesen/2026-12-24--f12-os
@@ -22,7 +22,7 @@ repo: /home/manuel/code/wesen/2026-12-24--f12-os
 
 A Framework Laptop 12 has a processor for sound beside its eight cores. It takes a program from the driver, has its signature checked, and runs it. On 26 December 2026 our driver sent it such a program for the first time: 704,512 bytes, signed by Intel, from the same release that Ubuntu ships. The processor answered with one word, `80000003h`, and stopped. A second word, which is meant for the number of an error, was zero. There is no public manual for the program that refused, and we found no report of this refusal from this laptop.
 
-This report is about what can still be found out in such a case, and how. Two scripts made 45 starts, most of them with files that were wrong on purpose. They showed to the byte what the chip reads before it stops, and that the reason is not in the file. They also showed two mistakes in the way we had asked. The question itself, why it stops, is still open. The last sections follow one inference, the experiment that weakened it, and the one that is left.
+This report is about what can still be found out in such a case, and how. Two scripts made 45 starts, most of them with files that were wrong on purpose. They showed to the byte what the chip reads before it stops, and that the reason is not in the file. They also showed two mistakes in the way we had asked. Then a second driver, Linux's, was asked to do the same on the same laptop, with every access recorded. It is stopped at the same place. Why the chip stops is still not known. What is known is that our driver alone is not the reason, and for which versions that has been shown.
 
 > [!summary]
 > 1. A program that reads a structure and stops at the first thing that it dislikes can be measured from outside. Send input that is good up to byte n and zero from there on, and look for the n at which the end changes.
@@ -31,8 +31,9 @@ This report is about what can still be found out in such a case, and how. Two sc
 > 4. Comparing only the ends of the starts led to an answer that did not fit. The way to the end held the information.
 > 5. Lines that had been in every record from the beginning led to an explanation: the ROM asks for protected memory *before* the place where it fails, and may not get it.
 > 6. That explanation did not hold well. The laptop has two protected regions of the right size. What had looked like the end of the search was only its next question.
+> 7. A second, independent driver on the same machine separates "our mistake" from "this machine". Linux 7.3 stops in the same state, after the same times. With version 03.09 of the laptop's firmware neither driver starts the processor.
 
-**Status.** The driver and three scripts are built and have run on the laptop (kernel generations 133, 135 and 138). The audio processor has not started. The numbers are measured on the laptop where the text does not say otherwise. Logs and source are in a private repository.
+**Status.** Closed on 26 December 2026. The driver and its scripts have run on the laptop, and Linux's driver has as well. The audio processor starts with neither. A newer version of the laptop's firmware would reopen the question. The numbers are measured on the laptop where the text does not say otherwise. Logs and source are in a private repository.
 
 ## 1. What refuses, and what it says
 
@@ -261,20 +262,89 @@ Three possibilities remain, and nothing measured so far prefers one of them:
 
 A sentence like "the firmware does not provide the memory" would have been easy to write after section 6. It explained every record. It was also the kind of sentence that ends a search, because nobody can change a laptop's firmware from a driver. The experiment that could contradict it cost one function and one second of the laptop's time.
 
-### 7.3 The experiment that remains
+### 7.3 The experiment that does not depend on an idea
 
-Ubuntu passes by the signal processor on this laptop, as we do. One word at the start of its kernel makes it try, for one start and without a setting that stays.
+All starts so far had one thing in common: our own driver. A step that no document names and that we have left out would be missing in every one of them. A driver that other people wrote from other knowledge does not share our gaps, and Linux has one. Ubuntu does not use it on this laptop, because Linux chooses it only when microphones or certain codecs need it. One parameter makes it try.
+
+The rules were written before the run:
 
 | It finds | What will be said |
 |---|---|
-| Linux stops at `80000003h` | the laptop does not provide what the ROM needs, whatever that is; "not possible here", with this version of its firmware |
+| Linux stops at `80000003h` | the laptop does not let a program start, with this version of its firmware |
 | Linux starts the program | our driver lacks something; the registers of both are compared one by one |
 | Linux stops at another state | neither is shown |
-| the word did not arrive, or the file was missing | no result |
+| the parameter did not arrive, or the file was missing | no result |
 
-This experiment does not depend on any idea about the reason. It changes the one thing that all starts so far had in common: our own driver. It changes nothing else. Linux takes an older version of the program for this laptop, and our driver has sent that file as well, in an earlier run, with the same end. Until Linux has tried, the table of the laptop's pieces says "not yet" for this one, and not "not possible".
+## 8. A second driver as a witness
 
-## 8. What to do again, and what not
+### 8.1 Asking without a restart
+
+The parameter `dsp_driver` belongs to a kernel module, `snd_intel_dspcfg`. While the module is loaded, the value can be read and not written: for parameters without write permission the kernel registers no function for writing at all (`kernel/params.c` of Linux 7.3, lines 669 to 673). Changing the file's permissions does not help. But a module can be removed and loaded again. The script therefore
+
+1. takes the device from the usual sound driver,
+2. removes every module that depends on `snd_intel_dspcfg`, users first,
+3. loads that module with the new value, and then the other driver, which takes the device,
+4. waits for a result, and does the whole again backwards, also after an error or Ctrl-C.
+
+Nothing is stored that survives a restart. A dress rehearsal in a virtual machine with the laptop's kernel version, 7.3.0-23, showed that all 44 sound modules went and came back.
+
+### 8.2 Recording each access
+
+If Linux had succeeded, the interesting thing would have been the list of what it does differently. So the script starts the processor twice, first undisturbed for the answer, then with a record. The record comes from **mmiotrace**, a part of Linux. A driver reaches the registers of a device through addresses in the page tables. mmiotrace marks these pages as not present. Every access then ends in a page fault, and the handler has the address, the direction and the instruction:
+
+```text
+the driver executes: write 0F010E0Eh to register 4
+    the page is not present             -> page fault
+    handler: note time, register, value
+             make the page present, set the flag for a single step
+    the one instruction runs, now on the real register
+    debug exception                     -> make the page absent again
+the driver goes on and has noticed nothing but a delay
+```
+
+While the page is present for that one instruction, another core could reach the device unseen. So mmiotrace switches off all cores but one. This also decides what it is good for: the order and the values are exact, and the times get longer. The trace of a start had 1,354 lines, and the counters for lost events said zero.
+
+Two things are not in it by design. Accesses to the device's configuration space do not go through these pages; probes on the kernel functions that make them filled that gap, sorted into the same record by the same clock. And what the device reads by itself from memory causes no fault in the processor. Another probe noted the first two entries of the list that describes the file.
+
+The rehearsal paid for itself here. Every probe was refused with "Invalid argument", with an empty error log. The probes were right. Python's append mode moves to the end of a file before it writes, and this special file refuses the move.
+
+### 8.3 What it did
+
+This is the end of the start under Linux. `BAR4+80000` is the state word of the ROM:
+
+```text
+    96.534 W4 BAR4+00004 0f010e0e                   core 0 may run
+    97.092 R4 BAR4+80000 06000021  x32, 15.60 ms    line to the security engine
+   113.703 R4 BAR4+80000 01000010  x119, 58.99 ms   has asked for protected memory
+   173.221 R4 BAR4+80000 05000001                   ready
+   173.290 W4 BAR0+00160 0014001e                   the engine with the file begins
+   173.735 R4 BAR4+80000 80000003  x6000, 2999.91 ms
+```
+
+| | Linux 7.3.0-23 | Our driver |
+|---|---|---|
+| waits for the security engine | 15.6 ms | 16 ms |
+| waits for protected memory | 59.0 ms | 59.2 ms on average of 54 starts |
+| from the engine's start to the stop | 0.44 ms | 0.44 ms in the recorded start of section 2 |
+| end | `80000003h`, error word 0 | the same |
+
+A comparison of the two sequences, byte by byte up to the moment at which the core runs, found no register that only our driver writes, and some that only Linux writes. It also found different values: Linux gives power to four cores, our driver to one. Had Linux succeeded, each of these would have been a suspect. Since it did not, none of them explains anything, and the comparison ends there.
+
+### 8.4 One more thing that both had in common
+
+Both drivers had sent files signed by Intel. The project behind the firmware publishes each version a second time, signed with a *community key* that is public. Some computers accept it.
+
+Comparing the two files of version 2.12 showed that they are nearly the same file. They differ in 815 of 707,036 bytes, all between 68h and 4C8h of what is sent, the place of date, key and signature. For version 2.2 it is 822 bytes at the same place. This makes a controlled experiment possible in which nothing but the signature changes. Four starts, both versions with both signatures, ended at `80000003h`. It agrees with an earlier result: with zeros in place of the signature the ROM had stopped there as well.
+
+### 8.5 The sentence that can be written now
+
+> With version 03.09 of the laptop's firmware neither our driver, with versions 2.12 and 2.2 of the program, nor Linux 7.3.0-23, with version 2.2, starts the audio processor.
+
+It is longer than "not possible on this laptop", which is what the script printed. Each number in it is a limit. Linux was not tried with version 2.12. Another version of the laptop's firmware was not tried, and that is the one change that could give the ROM something else to work with. The reason stays unknown. That Linux fails as well does not support the reading of section 6 more than any other cause that lies outside a driver, and it does not strictly exclude that both drivers leave out the same step.
+
+What is lost is small. Sound plays, records and mixes on the direct way. The audio processor could have held seconds of music in its own memory, so that the rest of the laptop would wake less often. Whether that saves power was to be measured, and on this firmware it cannot be.
+
+## 9. What to do again, and what not
 
 - **Keep the way, not only the end.** The states and their times cost nothing to record. The first script's rules were too narrow and its record was complete, so nothing had to be measured again.
 - **Read the record from its beginning.** The request for memory stood above every failure. I read it only after the file had been excluded.
@@ -282,6 +352,8 @@ This experiment does not depend on any idea about the reason. It changes the one
 - **Write the rules before the run, and add one line: "none of these".** A rule that has to choose the nearest answer gives one that does not fit.
 - **Make experiments cheap first.** The first runs needed a new kernel for each idea. After the driver had received four parameters, *keep*, *hole*, *change* and *size*, a new idea was a line in a script.
 - **Test the explanation that explains everything.** The missing memory fitted all records. It was still only a reading, and its own experiment did not support it.
+- **Let another driver try, and earlier.** It cost one evening and answered what 54 starts of our own could not. It should have come before the third series of experiments.
+- **Name the versions in a negative result.** "It does not work" ages badly. With the versions beside it, a reader knows when to try again.
 - **Stop when the method has said what it can.** The borders were exact after 35 starts. A hundred more would have been equally exact, and about the same thing.
 
 The procedure does not depend on audio or on this chip. It needs an input that can be changed, a sign of how far the reader has come, and a refusal that costs nothing. A boot loader that names its phase, a device that reads a descriptor, or a library that reports only "invalid file" fulfils these conditions.
