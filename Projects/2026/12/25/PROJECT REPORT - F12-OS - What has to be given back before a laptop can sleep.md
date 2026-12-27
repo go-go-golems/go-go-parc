@@ -433,3 +433,116 @@ Outside:
 - coreboot, [`src/soc/intel/common/block/pmc/Kconfig`](https://github.com/coreboot/coreboot/blob/f3f6db9d9a2934e2407db6ea383fdec18be029a2/src/soc/intel/common/block/pmc/Kconfig#L67-L74), for the timer.
 - Framework, [`common/host_event_commands.c`](https://github.com/FrameworkComputer/EmbeddedController/blob/9a482641ee19c5a0ba26382f72111813d70217ac/common/host_event_commands.c#L231-L236), for the events that are thrown away after a sleep.
 - *Smart Battery Data Specification* 1.1, sections on the average current and the remaining charge.
+
+## 27 December 2026 · The first picture after suspend to RAM
+
+A reader at the laptop saw a black screen. A second reader, connected over the network, could ask the laptop how long it had slept. It answered **28,512 seconds**. These two observations locate the failure more precisely than either one alone. The processor was executing code, memory held a usable system, and a network service could receive and answer a request. What had happened between the first instruction after wake and the first visible pixel?
+
+On 27 December we answered that question on the Framework Laptop 12. In run 52 the internal panel lit on the first attempt after S3. The person beside the machine saw the picture come back. A separate set of tests then submitted work to the graphics engines. We can follow one wake from the decision in JavaScript to the light on the panel.
+
+### A wake can finish before a single pixel is sent
+
+In S3 the memory chips keep their contents by refreshing them while the processor is off. The firmware has a shorter sequence for leaving S3 than for starting the computer from power off. On this laptop it returns control without running the graphics initialization that normally supplies the kernel with a working screen.
+
+Glimmung starts another generation of the kernel on this path. The new kernel receives selected records from its predecessor. In run 51 it knew that the power button had ended the sleep. It found zero differences in 2,048 sample pages and heard from all 19 PCI functions it checked. A PCI device can answer questions about its configuration while the circuitry that sends pixels to a panel is off.
+
+The decisive question was `display.way()`. For the picture, common display hardware, monitor, panel and engines, the answer was identical. All five said **“not tried”**. A failure during link training would have left evidence of earlier steps succeeding. Here the very first step had never begun.
+
+The reason is visible in three places under `book/kern/devloop/`.
+
+1. In `js/bench.js`, the low-level suspend operation defaults to leaving the screens alone on wake. Asking for screens sets bit 3 in the request.
+2. In `kernel/sleep.c`, the kernel records how much graphics state the caller wants back. It distinguishes making the graphics function accessible from going on to light the screens. The next kernel reads the requested stopping point through `sleep_screens()`.
+3. In `kernel/wayback.c`, `wayback_start()` returns immediately when that stopping point is zero. The service that arranged the overnight sleep had passed the wake events, battery threshold and network choice, leaving the screen option at its default.
+
+This explains why restarting was necessary before the experiment. The driver needs a known working picture and settings to save. A second sleep from a black panel would have changed the starting conditions. We restarted through firmware and verified the lit panel both in the driver and by eye. The Ethernet hub and charger were connected. There was no external monitor.
+
+### One alarm and five separate observations
+
+The experiment asked for a single wake after twenty seconds.
+
+```js
+bench.suspend(20, "S3", { screens: true })
+```
+
+The battery-backed clock counted 21 seconds. The wake status was `0x8400`. Bit 15 records a wake, and bit 10 identifies the clock alarm. The overnight value, `0x8100`, had bit 8 instead, the power button. Both wakes preserved all 2,048 sampled pages. Neither sample can establish the integrity of every byte in memory.
+
+| Step in run 52 | Time in the step | Evidence at the end |
+|---|---:|---|
+| Picture memory | 5.131 ms | The processor could write and read the picture |
+| Shared display hardware | 0.744 ms | All 12 initialization steps completed |
+| External monitor | 500.942 ms | No connected monitor required a picture |
+| Internal panel | 283.686 ms | Pipe A and plane 1 were active at 1920 × 1200 |
+| Graphics engines | 2.641 ms | Setup completed and clients could submit work |
+
+The third row took longer than the fourth. How can an absent device take half a second? The monitor driver begins independently once power is available. The panel and monitor share hardware. Starting both programming sequences together could let one change a clock while the other is using it. The function `w_monitor()` waits at least 500 ms before inspecting the monitor driver's progress. An idle driver reporting no plug satisfies the condition. The measurement tells us the cost of that policy. It says nothing about how quickly an external monitor would light.
+
+These durations measure the work inside each step. The firmware separately reported about 1.51 seconds on the way back. Between steps the kernel also gives the network time to deliver the log. Adding the rows would miss both intervals. We did not time the interval from alarm to visible picture.
+
+### Why the first write needs a proof about memory
+
+The graphics device had retained its configuration for locating device memory, but its PCI command register read zero. The kernel restored the previous value, seven. That enables access to the device and lets it initiate memory transactions. Resetting the whole graphics device would discard state that the next check depends on.
+
+The processor writes the picture through a region of memory whose pages are selected by a table in the graphics device. A write can succeed electrically and still land on the wrong page. Before allowing the console to draw, `kernel/dispback.c` checks the destinations of 15,360 entries. At 4,096 bytes per page they cover 60 MiB. In this run **zero entries pointed elsewhere**. A mismatch would cause the driver to close access again.
+
+Only then does `w_picture()` save the first word of the picture, write two complementary patterns in turn, check each readback and restore the word. The table check establishes where the writes go. The pattern check establishes that they take effect. Neither proves that the display is reading the picture.
+
+The next two messages in the log illustrate the distinction.
+
+```text
+devloop: way back: stop 1 of 5, the picture: well, 5131 us
+devloop: display: one picture, painted while it is shown: pipe A does not run
+```
+
+A display pipe reads pixels at the rate the screen requires. At this point the processor could already paint, and the pipe was still stopped. This is why the kernel can tell services how big the picture is before the panel emits any light.
+
+### The panel signalled early
+
+After the shared clocks, power domains and buffers were available, the panel driver enabled its supply. It observed the panel's presence signal **50.553 ms** later. The supply step took **211.4 ms**. The difference is deliberate.
+
+In `kernel/pansteps.c`, `p_supply()` records when the signal first appears. It waits for both a hardware status value and the end of a 200 ms interval taken from this machine's panel timing data. The signal and the delay answer different questions. A connected receiver can assert its presence before the specified time for the first transaction on the auxiliary channel. Acting on the signal alone would have advanced that transaction by nearly 150 ms relative to the minimum.
+
+The auxiliary channel lets the driver ask the receiver which rates and lane counts it supports. The driver then establishes a clock on the data lanes and checks that the receiver can distinguish the transmitted symbols. It starts sending the picture, waits for frames and enables the backlight. The panel driver reported 275 ms on try one. The containing step took 283.686 ms, including an examination of the active picture that took 8.307 ms. The two timers cover different work.
+
+We also have the before and after values of the backlight period and duty registers. Both times the period was 96,000 and the duty was 16,224. That gives a duty fraction of 16.9 percent. Equal settings are useful evidence about the requested brightness. They cannot measure emitted light. The observer confirmed a visible picture.
+
+### How to tell whether the graphics engines work
+
+The processor can draw the desk without assistance from a graphics engine. A visible desk therefore leaves open whether the engine that copies pixels, the 3D engine and the video hardware can run. The driver compared 150 saved register values and found no differences. It wrote back none of those 150. It still had to initialize the queues used to submit commands.
+
+The next check, `await services.waking.devices()`, made the distinction observable. In `js/services/waking/service.js` the graphics and 3D checks each submit work and check completion and filling. The decoder runs `graphics.grey`, the encoder runs `video.film`, and `display.path` checks the active plane, pipe, transcoder and port. The transcoder supplies the timing for the stream sent to the port.
+
+**25 of 27 checks reported “works”.** The other two were untested. No external monitor was present, and the check for translation of device memory accesses requires a separate IOMMU test. This was one wake. The longer qualification sequence remains open.
+
+### The change a person will use
+
+The experiment asked the kernel directly. Ordinary timed and event-driven sleeps pass through `go()` in `js/services/asleep/service.js`. Commit `0cff765` adds one choice to its existing request.
+
+```js
+screens: how === "S3",
+```
+
+That condition matters. In S3 the firmware leaves the display disabled. In the other mode, S0ix, requesting screens also asks the kernel to take them down before the wait. That is a separate experiment. The change preserves the existing S0ix behavior and the low-level option to study a wake without graphics. The loaded service passed its trial period. The three tests of wake wishes, time calculation and wake decisions passed 27 assertions. They exercise policy without putting the computer to sleep. The observed hardware wake in generation 1 used the direct request.
+
+### What the battery tells us about the night
+
+The first morning symptom, a dark screen, also led to a second question. How much energy had the machine used? The battery gauge counts charge in whole milliampere-hours. To estimate energy, `drain_by_charge()` in `kernel/drain.c` multiplies the loss of charge by the mean of the two endpoint voltages. Dividing by elapsed hours gives average power. The voltage is an approximation because the gauge was not sampled throughout the sleep.
+
+| Battery measurement | Run 48 | Run 51 |
+|---|---:|---:|
+| Time asleep | 1,201 s | 28,512 s |
+| Charge before and after | 3,737 → 3,719 mAh | 4,199 → 2,811 mAh |
+| Loss per hour | 54.0 mAh | 175.3 mAh |
+| Estimated mean power | 0.685 W | 2.197 W |
+| Ethernet hub | Removed once asleep | Attached throughout |
+
+For the night, 1.388 Ah times about 12.54 V gives 17.4 Wh. The interval was 7.92 hours. A single count of charge corresponds to about 1.6 mW over that interval, compared with 38 mW in the shorter run. Rounding cannot account for a difference of **1.512 W**. Even before converting charge to energy, the overnight loss per hour was more than three times as large. The screen restoration code had never run during that sleep.
+
+A hub drawing power from the laptop is one plausible cause. To account for the entire difference at five volts would require about 302 mA assuming lossless conversion. That is a prediction to check, not a measurement of USB current. The two runs differed in duration, initial charge and software as well. A single average also cannot distinguish a steady load from periods of higher consumption.
+
+The useful comparison is two equal battery intervals with the same kernel, alarm, starting charge range and other peripherals. Keep the hub through one sleep and remove it once the light pulses in the other. Record the removal time and take the first gauge reading before reconnecting power. A difference near 1.51 W would support the explanation that leaving the hub attached accounts for most of the excess, including any circuitry it keeps awake. A small difference would direct the investigation toward changes over a long sleep. The charger was connected for run 52, so it supplies no third battery measurement.
+
+### Where to check the result
+
+The private project records are in ticket F12-SLEEP, sections 6.7 to 6.9 of its guide, and in section 19.9 of *The Whole Laptop*. The measurements are in `notes/hw-runs/`, especially `2026-12-25-cycle48-gen2-after-S3-20-minutes.txt`, `2026-12-27-cycle51-gen9-a-night-in-S3.txt` and `2026-12-27-cycle52-gen1-S3-panel.txt`.
+
+The five steps are specific to this driver. The method applies to other machines. Check where a write will land, check that it takes effect, check that the display reads the pixels, and ask someone whether the panel shows them. Then give the engines independent work. Each observation rules out a different failure. Resuming interrupted programs at the instruction where they stopped remains a separate project, F12-RESUME.
