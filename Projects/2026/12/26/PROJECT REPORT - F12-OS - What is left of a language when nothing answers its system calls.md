@@ -31,9 +31,10 @@ Both were written for Unix. They open files, look into the environment, load lib
 > - A program that ends when its memory does may leave a function half done at that moment. If the same function reports an error instead, everything around it has to be read again.
 > - A page of memory with machine code can be writable or runnable and never both. For a running service this costs 2 %; for compiling a text it costs most of the time, because the switch happens for every byte or word.
 > - A list of free memory that is searched from the front each time makes the reading of a text quadratic. Remembering where the last search ended is enough, because free pieces only become smaller between two collections.
+> - A program that stays in memory during a sleep can be asked before it what it would leave if it ended. The answer must never be an empty state where the truth is that no copy could be made.
 > - A contract between two people who port two languages is finished when the second one has built something with it.
 
-**Status.** 26 December 2026, evening. Both ports are complete, and Chibi, Chez as bytecode and Chez as machine code have passed the common test on the laptop. A service in Scheme with Chibi starts on the laptop in about 50 milliseconds, waits with 1.7 MiB of memory, and answers a question in 36 microseconds, where one in JavaScript needs 31 and one with Chez as machine code 16. Sections 9 to 11 describe the finished port of Chibi, sections 12 to 15 that of Chez and the choice between the two, section 16 a repair in Chibi that the laptop has not seen yet.
+**Status.** 26 December 2026, evening. Both ports are complete, and Chibi, Chez as bytecode and Chez as machine code have passed the common test on the laptop. A service in Scheme with Chibi starts on the laptop in about 50 milliseconds, waits with 1.7 MiB of memory, and answers a question in 36 microseconds, where one in JavaScript needs 31 and one with Chez as machine code 16. Sections 9 to 11 describe the finished port of Chibi, sections 12 to 15 that of Chez and the choice between the two, section 16 a repair in Chibi, which the laptop has confirmed, and section 17 what a service gives before the machine sleeps.
 
 ## 1. What the result has to look like
 
@@ -354,7 +355,7 @@ This table leaves out what somebody who has to choose needs as much. The laptop'
 - **Chez compiles each text when it arrives**, and again after each start of the machine. In the speed table this does not appear at all.
 - **The memory is mostly copied and then only read.** Of Chez's 9.5 MiB a waiting service has written less than one. If the kernel shared a page until somebody writes it, most of the difference to Chibi would go. This is noted as work of its own and has not begun.
 - **In a small question the engine is not everything.** Chez as machine code needs 16 us, and the way of two messages through the kernel is in them. JavaScript, with 31, Chibi and the bytecode add 15 to 25 to that.
-- **Not all of a start is the engine's either.** From 3 to 100 lines each engine loses some 25 ms, although Chibi needs only 7 for them. In the simulator the kernel's own count of who calculates gave the answer. The service that keeps new texts on the memory card is told of every step of a start, and compares all its versions with the running services each time. While that service was stopped, 100 lines ran after 13 ms and not after 38. Now it waits until the list of services has been quiet for 50 ms and looks once, and the 100 lines run after 13 ms with it as well (simulator; the laptop's numbers above are from before). The first explanation had been the network, and a careless measurement had confirmed it: it sent the bytes to a prompt that also writes them into a log. The same bytes to a name that the kernel refuses take 1.8 ms, for 100 bytes as for 50,000.
+- **Not all of a start is the engine's either.** From 3 to 100 lines each engine loses some 25 ms, although Chibi needs only 7 for them. In the simulator the kernel's own count of who calculates gave the answer. The service that keeps new texts on the memory card is told of every step of a start, and compares all its versions with the running services each time. While that service was stopped, 100 lines ran after 13 ms and not after 38. Now it waits until the list of services has been quiet for 50 ms and looks once, and the 100 lines run after 13 ms with it as well (simulator; the laptop's numbers above are from before). On the laptop two more programs were busy during each start: the one that sends pages and the browser that draws them, because the desk's page was told of every step as well. With both repaired, the least of 20 starts of 100 lines went from 33.6 to 13.3 ms there, and the middle from 37.5 to 15.7. That is the time until the answer. The list for the page is now made up to 60 ms after the first step, so a part of that work has moved behind the answer. It is done once instead of at each step, and so it should be less; how much less, the measurement did not say, because it stopped at the answer. The script now also counts the second after it. In the simulator, where no page is open, a start of 100 lines costs all programs together 10 ms until the answer and 8 ms in the second after it, most of these for keeping the text on the card. The laptop has not run it in this form yet. The first explanation had been the network, and a careless measurement had confirmed it: it sent the bytes to a prompt that also writes them into a log. The same bytes to a name that the kernel refuses take 1.8 ms, for 100 bytes as for 50,000.
 
 At first the common test of Chez as machine code did not run on the laptop, and the reason was in the test. It removes its service at the end of one engine and sends it again for the next. On the laptop the old one was not gone yet, the kernel refused the new one, and the test went on without a service. Now it waits until the name has left the kernel's list, and a refusal ends the tests of that engine. In the simulator small services are gone at once, so the repair was tested with one that needs 700 ms to stop. With it, both variants of Chez passed all groups on the laptop, one directly after the other.
 
@@ -379,12 +380,46 @@ Between two collections a free piece can only become smaller or disappear. What 
 | 100 lines, simulator with our kernel | 36 ms | 33 ms |
 | 1,000 lines, simulator with our kernel | 291 ms | 90 ms |
 | the five programs, simulator | 1 | 0.95 to 0.99 |
+| **on the laptop:** 100 lines | 34.9 ms | 34.7 ms |
+| 300 lines | 63.0 ms | 50.1 ms |
+| 1,000 lines | 440.3 ms | 104.1 ms |
+| the five programs | 1 | 0.90 to 1.00 |
 
-The laptop has not measured this version yet; the rule there is that 1,000 lines take at most half as long as before.
+The rule for the laptop had been written down before: 1,000 lines in at most half the time, and nothing else slower by 3 %. It was kept.
 
-The search was repaired at the first attempt. The rest of the work was to make nothing else slower. A program that makes only floating-point numbers, and so asks for 32 bytes millions of times, took 6 % longer. I took work out of the function, and it became 14 %. I changed the end at which a piece is cut, which saved more work, and it became 15 %. I aligned all functions, and nothing changed. The cause was that the published function is so short that the compiler puts it into the one that calls it. Mine had grown beyond that, and each number now paid for a call. The list of the program's symbols shows it directly, because in the old program the function has no name of its own. With a short function for the smallest objects the program is 1 % faster than before. One text, a real one of 115 lines, still takes 4 % longer to start than before, 23.9 milliseconds and not 22.9 under Linux; the reason is not known.
+The search was repaired at the first attempt. The rest of the work was to make nothing else slower. A program that makes only floating-point numbers, and so asks for 32 bytes millions of times, took 6 % longer. I took work out of the function, and it became 14 %. I changed the end at which a piece is cut, which saved more work, and it became 15 %. I aligned all functions, and nothing changed. The cause was that the published function is so short that the compiler puts it into the one that calls it. Mine had grown beyond that, and each number now paid for a call. The list of the program's symbols shows it directly, because in the old program the function has no name of its own. With a short function for the smallest objects the program is 1 % faster than before. One text, a real one of 115 lines, took 4 % longer to start than before, 23.9 milliseconds and not 22.9 under Linux. On the laptop it takes 0.97 of the old time. Why the two differ is not known.
 
-## 17. What to keep
+## 17. A program that goes on, and is asked what it would leave
+
+The laptop can sleep with its memory switched on. The kernel and the programs then stay where they are and go on afterwards; only a program that drives a device ends before the sleep and starts again behind it, because the device loses its power. The way back can fail. The kernel then gives up, a fresh one begins, and everything in memory is lost.
+
+When a service is replaced by a new version, it hands its variables on as it ends. A program that sleeps does not end, so nobody has its variables if the way back fails. Therefore the kernel asks every such service before the sleep for a copy of its state, by a question with the name `$state`, all of them at once and with two seconds for all together. Services in JavaScript, C and Go answered it. Scheme did not: the question came into the kernel on the same day as the port, a few hours after the contract that the port had been written from, and nobody had added it there.
+
+For Scheme the answer is nearly what the service gives at its end, and the differences are the interesting part.
+
+- **The program goes on.** The answer must not close anything or change a variable. A service in Rust gets its state for this question as `&S` and not as `&mut S`, so there the compiler checks it.
+- **Some things have to be saved first**, and some must be in the copy but not in the state while the service runs, such as a key. For both there is a word in the description, `copies`, with a procedure. It may ask other services and wait for them; the waiting of section 6 holds here, too, and other questions are answered meanwhile.
+- **An error means something else.** At the end of a program there is nothing better than an empty state if the real one cannot be written down, because it is too large, for example. The first version of the answer used the same function and gave the same empty object. For a copy that is wrong. A service that refuses is begun by the fresh kernel with what it was given at its own start. That may be hours old, and it is better than nothing. An empty copy that calls itself a success would have replaced it.
+
+The test for it needs a kernel that fails. Nobody but the kernel may ask this question, since a state can hold a key, so a test program is refused, and that is the first thing it checks. In the simulator the machine then sleeps, the kernel comes back, makes a mistake on purpose, and the fresh kernel begins the services with their copies. The service of the common test adds a note to its copy that the running program does not have. If the note is there afterwards, the state came from the copy and from nowhere else. 64 services needed 308 milliseconds, and 300 of these were a wait that the test service has on purpose.
+
+**A word that was compiled anew each time.** While an error inside `copies` was tried out, something else became visible. Where a description wants a procedure stands an expression, the name of one or a `lambda`. The host evaluated this expression at each use. For the start and the end of a service that is once. For an event it is each time the event comes:
+
+```scheme
+(on battery.sample (lambda (x) (set! last x)))
+```
+
+In Chibi, to evaluate a `lambda` costs 30 microseconds. In Chez, to evaluate is to compile.
+
+| processor time of the engine | Chibi | Chez, machine code |
+|---|---:|---:|
+| one event, with the name of a procedure | 40 us | 12 us |
+| one event, with a `lambda`, before | 72 us | 1,873 us |
+| the same, after | 38 us | 12 us |
+
+Now the first use evaluates the expression and keeps the procedure. All earlier measurements had passed this by, because the services that were measured have calls and neither events nor settings. A table of measurements says nothing about a word that is not in the measured text.
+
+## 18. What to keep
 
 - Ask the object files what a program wants, not its source. Then test what must still work, because the list cannot show what is missing.
 - Take out in this order: the program's own switches, a header that gives a name no effect, a patch. Keep the published source beside it, unchanged.
@@ -403,15 +438,18 @@ The search was repaired at the first attempt. The rest of the work was to make n
 - Fix the rule for a change before it is built, and write it into the script that measures. Then a disappointing 7 % is a result and not a discussion.
 - To find out what a program waits for, take the suspect away. That somebody else is busy at the same time does not prove it.
 - When less work makes a function slower, look at whether the compiler still puts it into its caller.
+- An answer that means "it did not work" must look different from one that means "there is nothing". Whoever asks may have something better than nothing.
+- Work that is moved behind an answer makes the answer come sooner. Whether it also became less has to be counted separately.
+- Measure the same thing twice under two names. How far the two numbers lie apart is the smallest difference that the method can see.
 - Beside a table of speeds belongs one of what is paid for them: start, memory, size, and what a small request costs.
 
-**Open.** The repair of section 16 on the laptop. Pages that are shared until somebody writes them. And one result from the beginning is still not understood: Chez's bytecode with a library translated to C needed between 192 and 1,117 milliseconds for the same floating-point program within seven runs. That variant was not ported.
+**Open.** What a start costs after its answer (section 15) has to be counted on the laptop. Pages that are shared until somebody writes them. And one result from the beginning is still not understood: Chez's bytecode with a library translated to C needed between 192 and 1,117 milliseconds for the same floating-point program within seven runs. That variant was not ported.
 
 ## Where to read
 
 - Repository: `/home/manuel/code/wesen/2026-12-24--f12-os`, ticket F12-SCHEME: `design-doc/01-how-a-further-language-becomes-a-service-the-contract.md`, `design-doc/02-services-in-scheme-analysis-design-and-implementation-guide.md`, and the diary with the failures.
 - `book/kern/devloop/user/scheme/`: `grammar.scm`, `turns.scm`; `host.scm`; `chibi/none.h`, `less-unix.patch`, `engine.c`; the test is `host/languagetest.py`. For Chez: `chez/config.h`, `platform.c`, `less-unix.patch`, `engine.ss`.
-- `scripts/` in the ticket: `five/` with the programs of section 4; `14-code-pages.py`, `15-written-or-run.sh`, `16-large-things.py`, `18-five.py`, `19-a-text-arrives.py`, `20-old-and-new.py` and `22-what-a-start-waits-for.py` for sections 13 to 16; the outputs are in `sources/`.
+- `scripts/` in the ticket: `five/` with the programs of section 4; `14-code-pages.py`, `15-written-or-run.sh`, `16-large-things.py`, `18-five.py`, `19-a-text-arrives.py`, `20-old-and-new.py`, `22-what-a-start-waits-for.py` and `23-starts-by-turns.py` for sections 13 to 17; the outputs are in `sources/`.
 - Chibi Scheme 0.12.0 by Alex Shinn, <https://github.com/ashinn/chibi-scheme>; Chez Scheme 10.5.0, <https://github.com/cisco/ChezScheme>; SRFI 180, <https://srfi.schemers.org/srfi-180/>.
 - [[PROJECT REPORT - F12-OS - What a compiled file from a stranger may do]]
 - [[PROJECT REPORT - F12-OS - What a finished Linux program relies on without asking]]
