@@ -265,14 +265,26 @@ The rule for this code is strict: no script may run, and nothing that belongs to
 
 *Films.* A film is shown in a surface of its own, which the kernel lays over the page. If only the page moved, the film would stay behind. The film's layer now produces a `VideoHoleDrawQuad`, an entry of the list that has a place and no picture. Chromium made this kind of entry for televisions, where the hardware shows the film. The entries before the hole lie over the film. They are put together once more, on a transparent ground, and the 3D engine mixes the result over the film. Place, cover and page change in one exchange.
 
-The proof was a comparison in the middle of a script. A picture was taken as a person would see it, two films with a fixed bar and a note over them, and compared with the page as Blink paints it alone at the same position. At most 0.001 per cent of the points differed clearly. In 6 seconds, 5 of them calculating, two films showed 336 of their 360 pictures, and 73 before.
+The proof was a comparison in the middle of a script. A picture was taken as a person would see it, two films with a fixed bar and a note over them, and compared with the page as Blink paints it alone at the same position. At most 0.001 per cent of the points differed clearly. In 6 seconds, 5 of them calculating, the page chose 336 of the 360 pictures of two films in time, and 73 before. This was counted on Linux, where no engine draws the films and no display leaves a picture out. *(Corrected on 26 December: an earlier version said that the films had shown them.)*
 
 *A count that was wrong.* The first run on the laptop reported that 137 per cent of the films' pictures had been seen. The program had counted every drawing. A film that slides below a bar is drawn again with the same picture, because another part of it is covered. The number said how much was drawn, and it had been presented as how little was lost. An impossible value showed the mistake; 95 per cent, made up in the same way, would have been believed.
+
+*The repaired count was wrong, too. (Added on 26 December.)* It counted only drawings that had been made for a new picture of the film, and gave 147 of 360 on the laptop, 41 per cent, where 80 had been fixed as the least. Such a drawing waits about 30 ms for its moment. If the page moves meanwhile, the film is drawn for its new place with the same new picture in it, to be shown at once, and the kernel leaves out the older drawing that is still waiting. The picture is seen, and the count called it a repetition. A small program with the real code for films and the kernel's rule showed it: 180 of 180 pictures seen, and a count of 0. Both counters had recorded why something was drawn, and not what became visible. Each picture now carries a number, and the first visible drawing with a new number counts.
+
+With this count the laptop ran once more. In 6 seconds, 5 of them calculating:
+
+| Pictures of two films, about 360 due | chosen by the page | seen | share seen |
+|---|---:|---:|---:|
+| with the compositor | 286 | 275 | 76 % |
+| as before | 70 | 68 | 19 % |
+
+The rule, fixed beforehand, was 80 per cent, and it is missed. Nearly all of the loss comes before drawing: in some pauses of the script the page did not choose a new picture. The reason was not examined.
 
 *What a pause does not cover.* It exists only while a script runs. A long layout or a collection of garbage cannot be interrupted. A press on the scroll bar and the keys still wait, the keys on purpose, since the page has the first word about them. For long layouts the second thread remains the only answer.
 
 ## 10. What is still open
 
+- **A film loses about every fourth picture while a script calculates.** On the laptop 76 per cent of the pictures were seen, where at least 80 had been asked for (section 9). It was left like this, because a page that calculates almost without a rest beside a film is rare. Why the page chooses fewer pictures there than on the build computer is open.
 - **The laptop, in part.** Its processor and its caches are different, and the price of a copy depends on both. The rule for it was fixed before the first run: at most 70 per cent of today's processor time for a scrolled picture, or the step has not succeeded. The time counts the browser program, the program that draws, and the kernel, which copies the window to the screen.
 
   The first run, on the evening of 26 December, measured the browser program alone. The window had 1,896 × 1,016 points at 75 per cent, and each page was scrolled in 120 frames, twice in each way. The script divided by the frames. Three of the pages are hardly higher than the window and reach their end after a few frames, so the number of pictures matters. It was counted on Linux, in a window of the same size.
