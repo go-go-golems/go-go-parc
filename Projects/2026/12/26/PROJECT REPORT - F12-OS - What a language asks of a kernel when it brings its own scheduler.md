@@ -235,7 +235,15 @@ A service in Go is asked by others in JavaScript, Scheme or Common Lisp, and ask
 
 One discovery on the way concerned services in C and Rust. Their descriptions were checked by a script when they were built. The script handed a function to a word of the grammar, `service(name, f)`, and expected that `f` would be called with the description. That word takes one parameter. JavaScript ignores a second one, so nothing was checked, and nothing complained, because all descriptions so far had been right. It came to light when somebody made a mistake on purpose. Now eight wrong descriptions belong to the tests; the old script refused two of them.
 
-## 11. What to keep
+## 11. Files, connections, and a limit that came too late
+
+The last ability was files and the network. Neither needed a system call for files. Go's type for a folder, `fs.FS`, asks for one function, and here a message to another service stands behind it. Go's own test for such folders passes over both file services. For `net/http` one function that opens a connection was enough. Both run on the laptop.
+
+The test with files of 8 MB found a fault in the port. A service with 32 MiB ended with "out of memory" while most of its memory was garbage. `GOMEMLIMIT` was set. But Go compares the heap with its goal *after* it has taken a large piece. On Linux the program exceeds its limit for a moment, and the collection follows. A kernel that refuses the piece never lets it come to that. The port now asks the kernel how much is left before it takes 1 MiB or more, and collects first if that is too little.
+
+The first four tests written for this repair also passed without it. Only the fifth reproduced the fault. A test for a repair is finished when it has failed with the repair taken out.
+
+## 12. What to keep
 
 - Count what a program asks for before deciding how to bring it over. The number says where the work is, and here more than half of the calls were for a mechanism that could be left out.
 - Look into the program's own ports. Somebody has already solved the absence of signals, or a stricter way of counting memory, for another system.
@@ -246,13 +254,14 @@ One discovery on the way concerned services in C and Rust. Their descriptions we
 - Reproducible output turns a doubtful experiment into a comparison of two numbers.
 - Take the layer that imitates another system where a finished program cannot be changed, and leave it out where the source is at hand. Here the compiler has it, for now, and the services do not.
 
-## 12. Open questions
+## 13. Open questions
 
-- The last words, the loop and the library are measured in the simulator only.
+- `https` from Go is not tried; it needs a list of root certificates.
+- The libraries between Go and JavaScript are measured in the simulator only. The end of a loop and of a service with too much memory are measured on the laptop too.
 - The compiler can be built with the same files. It links. It cannot run yet, because the port answers no question about files; some ten calls are missing.
 - Is a build service on the laptop worth having, beside a Linux guest that can do everything `go` can and needs 5 s to start?
 - The test of the registers has passed on all eight processors of the laptop. But what does the laptop's firmware leave in them? A new kernel is handed over to by the one before it, so it finds what that one left; only a start from the firmware can answer this. The missing bit had come down through 48 such handovers.
 
 ## Where to read
 
-All in the repository named above: the guides of the tickets F12-GO and F12-GO-BUILD in `ttmp/2026/12/26/`, with their scripts and outputs; the replaced files in `book/kern/devloop/user/go/port/`; the package and its examples in `book/kern/devloop/user/go/glim/`; the runs on the laptop in `notes/hw-runs/`, generations 133, 140, 149 and 150; the table of bits in the ticket's proposal 03.
+All in the repository named above: the guides of the tickets F12-GO and F12-GO-BUILD in `ttmp/2026/12/26/`, with their scripts and outputs; the replaced files in `book/kern/devloop/user/go/port/`; the package and its examples in `book/kern/devloop/user/go/glim/`; the runs on the laptop in `notes/hw-runs/`, generations 133, 140, 149, 150, 172 and 174; the table of bits in the ticket's proposal 03.
