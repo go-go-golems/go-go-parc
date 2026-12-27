@@ -546,3 +546,141 @@ The useful comparison is two equal battery intervals with the same kernel, alarm
 The private project records are in ticket F12-SLEEP, sections 6.7 to 6.9 of its guide, and in section 19.9 of *The Whole Laptop*. The measurements are in `notes/hw-runs/`, especially `2026-12-25-cycle48-gen2-after-S3-20-minutes.txt`, `2026-12-27-cycle51-gen9-a-night-in-S3.txt` and `2026-12-27-cycle52-gen1-S3-panel.txt`.
 
 The five steps are specific to this driver. The method applies to other machines. Check where a write will land, check that it takes effect, check that the display reads the pixels, and ask someone whether the panel shows them. Then give the engines independent work. Each observation rules out a different failure. Resuming interrupted programs at the instruction where they stopped remains a separate project, F12-RESUME.
+
+## 27 December 2026 · Two presses of the same button and 7.68 seconds to a picture
+
+The first press asked a running JavaScript service to put the Framework Laptop 12 to sleep. Eleven seconds later the second press woke a machine whose processor had stopped executing instructions. The internal display came back. The person who pressed the button asked why it took so long.
+
+The driver reported that it lit the panel in 275 milliseconds. The kernel put the same message **7.683 seconds into the wake**. Both measurements are correct. To account for the difference we need to follow two things separately. One is the work the driver performs once the kernel calls it. The other is the decision about when to call it.
+
+Run 52 established that Glimmung could restore a visible picture after suspend to RAM. Run 53 tested the ordinary sleep service on the same laptop and recorded the times of the individual log messages. That gives us a way to measure intervals that the driver’s own timers leave out.
+
+### What receives the first press?
+
+The embedded controller is a small computer on the laptop’s board. It observes switches and keys even when the main processor is occupied. The operating system receives its reports through several interfaces. Consider three actions a person can perform with one finger.
+
+**Type a letter.** The built-in keyboard presents the interface of an 8042 keyboard controller. An interrupt handler in `kernel/i8042.c` collects bytes. Later, `kernel/keys.c` decodes key presses and releases, updates modifiers such as Shift, and chooses the queue for the text console or graphical desktop. The keyboard layout determines which character accompanies a key. In run 53 the layout was US and the setting that exchanges Caps Lock and Escape was on.
+
+Routing matters even for a shortcut. If a program receives the press of a modifier and focus then changes, its release might go to another program. The first program would continue acting as though the modifier were held. When the kernel switches between the desktop and text console with Meta and Escape, it supplies releases to the side losing focus. The kernel can do that even when the application has stopped responding.
+
+**Change the brightness.** The symbols across the top row look like one keyboard to the person using it. On this machine, several travel through a separate device described by the Human Interface Device standard, or HID, on an I²C bus. The service in `js/services/mediakeys/service.js` combines those reports with events from the keyboard driver. Programs can then listen for a named action such as `brighter` without knowing which interface carried it.
+
+| Printed action | How it reaches Glimmung | What the software does with it |
+|---|---|---|
+| F1–F3, sound | Keyboard scan codes | The kernel publishes `keys.top`. The sound service handles mute and volume. |
+| F4–F6, media transport | Keyboard scan codes | The media-key service publishes previous, play and next events for interested programs. |
+| F7–F8, brightness | The controller’s separate HID device | The display service receives darker and brighter actions. |
+| F9, monitor | The controller sends Meta and P | The kernel reports a monitor action and also delivers the keys, since a person could have typed the same combination. |
+| F10, flight mode | HID radio report | The radio service toggles flight mode. |
+| F11, print | Keyboard scan code | The recording service takes a panel screenshot or stops an active recording. |
+| F12, settings | HID consumer control report | The settings service opens its page on the first press and ignores repeats. |
+
+For external keyboards the HID service decodes device reports and passes the resulting key changes to the kernel. The built-in keyboard can keep working when that service is unavailable. These routes describe the implementation. Run 53 exercised the power button. It did not test every key in the table.
+
+**Press power.** The controller reports event number 3. The kernel receives the controller interrupt and the service in `js/services/ec/service.js` publishes `ec.button`. That event describes what happened. A separate program decides whether to sleep, open a menu or do nothing.
+
+For this test a temporary listener accepted one short press. It removed itself before requesting sleep, checked that the internal panel was lit and that no external monitor was active, then called the existing service.
+
+```js
+await services.asleep.until(wake.after("20 s").by("button"))
+```
+
+The twenty seconds provided a fallback alarm in case the second press failed. The listener checked its flag every 100 ms, so even before the service began there could be a fraction of a second of delay. The listener was consumed on use. A permanent power-button policy would require a choice about subsequent presses, including what to do during a transition. This run installed no such policy.
+
+### Who receives the second press?
+
+Once the processor has stopped, the JavaScript listener cannot run. Before entering S3, the kernel enables hardware wake sources and programs the alarm. The power button can now cause the platform to restart the processor. The firmware transfers control to the waking code that the kernel registered before sleeping.
+
+Three observations in the saved log let us check the result.
+
+| Observation | What it establishes |
+|---|---|
+| The battery-backed clock advanced 11 seconds, with 20 requested | The machine returned before the planned alarm. |
+| The power management status word was `0x8100` | Bit 15 records wake and bit 8 records the power button. The alarm bit, bit 10, was clear. |
+| The sleep service reported one sleep, ended by the button | The new service instance recovered the original request and decided to stay awake. |
+
+The embedded controller also reported two button entries and charger events. An event list records occurrences. Counting two entries alone would not tell us which event caused the processor to start. The status word and the early return give us the stronger evidence. For comparison, the alarm wake in run 52 gave `0x8400`. The wake bit stayed set and the source bit changed.
+
+There is another useful distinction in those numbers. Eleven seconds is the interval reported by the sleep accounting code. The next measurement uses the processor’s wake clock. Its origin is the processor restart. We have no external timestamp for the instant the finger made contact or a light sensor measuring the first visible frame.
+
+### What survived the sleep?
+
+S3 is **suspend to RAM**. The memory chips retain data by refreshing their cells while the main processor is off. The old kernel’s stacks, a program’s variables and the pixels of a picture can all remain in memory. The processor still needs instructions telling it which stack to use, which memory translations to install and where execution should continue.
+
+Run 53 found no change in 2,048 sampled pages. All 19 PCI functions answered, and the comparison of 37 processor registers found no difference. These checks have deliberately limited meanings. Sampling leaves other pages unexamined. A device that answers a configuration request may still have lost its operating state. Matching selected processor settings says little about which thread should run next.
+
+Glimmung already knew how to hand control to another copy of its kernel. The first implementation of S3 reused that ability. Before sleeping, it prepares a fresh copy in a second region of RAM and gives services an opportunity to hand over selected state. It places a wake entry point in the firmware’s ACPI control structure. On wake, `kernel/wake.S` restores the execution mode needed to enter the prepared kernel. This path needs neither another read of the kernel from storage nor an ordinary cold boot.
+
+The difference between retaining data and continuing an execution is visible in the sleep service itself. Its saved plan identifies the kernel generation that requested sleep. In the next generation, `awake()` finds the plan, reads the wake result, updates the elapsed time and asks `wake.judge()` whether to remain awake. This is how a new instance could explain a decision made by its predecessor. In the same run, the kernel reported `resumed: null`. The previous program stacks had not been resumed.
+
+| Question | Run 53, S3 with handover | S3 with the F12-RESUME path | Suspend to storage |
+|---|---|---|---|
+| Where does the working state survive? | Powered RAM, with selected state handed to new instances | Powered RAM, including the existing threads and stacks | A persistent image that can survive loss of RAM power |
+| What executes after wake? | A fresh generation of the kernel | The previous kernel continues once the machine state is ready | A restore path would reconstruct the saved state |
+| What has been demonstrated here? | A service-triggered sleep, button wake and visible panel | Continuation in the simulator. Hardware validation remains open. | No implementation in this project |
+
+S0ix is a separate option. The platform tries to reduce power while remaining in the working state. It has different device requirements and a separate set of measurements. There is no need to implement it, or hibernation, to keep an application running across an S3 sleep while RAM has power.
+
+### Reconstructing a wait that the driver never timed
+
+The kernel keeps the starting time of each log line. The interface `bench.log.times()` associates a byte position in the log with milliseconds on the same clock as `bench.boot()`. The display recovery code also prints the elapsed microseconds inside each step. One timing tells us *when*. The other tells us *how long*. Together they give an estimate of when the work began.
+
+Take the second step. At 3,222.863 ms the kernel announced that it would turn on the hardware common to both screens. At 6,251.754 ms it reported success. The step itself took 696 microseconds.
+
+```text
+Elapsed between messages       6251.754 − 3222.863 = 3028.891 ms
+Time inside the step                                   0.696 ms
+Interval before the step       3028.891 −    0.696 = 3028.195 ms
+```
+
+The computation uses the time of the completion message as an approximation to the end of the timed work. The small cost of recording the result and scheduling another turn is included in the residual. It would be a mistake to describe all 3,028 ms as time spent programming clocks.
+
+| Display operation | Announced at (ms) | Finished at (ms) | Inside the step (ms) | Before the step (ms) |
+|---|---:|---:|---:|---:|
+| Check picture memory | Starts directly | 3,214.176 | 5.214 | — |
+| Enable shared hardware | 3,222.863 | 6,251.754 | 0.696 | 3,028.195 |
+| Wait for the monitor driver | 6,252.087 | 7,052.641 | 500.036 | 300.518 |
+| Light and check the panel | 7,053.734 | 7,691.202 | 283.665 | 353.803 |
+| Set up graphics engines | 7,691.223 | 8,004.567 | 2.657 | 310.687 |
+
+The panel driver reported light at **7,682.736 ms**, about 8.5 ms before the end of the panel check. The observer confirmed the picture. The last row occurs after that point. Speeding up engine initialization alone would do nothing for the time to this first light.
+
+The first three waits add to **3,682.516 ms**, about 48 percent of the elapsed time to the panel message. The 500 ms monitor interval is already inside the third step. Counting it as another wait between steps would count it twice.
+
+### Why a display driver waits for the network
+
+During initial hardware bring-up a failing register write could leave the machine unable to report what it had tried. The driver therefore announces the next operation while it can still send a log. It also records the step number in state that survives a reset. These choices made a failed experiment easier to diagnose.
+
+The function `told()` in `kernel/wayback.c` checks whether the network log can leave the machine. After the condition becomes true, it allows another 300 ms for requests to retransmit missing lines. Losing readiness restarts the interval. If the network remains unavailable, a separate timeout allows the sequence to proceed without it. The picture-memory check runs immediately because services need the dimensions of the picture at startup.
+
+The 300.518 ms interval in the monitor row is close to the explicit 300 ms delay. The first wait was much longer. Wi-Fi asked for an address at 5,806.984 ms, during that wait. The shared hardware completed at 6,251.754 ms. Wired Ethernet reported an address only at 7,055.414 ms. The order rules out the simple explanation that the display waited for wired Ethernet to finish. The code and timestamps locate the delay in the period when the kernel was waiting to proceed. They do not assign every millisecond to a particular network operation.
+
+The earlier part of the wake also matters. On the boot clock, the kernel began at 1,552.202 ms and its initialization occupied 1,664.399 ms. USB initialization took 1,232.442 ms **within** that interval. Adding USB again would overstate the time. The firmware’s own performance table separately reported a return time of 1,535.924 ms. The firmware and kernel measurements overlap and use slightly different boundaries.
+
+There are consequently two independent improvements worth testing. The kernel could preserve the last attempted step locally and let network delivery continue asynchronously. It could also begin the internal display work earlier, once the shared resources are safe to use. The simplest first experiment changes only the log wait. Leave the panel’s power timing and monitor coordination intact, and compare the same panel-lit timestamp with run 53. The 3.68 seconds locate an opportunity. They do not guarantee a saving of 3.68 seconds, since other work was progressing during those intervals.
+
+### Why entering sleep also takes time
+
+We have less timing information on the way in. The service shutdown took 49 ms. The trusted platform module acknowledged its preparation for sleep in 248,335 microseconds. The kernel saved the diagnostic log in firmware variables twice, once before asking the firmware to prepare and once after the trusted platform module had answered. The first save preserves evidence if the firmware call never returns. The second includes the outcome.
+
+The kernel also calls `why_clock()`. Its helper `rtc_edge()` reads the battery-backed clock until it observes a change of second. Depending on when it begins, that measurement can consume much of a second. Its purpose is to establish a time reference across a reset. Finally the kernel drains the last log messages, stops controllers and coordinates the processors before requesting S3.
+
+Run 53 contains no pair of timestamps bracketing each firmware write or the entire interval from button press to sleep. The two measured durations cannot explain the whole perceived delay. The next useful measurement would mark the first button event, both ends of each log save, the clock wait and the last instruction before sleep. The question is which diagnostic operations can leave the ordinary sleep path without losing the evidence needed after a failed entry.
+
+### What would prove that an application continued?
+
+The F12-RESUME design in `kernel/resume.c` stops each thread at a known scheduling point on its own stack, parks the other processors and quiesces devices. After wake it must reestablish the processor state, a usable clock and the device state before scheduling those threads. Until the first program runs again, the prepared fresh kernel remains available as a fallback.
+
+The clock alone shows why retained memory is insufficient. In run 53 the processor’s time-stamp counter read 352,166,874,750 just before sleep and 3,874,132,485 at the first reading afterwards. A program subtracting those values as if they belonged to one continuous counter would calculate a nonsensical interval. A continuing kernel must reconcile the restarted counter with the time its programs have already observed.
+
+The project’s playbook separates two tests. First check the pages in use and the processor state, then enter the fresh kernel regardless of the result. Once those checks pass on the laptop, suspend a running program that holds a JavaScript session variable equal to 41. On return the same execution must compute 42 without reconstructing the variable from saved service state. A later test combines that continuation with a visible desktop.
+
+That distinction answers the original question about storage. An S3 wake with power maintained to memory can preserve the computation entirely in RAM. What remains to prove on this machine is that Glimmung can use that memory to continue the same computation safely.
+
+### Evidence for this follow-up
+
+The private F12-OS repository records the experiment in commit `5546daf`, file `notes/hw-runs/2026-12-27-cycle53-gen1-button-S3.txt`. It includes the one-use listener, the sleep result, the boot intervals and the timestamped display messages. The implementation paths below are relative to `book/kern/devloop/`.
+
+- For keyboard routing, compare `kernel/keys.c` with `js/services/mediakeys/service.js` and `js/services/ec/service.js`. The separate input paths explain why a power-button policy can change without changing ordinary typing.
+- For sleep entry and the choice of kernel, follow `js/services/asleep/service.js`, `kernel/kmain.c`, `kernel/sleep.c` and `kernel/wake.S`. The clock measurement is in `kernel/why.c` and `kernel/rtc.c`.
+- For the timing calculation, read `begins()`, `ends()`, `told()` and `wayback_turn()` together in `kernel/wayback.c`. For the next experiment, see the F12-RESUME playbook, classes 2 through 4. The hardware evidence above stops at a visible service-triggered S3 wake.
