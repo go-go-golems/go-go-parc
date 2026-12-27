@@ -243,3 +243,19 @@ The small surface can use the existing shader service while Vulkan work proceeds
 The source ticket is `ttmp/2026/12/27/F12-CANVAS--reuse-noise-canvas-artwork-during-animation`. Start with `scripts/08-browser.js` and the recorded results in `notes/hw-runs/2026-12-27-cycle53-gen9-canvas-reuse.txt`. For timings, `scripts/03-frames.py` expects the local Paper studio and the same saved room. Record the backing dimensions, visible size, audio state and browser configuration first. Take differences of cumulative counters over a common interval and keep the stream identifier with the audio samples.
 
 When reading a result, ask which operation completed. A canvas context can exist without a usable device. A worker can finish while a sound stalls. A shader can be ready while the display waits for a document. Each observation identifies the next boundary at which to measure progress.
+
+## 27 December follow-up — why the graphical transitions timed out
+
+A call through the running page's own `/ui.js` separated browser timing from caller identity. I asked the desk to execute `painted(0)`. The kernel skips zero when allocating tickets, so this call could exercise authorization without releasing a pending view. The first result was “only the desk can announce its picture”.
+
+The running service was named desk. Its JavaScript source matched the kernel's copy exactly. The distinguishing field was its origin. I had posted the whole service archive to install the canvas changes. In `kernel/service.c`, `service_from_kernel` returns the service name only when the executing text came with the kernel. The uploaded version fails that check in `s_ready_view` before the kernel considers the ticket number. The animation timeout was a consequence of the rejected call.
+
+I restored the built-in desk with `bench.remove("desk")`. For a service supplied with the kernel, this operation starts the original copy. A one-time `onRestart` handler kept the existing document and its loaded studio alive. The same inactive call then succeeded in 1 ms. A real keyboard cycle established that valid replies worked as well.
+
+| Destination | Ticket | Shader pictures | First picture in µs | Whole transition in µs |
+| --- | ---: | ---: | ---: | ---: |
+| Classic | 30 | 24 | 25,175 | 395,141 |
+| Paper | 31 | 24 | 8,563 | 385,533 |
+| Text | 0 | 22 | 15,723 | 360,335 |
+
+All three completed. The display retained its existing timeout and caller check. The first-picture counter belongs to the transition machinery. It does not measure the entire interval from key press to panel response. The temporary listeners were removed. The final section of the generation 9 canvas log records the callback times and kernel observations.

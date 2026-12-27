@@ -173,3 +173,7 @@ In the repository named above, start with `docs/performance-measurement.md` and 
 Run the ticket's `scripts/02-check.cjs` and `06-segments.cjs` from the repository root with Node. The browser check is `01-art.js` through `tools/browse.mjs`. For the hardware comparison run `03-frames.py cpu` from the kit with the room visible, the screensaver off, no other counter reader and no playing voices. The script switches eligibility temporarily and restores it.
 
 The most important unanswered question concerns a warmed musical performance. When every creature has an active voice, the cache deliberately does less. Measure sound deadlines, input latency and total system CPU with the same movement before choosing another implementation.
+
+## 27 December follow-up — which version survives a reload?
+
+Installing the UI archive also replaced the desk service. The kernel rejected that instance's display acknowledgements because it accepts them only from its built-in desk. We returned to the built-in service while retaining the running document and verified that the studio still had its optimized cache. A fresh document on this generation will fetch older assets. For a repeatable installation, build the kernel with the revised UI included. The recovery and the measured three-view keyboard cycle are in [[PROJECT REPORT - F12-OS - How Glimmung runs two browsers|How Glimmung runs two browsers]].
