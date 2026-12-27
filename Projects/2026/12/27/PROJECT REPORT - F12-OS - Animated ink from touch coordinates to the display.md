@@ -130,3 +130,11 @@ The host display tests compared the destination pixels after a delayed reply, ig
 In the [F12 source repository](https://github.com/wesen/2026-12-24--f12-os), start with ticket F12-INK. Its scripts 01 through 05 cover the browser checks, animation count, display tests, controlled brush comparison and transfer between development kernels. The logs are `notes/hw-runs/2026-12-27-cycle53-gen4-ink.txt` and `2026-12-27-cycle53-gen5-ink.txt`.
 
 The changes are separated by purpose. Commit `7192639` corrects the coordinate transform. Commit `bc88eff` ports the drawing and lettering code. Commit `aa7f750` adds the presentation handshake. Commit `c8b37d7` isolates the moving stroke, adds reversible clearing and supplies the shader example. See also [[F12-PAPER report]] for the two desktop layouts and the keyboard cycle.
+
+## Follow-up on the F12, 27 December 2026
+
+The panel subsequently completed four physical switches. The kernel counted 24 transition frames in each, zero missed frames and zero timeouts. The intervals from beginning to completion were 413,347, 403,586, 378,358 and 381,621 microseconds. Those counters describe the presentation sequence. They cannot tell whether a particular destination image looked correct to the person watching.
+
+An earlier interval of lost pointer response ended after a desktop change. At the initial inspection no transition had run in that generation. Classic still had its moving class set while Paper was visible. In a headless test, holding a resize separator across the switch reproduced that stale state. Commit `663cf51` cancels drags and releases capture when the view changes. The old desk failed the test with “still dragging” and the new desk passed. The class disables pointer events on frames. Ink draws into the parent document, so this test leaves the cause of the physical incident open.
+
+After enabling compiled JavaScript for [[F12-NOISE report]], we repeated the same workload on generation 7. A crowded sheet produced 160 updates in 2.6048 seconds, compared with 157 in 2.6101 seconds in generation 5. The browser attributed 1,860.45 ms to drawing and 47.2 ms to animation callbacks across the polling interval. The browser integration also changed between runs. These observations support investigating painting next. They do not isolate a JIT speedup. The interactive strokes still use SVG.
