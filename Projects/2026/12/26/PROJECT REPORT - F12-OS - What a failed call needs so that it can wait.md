@@ -278,6 +278,30 @@ A call that waits is of use only if somebody learns of it. Every service of this
 
 The test for the page found a mistake that was older than the page's new part. A service in Common Lisp was shown as "JavaScript". The page had the right word at first, from the service's description. One second later came the kernel's regular report, in which every service that is a text has the language "js", and the page let the newer message overwrite the older one. The newer message was not the better informed one. The page now reads the language once, from the description, and takes from the report what the kernel knows better: state, memory and time.
 
+## 13. Added later on 26 December: a program that sleeps, and what a copy of it leaves out
+
+The laptop can sleep while its programs stay in memory. Afterwards the same kernel goes on, and each program continues at its next instruction. The way back can fail; then a fresh kernel starts, and everything in memory is lost. So before each sleep the kernel asks every service for a copy of its state, a small text in JSON, from which a fresh kernel could begin it. The rules of this copy are the same for all languages of the system, and the report on Scheme explains them. For a language in which failed calls wait there is a further question: what becomes of such a call?
+
+A test tries both ways. A call fails and waits. The machine sleeps for ten seconds.
+
+| | the same kernel goes on | a fresh kernel begins the service |
+|---|---|---|
+| the service's variables | as they were | as they were, from the copy |
+| the failed call | still waits, and can be repaired | is gone |
+| a variable that was made at the prompt | is there | is gone |
+
+In the first case nothing had to be done for it. The stack of the call lies in the program's memory, and the memory was kept. One detail matters: a waiting call is given up after ten minutes, and a night is longer than that. The clock of the programs stands still during the sleep. In the test it went on by 1.7 seconds around ten seconds of sleep, which is the time in which the machine was awake. So the call is still there in the morning.
+
+In the second case the call cannot be saved with the copy. A value such as a number or a list can be written as text and read again by another program, even in another language. A call in progress is a row of return addresses and of pointers into the memory of one particular process. No other process can use it. **A copy of a program's data is not a copy of the program**, and a system that offers both should say which one a person gets.
+
+**An error while the copy is made must not wait.** Everywhere else in this engine a failed call waits for a person. The code that makes the copy is a call, too, and it may run a function of the service that fails. But at this moment the laptop is about to sleep, nobody is at the prompt, and the kernel has two seconds for all services together. So this call belongs to those that answer with their error at once. The kernel then keeps what the service was given at its last start.
+
+**A smallest value that was wrong five times.** For Scheme it had turned out that a function written directly into a description was compiled again at each event. The engine for Common Lisp makes it once, as its code shows. A measurement should confirm that: 300 events for a service that names its function, 300 for one that has it written in place, by turns, and the least of several rounds. The result was 15 to 16 microseconds with the name and 19 to 21 without it, five times in a row.
+
+The two functions had the same bytecode, and in a loop both took 0.15 microseconds. With 1,000 events in each round, and with 3,000, both ways took 19. Somewhere in the 300 events of the one service lay about 1.2 milliseconds of other work, and in those of the other service none. One run of the garbage collector fits this; the runs were not counted, so it remains a guess.
+
+The least of several rounds is a good measure against disturbances from outside, because they come in some rounds and not in others. It does not help against work that the program itself does in every round. A cost that comes once in some hundred steps needs rounds that are long enough to contain it many times. Whether they are, a second measurement with longer rounds tells: the time for one step must not change.
+
 ## Where to read
 
-In the repository, ticket F12-LISP: the guide (`design-doc/01-…`), the diary with all errors (`reference/01-diary.md`), `scripts/02-ecl-without-unix/strands.c` for sections 3 to 5, `build.sh` for section 6, `snapshot.py` for section 7, and the outputs in `scripts/results/`. The rules for all languages are in ticket F12-SCHEME, the contract. Section 10 is `book/kern/devloop/user/ecl/files.lisp`, with the shared test in `host/languagetest.py`, group `files`. Section 11 is `scripts/14-costs.py` with `results/15-costs.txt` and `scripts/17-flag.c` with `results/17-flag.txt`; the corrections are in `user/ecl/include/fenv.h` and `user/ecl/build.sh`. Section 12 is `js/www/service.js` and `user/ecl/prompt.lisp`, with `scripts/18-panel.mjs`.
+In the repository, ticket F12-LISP: the guide (`design-doc/01-…`), the diary with all errors (`reference/01-diary.md`), `scripts/02-ecl-without-unix/strands.c` for sections 3 to 5, `build.sh` for section 6, `snapshot.py` for section 7, and the outputs in `scripts/results/`. The rules for all languages are in ticket F12-SCHEME, the contract. Section 10 is `book/kern/devloop/user/ecl/files.lisp`, with the shared test in `host/languagetest.py`, group `files`. Section 11 is `scripts/14-costs.py` with `results/15-costs.txt` and `scripts/17-flag.c` with `results/17-flag.txt`; the corrections are in `user/ecl/include/fenv.h` and `user/ecl/build.sh`. Section 13 is `state-copy` in `user/ecl/host.lisp`, with `scripts/20-an-event.py`, `scripts/21-a-call-sleeps.py` and their outputs. Section 12 is `js/www/service.js` and `user/ecl/prompt.lisp`, with `scripts/18-panel.mjs`.
