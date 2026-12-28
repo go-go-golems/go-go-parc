@@ -60,7 +60,7 @@ The timing hooks kept separate records for the mesh being built and the one alre
 
 In 173 of those 174 records the previous request was still outstanding at the final section. The mean overlap between the ready interval and the preceding request was 16.189 ms. The remaining 0.056 ms is the mean time from the later of the final section and the prior acknowledgement to entry into packing. It includes dispatching the pending frame. A change that shortens geometry might simply increase this wait if the request path stays the same.
 
-For throughput, start at A's acknowledgement. The page submitted B an average of 0.502 ms later. B's own request took 33.761 ms. Their sum, 34.263 ms, closely predicts the 34.245 ms obtained from the visible counter. The 0.018 ms difference is smaller than the resolution warranted by the different sample boundaries.
+For throughput, start at A's acknowledgement. The page submitted B an average of 0.502 ms later. B's own request took 33.761 ms. Their sum, 34.263 ms, closely predicts the 34.245 ms obtained from the visible counter.
 
 This is a change from the earlier [[PROJECT REPORT - F12-OS - Where the next Room frame waits|frame admission study]]. That study observed a substantial delay before the next drawing callback. Here the next mesh was usually ready by the time the previous reply arrived. The old diagnostic browser hooks were retired after generation 18. We cannot assign their historical measurements to generation 29.
 
@@ -80,7 +80,7 @@ The local browser sends the surface identifier, slot and binary packet. The serv
 | Submit the batch and await completion | 5.863 |
 | **Total** | **10.229** |
 
-The graphics engine accounted for 3.942 ms **inside** the 5.863 ms interval. Decoding and checking the packet took slightly longer than the engine itself. The average packet held 971,949 bytes. The service's upload counter advanced by about 971,870 bytes per completed batch. The packet includes headers that never reach graphics memory. Conversely, a retained vertex array can require a new write if its address changes. The upload counter advances before the batch finishes, so one boundary can also split a request. The 79-byte difference between rounded means cannot determine the header size. They cannot establish physical memory bandwidth.
+The graphics engine accounted for 3.942 ms **inside** the 5.863 ms interval. Decoding and checking the packet took slightly longer than the engine itself. The average packet held 971,949 bytes. The service's upload counter advanced by about 971,870 bytes per completed batch. The packet includes headers that never reach graphics memory. Conversely, a retained vertex array can require a new write if its address changes. The upload counter advances before the batch finishes, so one boundary can also split a request. These counters cannot establish physical memory bandwidth.
 
 ### Selection and release in the kernel
 
@@ -111,6 +111,69 @@ remaining estimate                   13.791 ms
 The analysis script gives 13.792 ms from unrounded counters. Browser transport, scheduling, native dispatch, result delivery and page work remain together. Nothing in this subtraction determines the cost of a particular memory copy.
 
 The browser threads accounted for approximately 0.71 CPU cores and the drawing service for 0.14 during the interval. These are summed thread times divided by elapsed time. Threads that ended before the last snapshot may escape accounting. The render engine was active about 11.6% of elapsed time. The package averaged 16.06 W. Its energy divided by visible updates was about 554 mJ per picture, including unrelated activity. The audio stream advanced by 291,581 frames without an increase in the missed counter.
+
+## What happened between the replies?
+
+A completed drawing can wait for the browser to ask for presentation. To measure that wait, we need the time when the drawing service finished and the time when the browser handled its answer. The residual includes page work, message preparation, travel to the receivers and reply handling. The first study counted different populations of requests at each boundary. Its original 13.792 ms cannot be reconstructed request by request. We repeated the experiment with an identifier for each request.
+
+The browser's native message handler, `Dial`, remembers a pending request by number. It sends two messages during one page request. We associated both numbers with the same page operation and recorded entry and exit at each receiver. Here is request 1124, in milliseconds. Each row begins where the previous one ends.
+
+```text
+Page starts POST → drawing service enters        2.889
+Drawing service runs                            8.410
+Service exits → browser handles reply            7.414
+Browser starts presentation → kernel enters      0.676
+Kernel selects picture and waits for release    11.470
+Kernel returns → page accepts answer             0.240
+                                               ------
+                                               31.099
+```
+
+The page measured 31.100 ms. The difference comes from rounding. Subtract 8.410 and 11.470 from the page measurement and 11.220 ms remains. The first reply interval alone accounts for 7.414 ms. A timer around the call that sends the message would be misleading. The receiver can start while the sender is still inside that call.
+
+The native browser and kernel use time since boot. The page uses its own origin. For an immediate answer, native entry must follow the page's start and native delivery must precede the page reading the body. Each observation therefore gives two bounds on the difference between the clocks. Intersecting those bounds, allowing for 0.1 ms page clock resolution, left a range 0.088 ms wide. Both ends of the long reply interval above use the same native clock.
+
+We could match 171 of 187 observations across every boundary in the run labelled `phase`. The table gives means over those same 171 requests.
+
+| Interval | ms |
+|---|---:|
+| Page edges including parsing and acceptance | 1.241 |
+| Native setup and travel to drawing service | 1.320 |
+| Drawing service | 10.525 |
+| Service exit to browser handling its reply | 8.852 |
+| Handoff to kernel presentation | 0.381 |
+| Kernel selection and slot release | 9.845 |
+| Kernel return to browser handling its reply | 2.062 |
+| Native queue and event delivery | 0.069 |
+| Total from unrounded times | 34.297 |
+
+The residual was 13.926 ms. Other runs gave 5.553 to 11.235 ms. The diagnostic adds a header, copies a body before the timer starts and records timestamps. This run reached 28.48 frames per second. Treat its numbers as a description of a particular execution.
+
+### Which work overlapped the wait?
+
+We marked the start and end of each phase of the browser's main loop in `user/browser/main.cc`. For each reply we counted only time shared by the phase and the reply interval. The browser presents its own desktop through `win_show`. This operation is distinct from the kernel request that presents the Room surface.
+
+| Browser activity | During draw reply | During Room presentation reply |
+|---|---:|---:|
+| Page animation and painting | 6.557 ms | 0.969 ms |
+| Desktop submission | 1.871 ms | 0.764 ms |
+
+Together these intervals cover 10.161 ms, about 73% of the residual. The scheduler recorded roughly 0.27 ms of runnable browser waiting across both reply intervals. Its millisecond reporting precision limits that estimate. A phase measures wall time and can include blocked time. Moving a phase could delay the next frame, so the overlap cannot predict a saving.
+
+The name `blink_paint` hides an important detail. In `user/browser/blink/document.cc` the browser also advances page animations there. We timed the Noise callback separately in a second run, `calls`. Across 185 complete requests, the first reply interval averaged 7.144 ms. Within that interval, 5.188 ms overlapped painting, including 3.160 ms in the Noise callback and, within that callback, 2.685 ms generating geometry. Adding those three measurements would count the geometry three times.
+
+### How expensive was moving the bytes?
+
+We sent empty messages and messages carrying one mebibyte, reversing the order after 60 observations per variant. These are medians over 120 observations per variant in the phase run.
+
+| Receiver | Empty | 1 MiB |
+|---|---:|---:|
+| Immediate browser answer | 0.10 ms | 1.00 ms |
+| Drawing service echo | 0.20 ms | 2.30 ms |
+
+The large echo's 95th percentile was 15.60 ms. In a separate run its median reached 13.40 ms. A large message can encounter the same scheduling delays as a real picture.
+
+We also compared two ways of giving the kernel access to a 512 × 512 surface with four bytes per pixel. Sending a copy took 1.90 ms at the median. Sending a descriptor identifying an already populated surface took 0.15 ms. Populating it once cost 1.70 ms. The receiver sampled bytes to check the mapping. This tested one browser-to-kernel transfer. A live drawing service would still need permission to read the data and a rule for when the writer can reuse it.
 
 ## Changing the message while keeping the picture
 
@@ -155,11 +218,25 @@ The fixed compiler comparison also changed our assessment. Over 135 poses, CTK t
 
 The next implementation should keep stable sections in graphics memory and send a placement update for a rigid part. Rebuild a section when its internal geometry or paint changes. Start with the existing acknowledged serial, surface ownership rules and index checks. A new surface or expired allocation needs a full definition. A changing silhouette is the decisive test because it may invalidate enough geometry to remove the benefit.
 
-The aggregate timings cannot tell whether the slowest individual browser requests were the ones that spent the longest in the kernel. In parallel, instrument entry to native dispatch, submission to the service and delivery to the page on the same request. Those measurements can separate the 13.79 ms residual. The final comparison needs identical animated poses, the same voice schedule, pixel checks, visible acknowledgements, audio misses and package energy. A retained still picture cannot qualify the listening mode.
+### What could the compiler schedule?
+
+The following scheduling proposals are untested. Start with a smaller runtime experiment. When the drawing reply for A is ready, handle it and request presentation before starting another expensive page paint. Keep the kernel's slot release condition unchanged. This directly tests the longest observed reply interval.
+
+For Room geometry computed entirely from an immutable snapshot of pose, time and voice state, CTK could also identify work that can run ahead. The boundary is visible in `host/noise/mesh.mjs` and the mesh producer's `finish` and `accepted` operations. A section can be computed independently if its inputs are known. Choosing which changed bytes to send depends on which previous picture the receiver actually accepted.
+
+```text
+snapshot B → compute local sections B ──────────┐
+                                              ↓
+present A → acknowledge serial and free slot → pack B → submit B
+```
+
+The compiler could record which inputs each section reads and which buffers it writes, then generate a worker function for independent sections. A hand-written worker for one section would first establish whether the transfer and scheduling cost is worthwhile. The runtime owns the worker, the service messages and the free slot. If A has yet to return, B needs separate scratch storage. Writing directly into a slot still on display can corrupt the picture.
+
+Compare identical animated poses and voice schedules. Check pixels, visible acknowledgements, input latency, audio misses and package energy. Shortening one reply while postponing the next picture would fail the throughput test.
 
 ## Current status and reproduction
 
-Generation 29 is installed on the F12 card with CRC `92570d56`. Paper → Noise → Room → GPU test → Sleep runs the live path. Fluid remains selected for ordinary listening. The new production capability is timing through `services.draw.status().roomCost` and the per-surface fields in `windows.list()`.
+After the diagnostic run we restored the generation 29 production code (CRC `92570d56`). Playback reached 31.09 FPS with zero audio misses. Commit `10495df` contains the diagnostic hooks and `b5f9ce0` removes them. Paper → Noise → Room → GPU test → Sleep runs the live path. Fluid remains selected for ordinary listening. The new production capability is timing through `services.draw.status().roomCost` and the per-surface fields in `windows.list()`.
 
 In F12-OS, commits `309bd4a` and `a457a97` contain the service counters, control scripts, kernel measurements and host tests. Start with `book/kern/devloop/js/services/desk/ui/tuner.js`, `user/browser/dial.h`, `js/services/draw/service.js` and `kernel/surface.c` under the same devloop directory. The intern guide, diary and analysis are in F12-ROOM-FRAME.
 
@@ -170,6 +247,8 @@ ticket=$(echo ttmp/2026/12/28/F12-ROOM-FRAME--*)
 log=notes/hw-runs/2026-12-28-room-frame
 python3 "$ticket/scripts/04-summary.py" "$log-timing.txt"
 python3 "$ticket/scripts/04-summary.py" "$log-transfer.txt"
+python3 "$ticket/scripts/11-transit.py" "$log-phase.txt"
+python3 "$ticket/scripts/11-transit.py" "$log-calls.txt"
 ```
 
 Look for 176 visible updates in Sleep. Then compare the upload field for the three transfer windows. The middle one should read zero while engine time remains near 3.77 ms. That combination shows that the GPU rendered reused geometry. It leaves open how often a real performance can reuse it.
