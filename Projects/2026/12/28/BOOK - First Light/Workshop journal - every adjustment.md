@@ -789,3 +789,42 @@ That picture surprised us. All other chapters are full of such things, and most 
 **What we stop doing.** After nearly every change we had measured how many milliseconds it costs. Manuel put an end to that: *"we can do optimization once it looks good, rather than constantly worrying about it."* They are right. Look at the entries again: we never took anything back because of its cost. But we did hesitate, more than once, and nobody writes down what was not built. From now on we write one line into the log if something seems slow, and go on. Our old rule in the guidebook said "every view has its price". The new one says *first make it look good, then make it fast*.
 
 **What next.** A guidebook is only good if somebody can build something with it. So three people who have never seen this project will get the book, a task, and nothing else.
+
+---
+
+## 22. The way out
+
+**What we saw.** Behind the arch, the chapter simply stopped. The ground lay in the shade, the air was as thick as at the pond, and the next 150 metres were an open green field with nothing on it.
+
+**What we thought.** Manuel's sentence came back to us: *remember there's a whole world out there.* They had meant what lies left and right of the window. But it is just as true for what lies ahead. A chapter should not end. It should hand the visitor on. So we asked what comes next, and whether one can already see a piece of it.
+
+What comes next is the Ferris wheel from the last entry. We calculated where it stands. From the meadow it is hidden behind the rock on the right. But under the arch, that rock ends. *From there it could be seen, if it was drawn.* The program had only drawn it from 151 metres on. That is reasonable for a house, and wrong for a landmark.
+
+**First try.** We let it be drawn from 400 metres on, and there it was, 300 metres away. One could hardly tell it from the painted horizon behind it.
+
+**Second try.** The problem was not the wheel but the air. The list of the sun had a line for 230 metres and the next one for 403. In between, everything went over slowly, and at 260 metres the mist was still the mist of the pond. So the exit got a line of its own:
+
+```js
+//  m   turn high power mist
+[ 230, -36,  15, 1,    .85],
+[ 264, -39,  20, 1,    .35],     // new: behind the arch the air is clear
+[ 403, -46,  28, 1,    .5 ]
+```
+
+The mist falls from .85 to .35 within 34 metres. And the sun rises from 15 to 20 degrees. It now shines over the rock on the left, and reaches the trail.
+
+![](_assets/j22-exit.jpg)
+
+**What came of it.**
+
+![](_assets/j22-wheel.jpg)
+*284 metres, enlarged. A tree, the wheel, and something that flies. The trail bends towards the wheel, and nobody planned that.*
+
+![](_assets/j22-around.jpg)
+*270 metres, all the way round. Behind us the gorge, before us the open land.*
+
+It is small, and that is right. It does not say *look at me*. It says *there is more*. For everybody who reaches this place, the next chapter has begun before this one has ended.
+
+*Let every place show a piece of the next one. It may be small, but it must be clear.* This will be rule 20 of the guidebook.
+
+**Another small thing.** One line in a list of numbers has changed the mood of 80 metres of the world. If something feels wrong along a whole stretch, look first for the places where you have *not* written a line. There, the numbers before and after decide for you.
