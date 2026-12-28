@@ -47,6 +47,8 @@ It is for whoever shapes the next of the twelve chapters, whether that is a pers
 | 9 | What it costs | How much of the time for one picture does beauty take? | planned |
 | 10 | The handbook | All numbers, all rules, and a recipe for the other eleven chapters. | planned |
 
+Beside the chapters there is a journal, and it is always ahead of them: [[Workshop journal - every adjustment]]. It shows every single change with its picture, also the ones that we took back.
+
 ## How a round of work goes
 
 1. Photograph the same twelve places.
