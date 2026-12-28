@@ -705,3 +705,52 @@ What we take from this one is in the report. Two sentences in it have made the w
 
 **What we have learned about briefs.** If we know what we want, we draw it. If we do not know it, we ask for three different answers and a decision. Both photographers found the narrow way in, each on their own, and both of them dropped it, because as a whole chapter it was wrong. Only when one lays all the ideas next to each other, one sees that the beginning of one and the rest of another belong together. That is our job.
 
+---
+
+## 20. A wall that only one of them saw
+
+**The gardens have walls.** A programmer who has built real walls of dry stone, at least in our brief, needed 54 minutes. They find the edge of each terrace in the same numbers that make the terraces, and then they lay stone by stone: large ones at the foot, flat ones on top, and no joint runs through. About 34,000 stones.
+
+![](_assets/k20-walls.jpg)
+*At 1118 and 1165 metres. Top: before. Bottom: now.*
+
+From afar they were right at once. From three metres each stone looked like folded paper, because its face was made of four flat triangles. We have given the faces soft normals, so that they are lit like something round. We also tried to draw lines on them, as on all other rock of this world. That turned the stones into wooden boards.
+
+One thing we only noticed because we wrote the next brief. The programmer had removed everything that grows on walls or hangs over edges, so that nothing sticks out of the stones. That was right. But the most important wish in the brief for the garden was: *everything hangs.* The next artist would have failed at it, and would have had no way to find out why. So we first built what was missing. Now ivy hangs in front of the top stones, straight down:
+
+![](_assets/k20-ivy.jpg)
+*One line in the file of the chapter. How much, and where, is up to the architect.*
+
+**The other one.** The same brief went to glm-5.3-flash. After its first round it wrote: "The walls stand and follow the edges; from three meters the stones read as stones". And it found a fault as well: the courses were too even, "so the wall reads a little like brickwork".
+
+We looked at the pictures and saw no wall.
+
+![](_assets/k20-no-wall-yet.jpg)
+*Left: before anybody had built anything. Right: round 1.*
+
+It is the same rock, line for line. The rock of this world is drawn in layers, and whoever expects courses of stone finds courses of stone. Then our tool also printed "rock 29", and that settled it: the wall! When two pictures came out black, it began to search for a better place to stand.
+
+So we wrote to it, in the middle of the work: *there is no wall in any of your pictures.* With the two pictures next to each other. The answer came in the next thought:
+
+> "The art director is right — my stones were never drawn: `look()` returns early until `made` exists, but `made` is only filled by courses that `look()` never queues. Deadlock."
+
+It is easy to smile about this. But we had looked at a river for four days and called it snow. *One sees what one has built, and not what is there.* That holds for all of us, and the only remedy is somebody else who looks.
+
+---
+
+## 21. Dark or clear
+
+Two stage designers got the same drawing: a dark forest, one place in the light, and in it somebody's hat. They differ in one thing. One of them thinks little before each step, and the other one thinks a lot.
+
+![](_assets/k21-two.jpg)
+*Rows 1 and 3: little thinking, 28 minutes. Rows 2 and 4: much thinking, 63 minutes and four times the tokens.*
+
+We had expected the same picture, a bit better or a bit worse. We got two different forests. The one with little thinking is *clear*: two trunks form a gate, a bright path leads into the light, and the hat lies where the eye arrives. The one with much thinking is *deep*: old, dark, overgrown, with roots like the feet of a giant. But in its fifteen rounds it has improved so many details that it lost the main thing. The path is darker than the grass, and the clearing lies in the shade of its own trees.
+
+So we have taken the deep one, and what we had learned from the clear one: a bright path, and the sun on the hat. Finding out *what* made the path so dark took us longer than expected. It was the colour called `stone`, and not the one called `wood`.
+
+![](_assets/k21-clearing.jpg)
+*The clearing as it is now. 802, 818 and 830 metres, then 838, to the right at 848, and the view back.*
+
+At 848 metres, one has to leave the path for a few steps to reach the hat. We hope that somebody does.
+
