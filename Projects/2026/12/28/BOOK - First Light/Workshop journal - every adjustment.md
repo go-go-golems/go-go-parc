@@ -463,3 +463,67 @@ This is the best picture that we have made so far, and we did not plan it. We ha
 We think that this is the most useful thing in this whole journal. *Build the parts, walk through them slowly, and look for places where two of them already speak to each other. Then help them.* The sun stays in the water for about three metres of the way. Whoever walks fast will miss it. That is all right.
 
 **What next.** At the lower left of the picture from 126 metres there is a sharp wedge of rock where the wall meets the grass. It is a side effect of our repair in entry 10. And the gate itself is still too bright against the sky.
+
+---
+
+## 13. The gate must be dark
+
+**What we saw.** The gate stood before the brightest place of the whole chapter, and it was violet. It was a beautiful violet. But when we squinted, it was gone.
+
+![](_assets/j13-squint.jpg)
+*Upper half: before. Lower half: after. Under each picture is what is left when one squints. Black, grey and white stand for dark, middle and light.*
+
+**What we thought.** Bright is not a property of a colour. It is a relation between two of them. The sun could not get any brighter, since it is already as white as the display can show. So its surroundings had to get darker. A frame is dark so that the picture in it shines.
+
+**Two ways.** We tried them next to each other.
+
+1. *Make all shade darker*, with the number `shade` in the mood of the gate. The trunks got a little darker, and so did the walls, the grass and the ferns. The picture became heavy, and the gate still did not stand out, because everything had moved together.
+2. *Make only the gate darker*, by giving it other colours. This one worked at once.
+
+```js
+const OLDWOOD = { slate: 'ridge', ridge: 'dark', stone: 'stain', stain: 'bark', far: 'stain', foam: 'slate' }
+```
+
+Each colour moves down one or two steps on the same ladder, towards ink. They are still colours of the chapter, and none of them is black. There is a plum red, a night blue and a dark violet. If you look closely at the trunk, you still see all of the cables.
+
+![](_assets/j13-142.jpg)
+*142 metres.*
+
+The fallen tree got the same colours, because they are siblings.
+
+*If something must stand out, change the thing and not the light. Light changes everything at once, and then nothing stands out.*
+
+---
+
+## 14. We were wrong in entry 10
+
+This entry is about a mistake of ours. We keep the old entry as it is, since this is a journal.
+
+**What we saw.** At 126 metres there was a sharp wedge of rock beside the trail. We tried what painters do, and put a stone in front of it. The stone landed somewhere else. So we calculated where the tip of the wedge must be: 1.5 metres from the middle of the trail. But there the ground is flat. We had measured it ourselves. *There was something in the picture that did not exist in the world.*
+
+**What it was.** The walk draws its ground with two nets. Close to the visitor there is a fine one, with a point every metre. For everything far away there is a coarse one, with a point every four metres. The coarse one also went on *below* the fine one, half a metre lower, where nobody sees it.
+
+On a meadow, that is true. At the foot of a steep wall it is not.
+
+![](_assets/j14-net.jpg)
+
+The large triangles of the coarse net begin to climb too early. They break through the fine ground and stand there, in front of the real wall.
+
+**And the green pyramids?** They were the same thing. In entry 10 we said that the colour fades out slowly up the wall. That happens too, but it is not what we had seen. We had seen the coarse net, sticking out. Our repair then painted it in the colour of stone. After that it no longer looked wrong, and so we stopped looking.
+
+**What we changed.** The coarse net is now cut away wherever there is a fine one. And we took our first repair out again, all six places of it. It was no longer needed.
+
+**What came of it.**
+
+![](_assets/j14-126.jpg)
+*Look at the lower left. The ferns had been there all the time.*
+
+The wedge is gone, and a whole bank of ferns has appeared that had grown *under* the hidden net. The shadows on the walls are clearer too, because no second wall stands inside the first one any more.
+
+*When a repair makes a fault invisible, and you cannot say exactly why, then you have not repaired it yet.*
+
+**The whole chapter, as it is now.**
+
+![](_assets/j14-all.jpg)
+
+**What next.** Now that the first half is strong, the second half looks empty. At 220 metres the visitor steps out of the shade into the sun for the first time. That should be a great moment. At the moment it is a lawn.
