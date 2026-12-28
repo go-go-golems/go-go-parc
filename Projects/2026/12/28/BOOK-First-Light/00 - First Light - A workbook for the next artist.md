@@ -47,7 +47,12 @@ It is for whoever shapes the next of the twelve chapters, whether that is a pers
 | 9 | What it costs | How much of the time for one picture does beauty take? | planned |
 | 10 | The handbook | All numbers, all rules, and a recipe for the other eleven chapters. | planned |
 
-Beside the chapters there is a journal, and it is always ahead of them: [[Workshop journal - every adjustment]]. It shows every single change with its picture, also the ones that we took back.
+Beside the chapters there are two journals, and they are always ahead of them. They show every single change with its picture, also the ones that we took back.
+
+- [[Workshop journal - every adjustment]] tells in 22 entries how First Light was built, from a green corridor to the way out.
+- [[Workshop journal 2 - The guidebook goes out]] tells what happens when others work with what we have learned.
+
+What to *do* is in a third text, the art director's guidebook, `docs/art-directors-guidebook.md` in the repository of the project. It has twenty rules, eleven recipes and a table of faults.
 
 ## How a round of work goes
 

@@ -828,3 +828,7 @@ It is small, and that is right. It does not say *look at me*. It says *there is 
 *Let every place show a piece of the next one. It may be small, but it must be clear.* This will be rule 20 of the guidebook.
 
 **Another small thing.** One line in a list of numbers has changed the mood of 80 metres of the world. If something feels wrong along a whole stretch, look first for the places where you have *not* written a line. There, the numbers before and after decide for you.
+
+---
+
+*This journal ends here. It goes on in [[Workshop journal 2 - The guidebook goes out]].*
