@@ -83,3 +83,111 @@ And we found something that we had not known. While one walks through the gate, 
 *Before you write "here is shade" under a picture, look at the picture.*
 
 **What next.** Reading is one thing, and building is another. At this moment, three people sit in three copies of the world: an environment artist in the forest, a lighting artist in the red basin, and a programmer at our pond. They have the book, a task, and nobody to ask.
+
+---
+
+## 2. Spikes at the foot of the rock
+
+**What we saw.** While the three were building, we took strips of six more places in First Light, all the way round. At 150 metres, looking back to the left, green spikes stood at the foot of the wall. They were as tall as a person, and only eight steps away. We had photographed this place more than twenty times, always straight ahead.
+
+![](_assets/k02-strip.jpg)
+*150 metres, all the way round. The spikes are on the left, below the sunny part of the rock.*
+
+A little later we saw the first pictures of the two artists. They had the same spikes, in a green forest and in a red basin.
+
+**What we first suspected.** In the first journal, a wedge of rock had come from the coarse ground that lies below the fine one. We thought of that again. But these spikes were soft on one side, so they were no edge of a surface. It was only the *colour* that had teeth.
+
+**What it was.** The graphics chip decides for each point whether it is grass or rock. It asks how steep the ground is there. But the ground is a net with corners one metre apart, and the slope is only known at these corners. In between it is guessed.
+
+On a gentle hill nobody notices that. At a wall that rises by three metres on one metre of floor, a small error to the side becomes a large one in height. Forty centimetres become more than a metre. And where the wall crosses the net diagonally, the error goes to and fro from corner to corner. Those are the teeth.
+
+**What we changed.** The land knows something better than the slope: how high a place lies *above the floor*. On every wall, this number has the same value along a straight, level line. So each corner now carries its height, and grass ends 25 centimetres above the floor.
+
+![](_assets/k02-spikes.jpg)
+*144 metres, looking to the left. Before and after.*
+
+We needed three attempts:
+
+1. The first one broke four other parts of the library. They replace exactly the line of the shader that we had changed. So we looked for a place where the number could travel without a new line. The ground already carries two numbers for the footprints, and these only matter within three metres of the trail. Farther away, nobody reads them. There they now say something else.
+2. The second one left a green crack in the rock at 86 metres. The composed land begins there, and our number jumped from "not known" to "five metres". On the way it passed through "ten centimetres", and that means grass.
+3. The third one painted a green heart behind the waterfall. The ledge comes down to the pool there, and grass grew along all of it. Now grass only grows on ledges that are level.
+
+As a present, all ledges now have a fine green line. It looks as if somebody had planned it.
+
+*An error that you find in your own place is in all other places too, if it comes from the tools. So look there first.*
+
+---
+
+## 3. Twelve colours, and one picture
+
+**What we did.** Somebody asked us what the big plan for the art direction is. We wanted to give a good answer, so we first photographed the whole walk, each of the twelve chapters once, and put everything on one sheet.
+
+![](_assets/k03-twelve.jpg)
+*From left to right and from top to bottom: the Hollow, First Light, the Open Pasture, the Moss Cathedral, the Hanging Gardens, the Opal Shallows, the Long White, the place where the large ones lay down, the Dark, the Night Bloom, Thirty Doors, the Shore.*
+
+**What we saw.** Twelve strong colours. And, except for First Light, always the same picture: a trail in the middle, a plain to its left and right, and something that stands on the horizon.
+
+In none of the 23 entries so far had we looked at the world as a whole. One place had become good, and because of that we had not noticed how empty all others were.
+
+**What we decided.** Every chapter gets *one picture that stays with you*, and land and light are built around it. The Hollow: one small lamp in the blue. The Long White: a harp, alone. The Dark: the tall one bends over the lamp.
+
+And then came the sentence that changed our order of work:
+
+> "This world feels so empty right now, but you know how to fill it: ecosystem, rules, vegetation, interest. It's all there."
+
+It was. We had only looked at the wrong place.
+
+---
+
+## 4. The ecosystem moves in
+
+**Where it was.** *Worlds* is also a book, with 28 chapters and more than three hundred scenes. Its library lies in our own project, and we had taken single plants from it. We had never looked at how the book fills a whole wood. Here is what its scenes look like:
+
+![](_assets/k04-book.jpg)
+*Scenes from the book. Look at the last one: leaves right in front of you, reeds behind them, then living arches, and crowns as large as clouds.*
+
+**What we did wrong until then.** Our own list of plants worked like this: "150 tufts on 1,000 square metres, 26 curls, 16 parasols". Each kind was scattered on its own, and none of them knew of any other. That gives you a lawn with things on it. It never gives you a wood.
+
+**How the book does it.** It calls it a *biotope*. A biotope is a list of layers, from large to small. The large ones take their place first, and the small ones look for the large ones:
+
+```js
+const forest = biotope('Forest')
+  .giants(great,     { apart: 12.5, dense: .92 })                                  // old trees, 12.5 metres apart
+  .rocks(rock,       { apart: 7,    dense: ({ foot, trunk }) => … })                // stones at walls and at trunks
+  .trees(fernpalm,   { apart: 3.6,  dense: ({ shade }) => .15 + .8 * shade })       // likes the shade
+  .bushes(thicket,   { apart: 3.4,  dense: ({ way }) => ease(3.2, 7, way) })        // not close to the trail
+  .herbs(fungi,      { around: 'greattree', within: 1.3 })                          // mushrooms at the foot of the trees
+  .herbs(blooms,     { apart: .75,  patches: 7, share: .2 })                        // flowers, in patches of seven metres
+  .herbs(light,      { apart: 7,    dense: ({ shade }) => shade < .5 ? .5 : .04 })  // where the crowns leave a gap, light falls in
+```
+
+Read it once more. These are not numbers of plants but *relations*. Ferns grow on the backs of the ledges. Ivy hangs over every edge. A tree gives shade, and the shade decides what grows below it. Move one tree, and its mushrooms go with it.
+
+There is a biotope for nearly every one of our chapters: `gorge`, `meadow`, `forest`, `hanging`, `shore`, `steppe`, `night`, `moor`, `marsh`. As if somebody had known.
+
+**What we had to build.** The book lets a scene grow once, and then it stands there. Our walk is 3.7 kilometres long, and it has to grow while somebody walks. So the land is now cut into squares of 64 metres. Each square grows with a margin of 18 metres around it. The dice of a plant belong to its *place*, so two squares that are neighbours find the same plants in their common margin, and one sees no seam. The large plants of a square come first. Its moss only comes when you are near.
+
+Three things stay in the hands of the artists, because they are composition and not nature:
+
+- **Thick and open take turns** along the trail, about every thirty steps.
+- **Landmarks keep their room.** Before them, the land opens.
+- **Three windows for each landmark.** From 92, 58 and 30 metres before it, nothing grows into the view.
+
+**What came of it.** We changed nothing else. The same land, the same light, the same colours, the same places:
+
+![](_assets/k04-before-after-1.jpg)
+*The Hollow, the Moss Cathedral, and the Hanging Gardens, before and after.*
+
+![](_assets/k04-before-after-2.jpg)
+*The Open Pasture, the Opal Shallows, and the Night Bloom, before and after.*
+
+In the Hollow, one is suddenly small: a mushroom reaches to your chest, and leaves hang over the trail like roofs. In the Night Bloom, the light comes from the ground.
+
+**What is wrong with it.** Do not let the first joy blind you. We put all twelve pictures next to each other once more and found four things:
+
+1. The same brown grass stands in six chapters. It is called `oats`, and the biotopes of the book like it. In a book, one scene has it. In a walk, one sees it for two kilometres.
+2. The pasture is chest-high now. One was supposed to see *everything at once* there.
+3. The old trees with their huge roots are gone from the forest. The new ones are slimmer.
+4. In the Long White, brown tufts stand in the snow. There, nothing should have been added at all.
+
+*First let it grow. Then cut.*
