@@ -754,3 +754,85 @@ So we have taken the deep one, and what we had learned from the clear one: a bri
 
 At 848 metres, one has to leave the path for a few steps to reach the hat. We hope that somebody does.
 
+---
+
+## 22. Half past one
+
+The architect of the Hanging Gardens needed fourteen minutes for nine rounds. After five of them, the dry yellow field was a garden, with ivy over the walls and beds in rows. Each round ended with the sentence that we ask for: what is the worst thing in this picture? After the second one it said: "the ivy is so thick that it covers every wall like a green curtain". After the third: "Only 1118:-40 reads as a terrace". One can see from this how somebody clears their way towards a wall.
+
+We sent one message in the middle, about two things that one does not see from inside. The light was grey. And one walked past the terraces and not through them, because our own draft had left 27 metres of flat ground beside the path.
+
+The walls came closer at once. The light stayed grey.
+
+![](_assets/k22-noon.jpg)
+*The same spot at 1100 metres. Before, after nine rounds of the architect, and after our correction.*
+
+The architect had done everything that one can do with light. They had made the sun almost half as strong again. But a brown path stays brown in the strongest sun. The path is painted with a colour called `wood`, and in the shade with one called `stone`, and nobody can guess that. In the forest, one chapter earlier, we had needed several tries to find it out ourselves, and had not written it down for others. Now it stands in the list of words. Once more, the fault was a *name*.
+
+![](_assets/k22-gardens.jpg)
+*The Hanging Gardens now. The noon begins at the edge of the forest: one steps out of the green, and has to squint.*
+
+Two small moves at the end were worth more than the many plants. Somebody takes care of one bed. The architect had put them behind the flowers, so one saw a hat. We have put them beside the flowers, in the sun, and now a whole person stands there with their own shadow at their feet. And the bench stood in the sun, next to the shade. Now it stands in the shade.
+
+---
+
+## 23. Three nights in a gorge
+
+Two of three visitors had called Thirty Doors unfinished. We did not know which night this should be, so we asked for three. An illustrator who has painted nights for picture books got the brief, on glm-5.3-flash, and the first sentence said: three ideas, and no finished place.
+
+![](_assets/k23-nights.jpg)
+*Rows 1 to 3: Fenlight, Ember Drift and Copper Ink. Rows 4 and 5: the first one again, with more care.*
+
+Ten minutes for three nights. The second one was meant to be too much, and the illustrator saw it too: "As expected, this is too much: the whole night is one orange wash". And they chose the green one, "the only night whose color belongs here". We agreed.
+
+But next to each other, the three show something that no single one would have shown. It is three times the same place in another tint. Each time, pale cliffs are the largest thing in the picture, and the tower drowns in front of them. We had asked for another *light*, and it was the *land* that was wrong.
+
+So we took the cliffs away. A wide, wet moor, water on both sides of the path, and the tower alone against the sky. The night was still grey. To find out why, we turned one thing after the other to black:
+
+![](_assets/k23-black.jpg)
+*Top left: a black sky, and one sees only clouds. Bottom left: hardly any light in the shade.*
+
+Two causes, and we had suspected neither. The clouds are only mixed in with thirteen percent at night, but on black that is a lot. And the shade was so light that nothing could shine in front of it. Now there is a word `starry` for a clear night, and the shade is dark.
+
+![](_assets/k23-draft.jpg)
+*The draft. At 3350 metres, the moon hangs between the bones of the two who lie there.*
+
+The two giants have been lying there from the beginning, one leaning against the other. We had never noticed that their bones form a heart, because there was a wall of rock behind them. The moon now stands where it has to stand for it.
+
+The illustrator worked for five more rounds, although the brief said three. We were about to write that down as a weakness of the model. Then we read what it had thought: *"But also 'Do at least eight rounds.' Conflict."* The brief said three, and the frame that we put around every brief said eight. The mistake was ours, and the frame is repaired.
+
+---
+
+## 24. Taking the sentence at its word
+
+The sentence of the Opal Shallows has been there since the first evening, five days ago: *Knee-deep to the horizon.* And this is what we had built:
+
+![](_assets/k24-before.jpg)
+*A meadow, and a boat in the grass.*
+
+After the night in the gorge, we looked at this chapter with other eyes. There is a number that says how high the floor of a chapter lies above the water. It had always been above zero. We typed minus 0.22.
+
+![](_assets/k24-ring.jpg)
+*1540 metres.*
+
+This is the best picture of the whole walk so far, and we have not built anything for it. The arches, the leaves and the water that mirrors were all there. The arches stood *beside* the path. Now the path leads through them, and each pair closes to a ring with its reflection.
+
+![](_assets/k24-shallows.jpg)
+*From the shore at 1372 metres to the end of the water. One wades for 270 metres.*
+
+Four things came to light because somebody did something that nobody had done before. A test said that the whole way has to be dry, and it was right to complain, so the rule is more exact now. Where the land of one chapter met the land of the next, there was a step of two metres. A tool printed one line for each metre under water, which made two hundred lines. And in the water there were small black dots, only there. The lower ends of the reeds had no direction in which they face. From above, nobody could ever see that. In a mirror one looks at everything from below.
+
+Then we wrote the brief for the next artists, and came across the note that lies on the far side, at 1664 metres. It has been lying there for four days: *"I took my shoes off this morning. I do not know where they are now, and I do not miss them."*
+
+![](_assets/k24-shoes.jpg)
+*1377 metres. Three went into the water here, and one of them is a child.*
+
+This time the draft for the artists is no picture that we have painted over. The chapter needs a rhythm, and one cannot draw a rhythm into a single view. So it is a score:
+
+![](_assets/k24-score.jpg)
+*How much there is to see at each place, what lies in the water a second time, and which colours.*
+
+Two artists have it now. Both are somebody who has led people across the mudflats for forty years. One is a deepseek with medium thinking, and the other one a glm with much.
+
+**And the second wall?** The glm that had taken the natural rock for its own stones worked on for forty more minutes after our message. It found one real mistake, and then it calculated how rows of stones begin and end. We had asked it to colour its stones red, so that it sees where they are. It never did. After a hundred minutes there was no wall in any picture, and we stopped it. For rough, bold ideas we ask glm. What has to be *seen* while it is being built goes to deepseek.
+
