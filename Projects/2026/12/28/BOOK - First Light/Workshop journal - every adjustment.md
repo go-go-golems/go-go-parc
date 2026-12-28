@@ -390,3 +390,76 @@ Now each triangle also says how steep it is itself. A steep triangle is stone ri
 *Three small groups at the front edge of the water. Their dark heads make everything behind them look farther away.*
 
 **What next.** From here on we look at the way *to* the gate. Those hundred metres are the breath before the sentence, and at the moment they are only a corridor.
+
+---
+
+## 11. Something overhead
+
+**What we saw.** The narrow part between 90 and 126 metres had good walls and a good floor. But everything in it was either far away or below our knees. There was nothing between the visitor and the sky.
+
+**What we thought.** In a picture on paper, one can make depth with colour alone. In glasses, there is a second, much stronger way. The two eyes see near things from two different places. This works best for things up to about ten metres away, and it is strongest when a near thing stands *in front of* a far one and slides over it as one walks. So a narrow passage needs something close, overhead, that one walks under.
+
+There was also a darker wish. Our squint test had said since the beginning that the chapter is mostly middle grey. A thing against the sky is dark, and nobody asks why.
+
+**Looking for it in the box.** We photographed nine models of the library in the colours of the chapter. That takes less time than thinking about them.
+
+![](_assets/j11-models.jpg)
+*A fallen cable tree, hanging roots, a creeping root, a vine, ivy, grass, a bridge of roots, a branch, a bramble.*
+
+The first one decided it. The gate is made of two living cable trees. If a third one lies fallen across the gorge a little before them, then the gate is no longer only a building. It is what is left of a row. Nobody has to say so.
+
+**What we changed.** A new thing called `crossing`, made of three models:
+
+```js
+crossing: part('crossing')
+  .emit(cablelog({ long: 21, thick: 1.15 }))
+  .emit(kit.hangroot({ long: 3.4, strands: 7 }).lift(.5), points([ five places ]))
+  .emit(kit.climber({ wide: 3.2, long: 3.4 }).lift(1.3), points([ three places ]))
+```
+
+- It lies at 107 metres, 7.4 metres above the ground. We measured the walls first: at that height they are 15 metres apart. The tree is 21 metres long, so both ends are stuck in the rock.
+- It leans by 7 degrees. A level tree looks like a bridge that somebody has built. A leaning one has fallen.
+- For this, single things learned two new words, `up` and `lean`.
+
+![](_assets/j11-crossing.jpg)
+*90 metres. The dark bar, and behind it the crown of the gate tree, already in another light.*
+
+**The ivy, first try.** We wanted ivy on the walls too, and we wrote a small function that finds the places where the rock has an edge to hang from. Then we gave it twelve curtains of a normal size. They looked like green threads that somebody had forgotten there.
+
+The reason is the distance. From 20 metres away the program leaves out the small leaves, and the stalks remain. We could have forbidden that. Instead we asked what we really wanted: not *twelve ivies*, but *two or three places where the wall is overgrown*. So we took five instead of twelve, each one twice as large and with more than twice as many strands.
+
+![](_assets/j11-ivy.jpg)
+
+*If a detail looks poor, do not add more of it. Take fewer, and make each of them rich.* The bare wall between them is worth as much as the ivy.
+
+**A mistake that no picture had shown us.** While we placed the ivy, one piece came out on the wrong side. We looked into it, and found that two of our functions do not agree about left and right. For one of them, right is positive, and for the other one it is left. Because of that, yesterday's rule "broad leaves grow on the shaded side" had put them on the sunny side. The pictures had looked fine. That is not a reason to leave it. Somebody would have built the next rule on top of it.
+
+---
+
+## 12. The sun, twice
+
+**What we saw.** At 132 metres, to the left of the trail, there was a small pool. We had put it there on the first day, for a brook that never came. It was light blue, with straight edges, like a hole cut out of paper.
+
+**What we thought.** Close to the water one looks down at a shallow angle, and the image in it comes from just above the horizon on the other side. On the other side of this pool is the gate. And in the gate is the sun.
+
+**What we changed.** Three numbers.
+
+- The mirror now begins at 112 metres and not at 150.
+- The pool became a little larger, from 1.15 to 1.5 metres on each side of its middle line.
+- Its bank became twice as wide. The edge of water is where the ground passes through the height 0, and the ground is made of triangles. On a steep bank one sees each of them. On a gentle one they become a soft line.
+
+![](_assets/j12-pool.jpg)
+
+**What came of it.**
+
+![](_assets/j12-126.jpg)
+*126 metres. The stone pile with the note stands between the sun and its image.*
+
+![](_assets/j12-130.jpg)
+*130 metres. Four steps later the sun has left the pool, and the gate has come into it.*
+
+This is the best picture that we have made so far, and we did not plan it. We had planned a sun in a gate, and on another day a pool for a brook. We only saw that they belong together when both of them were there.
+
+We think that this is the most useful thing in this whole journal. *Build the parts, walk through them slowly, and look for places where two of them already speak to each other. Then help them.* The sun stays in the water for about three metres of the way. Whoever walks fast will miss it. That is all right.
+
+**What next.** At the lower left of the picture from 126 metres there is a sharp wedge of rock where the wall meets the grass. It is a side effect of our repair in entry 10. And the gate itself is still too bright against the sky.
