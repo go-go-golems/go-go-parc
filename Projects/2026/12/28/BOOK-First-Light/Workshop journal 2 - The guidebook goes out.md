@@ -191,3 +191,84 @@ In the Hollow, one is suddenly small: a mushroom reaches to your chest, and leav
 4. In the Long White, brown tufts stand in the snow. There, nothing should have been added at all.
 
 *First let it grow. Then cut.*
+
+---
+
+## 5. What the three have built
+
+**The rules of the game.** Each of the three had their own copy of the world, the guidebook, a task and nobody to ask. All three are the same language model, DeepSeek, each with a different profession and a different past. They could look at their own pictures.
+
+![](_assets/k05-first-pass.jpg)
+*From top to bottom: the environment artist, the lighting artist, the programmer.*
+
+**The environment artist** was to build a clearing in which somebody has left something behind. They took a sun hat. "The hat is the person's absence," they wrote in the report, "and a figure would have pulled the eye off it." One walks through a dark corridor between old trees, and then it opens.
+
+**The lighting artist** had this sentence: *The last sun of the day touches only the bones, and everything else is already blue.* They cut a side gorge into the rock, 360 metres long, so that the low sun reaches exactly one ribcage. In front of it they put a pool that shows it a second time. We would not have had this idea.
+
+**The programmer** was to give the artists a new word for low mist over water. It works, it is right for both eyes, and it comes with a recipe.
+
+**What they stumbled over.** All three kept a list, as we had asked. It has 33 entries. Two of the three lost time at the same place: the guidebook said that a mood changes "every other colour in the world". It did not. Sky and light changed, and the ground stayed orange. The lighting artist tried it for two rounds before they looked into the program.
+
+We did not correct the sentence. We corrected the program. Now a mood does what the sentence had promised all along. *If two people understand you in the same wrong way, they are right.*
+
+**Then we compared.** Their work next to ours, without excuses:
+
+![](_assets/k05-review.jpg)
+*Strips all the way round. From top to bottom: the clearing, the ribs, and our own pond in First Light. In all three, about half of the picture is bare ground.*
+
+The third strip is ours. We had photographed this pond again and again, and had never noticed it.
+
+The differences to the best pictures of the walk were always the same four:
+
+1. **Nothing stands close to you.** One looks at the place as at a stage.
+2. **There is only one colour.** All green, or all blue.
+3. **It is too shy.** The mist is correct, and nobody sees it. The hat is as yellow as the lawn.
+4. **They had no picture to aim for.** We had the scenes of the book in front of us. They had only rules.
+
+None of these was a lack of skill. Three of the four were not in the guidebook. The first one was there, but nobody could check it.
+
+---
+
+## 6. A number for "too empty"
+
+**The idea.** One can say "put something close to the eye" ten times. It helps more if something tells you right after each picture whether you have done it. The engine knows for each point of the picture how far away it is. So `look.mjs` now prints a line below each picture:
+
+```text
+2326   bare ground 50  rock 36  water  0 | near  0  middle  1  far  3 | sky 10 %   blue 91, violet 8      the blue basin of the lighting artist
+2998   bare ground 21  rock  0  water  0 | near 16  middle 19  far 14 | sky 30 %   violet 41, blue 33, …  our Night Bloom
+```
+
+*Near* is everything closer than 4 metres. We measured our best places, and they lie close together: 17 to 28 percent of bare ground, 7 to 16 near, 15 to 24 in the middle. The empty ones lie far away from that. Before we measured, we had only had a feeling.
+
+**Where the emptiness comes from.** We let the same wood grow six times, each time with one more layer:
+
+![](_assets/k06-layers.jpg)
+
+Look at the percentages. The giants change the *mood* of the picture, but hardly its emptiness. The largest step comes with the *bushes*, with everything between the knee and the head. That was the layer that was missing in the clearing, in the basin, and at our pond.
+
+**First Light gets it too.** We were afraid of this one, because the place was good. In the first attempt we did too much:
+
+![](_assets/k06-rash.jpg)
+*184 metres, looking to the left. Fungi and cracks, evenly spread over the rock, look like a rash. On the right the cracks are fewer. We took the fungi out altogether after this picture.*
+
+A wall that carries light needs large, calm surfaces. Now there are a few lush places on it, and calm between them. The flowers turned from coral to pale rose, because coral belongs to the old tree and to the one who lives there.
+
+![](_assets/k06-first-light.jpg)
+
+**All twelve.** Every chapter except the Long White now has its own mixture of plants, small finds along the trail, and most have patches of moss, straw or leaves on the ground:
+
+![](_assets/k06-twelve.jpg)
+
+**One more thing that we changed for others.** A new layer in the middle of the list used to throw all plants below it again. One adds a flower, and a tree wanders to the other side of the trail. Now the dice belong to the *name* of a layer. Another name throws exactly this one again.
+
+**What is still wrong.** At the shore and in the shallows, 40 percent is still bare ground, and hardly anything is near. Both need new land, and not only plants.
+
+---
+
+## 7. From the beginning, once more
+
+The guidebook has a third version now. It begins with six pictures and their numbers. It has new rules: *Fill the place from large to small. Plants have neighbours. Let a second colour answer the first. Make it too strong first, then take half of it back.*
+
+Whether it is better, we cannot decide ourselves. So three new people have begun, an environment artist, a lighting artist and a programmer, with the same tasks, word for word. They do not know that anybody was there before them. From their copies of the book we removed the pictures of the first three, and the story about the hat.
+
+If the book has become better, one should see it in the pictures. If not, we will write that here.
