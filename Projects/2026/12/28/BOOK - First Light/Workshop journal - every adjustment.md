@@ -283,3 +283,37 @@ Undersides become coral, the tops stay pale gold.
 Gold from the gate, and coral when one comes closer. Behind it the wall lies in violet shade, and that is what lets it shine. The small red sail repeats its colour once, far away from it, and so the two hold the picture together.
 
 **What next.** The pond is an empty plate. It lies between us and the tree, and it does not show the tree.
+
+---
+
+## 8. The pond
+
+**What we saw.** The pond was one flat colour. It looked like a hole in the picture.
+
+**Why.** Somebody had decided this, for a good reason. To mirror something, the world has to be drawn a second time, from below the water. In the whole walk there is water under everything, so the mirror would always cost, also where no water is in view. The walk therefore gave its water a plain colour that goes over into the colour of the haze.
+
+**What we changed.** We did not take back that decision. We made an exception to it.
+
+- `mirror: [[150, 0], [168, 1], [236, 1], [250, 0]]` says where along the way the water may mirror, and how much.
+- Even there the second picture is only drawn while a pond is in view. Whoever turns around pays nothing.
+
+**What came of it, first try.** Everything was in the pond, in pieces. The library makes waves for a bay in the wind, and they tear each image apart. A pond at sunrise lies still. We tried four degrees of stillness, from the waves as they are to a perfect mirror. The perfect one looked like glass. We took away four fifths of the waves.
+
+![](_assets/j08-still.jpg)
+
+![](_assets/j08-pond.jpg)
+*182 metres. The shaded wall in the pond is darker than the wall itself, and it gives the house a second, softer place.*
+
+**What we had hoped for, and did not get.** We wanted the golden crown in the water. It is not there. The reason is simple once one draws it. The top of the tree stands 25 to 35 degrees above the horizon, so its image lies as far below it. That is a place on the ground 2 to 5 metres before one's feet, and there is the trail. Whoever leaves the trail and walks up to the water will find it. We like that more than if everybody got it.
+
+**What it costs.** Milliseconds on the graphics chip for one pair of pictures, one for each eye, in full size:
+
+| Place | Yesterday's walk | Today | Today, without the mirror |
+| --- | --- | --- | --- |
+| 96 m, the narrow part | 32.8 | 35.9 | |
+| 144 m, before the gate | 32.8 | 34.2 | |
+| 180 m, towards the pond | 31.5 | 40.5 | 35.4 |
+| 200 m, towards the pond | 31.8 | 40.4 | 31.8 |
+| 226 m, along the way | 28.8 | 38.5 | |
+
+The mirror costs between 5 and 9 milliseconds, and only at the pond. The walk does not get jerky from it. If there is not enough time, it draws a little less sharply. But all these prices add up, and we will come back to them when everything stands in its place. At 226 metres something else has become more expensive, and we do not know yet what it is.
