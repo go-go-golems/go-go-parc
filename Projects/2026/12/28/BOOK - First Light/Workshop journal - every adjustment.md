@@ -201,3 +201,85 @@ At 144 metres it takes the light away from the walls beside the gate, so the onl
 **What next.** The arch of roots stands exactly in front of the sun, and has to go. Shade has to become darker where it frames something. And behind the gate there is nothing yet. We have made an entrance, and it leads into an empty room.
 
 > **A tool that came out of this.** To show each step by itself, we needed the same picture with parts of the program switched off. So our camera learned to ask *what if*: `--try file "old text" "new text"`. The browser gets the changed text, and the file stays as it is. It means that one can try four values at the same time, and nothing has to be taken back.
+
+---
+
+## 6. A room for the light
+
+**What we saw.** Behind the gate the gorge went on as before, 24 metres wide, with nothing in it. After the strongest picture of the chapter came the weakest.
+
+**What we thought.** An entrance needs something that it leads to. We wrote down one sentence: *behind the gate it opens, and across a pond an old tree already stands in the sun.* The tree in the light, and we still in the shade. That is what the name of the chapter means.
+
+So the question was not where to put a tree. It was where the light falls. With a low sun and high walls, light only gets in where the rock lets it in. The shape of the rock is the lamp.
+
+**What we built first: a plan that shows light.** Our plan from above learned to answer one more question: *if somebody stands here, which ground is in the sun?* It works everything out from the lists, without drawing a picture of the world. One plan takes less than a second.
+
+![](_assets/j06-light-plan.jpg)
+*Yellow and light green are in the sun. The walker stands at 172, 186, 204, 226 and 236 metres. The sun turns to the left and rises as one goes.*
+
+**What we changed.**
+
+- `rooms: [{ at: [198, 16], r: 23 }]` cuts a round room into the right wall. Its middle lies 16 metres beside the trail.
+- `pools: [{ at: [[189, 12], [203, 15]], r: 7.5, deep: 1.3, bank: 4 }]` lays a pond into it, between the walker and the tree.
+- `{ at: [236, -8], turn: -35, long: 88, r: 6.5 }` is a second, narrow gorge that joins from the left. It is a tool for the light: it points exactly to where the sun stands when somebody is between 226 and 236 metres.
+- The great tree stands at 214 metres, 15 metres to the right. From the gate that is 25 degrees beside the trail, so one sees it without turning the head.
+- The arch of roots moved from 208 to 256 metres. There it closes the room, and it no longer stands before the sun.
+
+**What went wrong.** The first side gorge pointed west, away from the sun. We had given its end as "262 metres along the way, 92 metres to the left". But the way bends, so such a place is hard to picture. Now we give a direction in degrees, the same kind of number as for the sun. *If two things have to agree, describe them in the same words.*
+
+**And a present.** Look at the first plan, for 172 metres. We had made the side gorge so that the tree gets light. But at 172 metres the sun shines down the *exit* of the gorge, right onto pond and tree. We had not planned that. We saw it in the plan, and moved nothing.
+
+**What came of it.**
+
+![](_assets/j06-172.jpg)
+*The first picture from behind the gate. A boat, a jetty and a house on stilts come from the textbook, as they are.*
+
+![](_assets/j06-first.jpg)
+*The way through the room. Lower left: the tree in the light at 204 metres. Lower middle: looking back to the gate. Lower right: at 236 metres the sun stands at the end of the side gorge.*
+
+From 172 to 204 metres one walks in the shade and looks into the light. At about 220 metres the light crosses the trail, and one steps into it. We think that this is the moment for which the whole chapter exists.
+
+---
+
+## 7. The tree, or how to look for a colour and find something else
+
+**What we saw.** The crown was a dull rust red, and it was cut off at the top from almost everywhere.
+
+**The size.** The model is 24 metres high, and we had asked for 25. From 44 metres away its top stands 28 degrees above the eyes. Our picture shows 26 degrees above the middle. We tried 19, and it was no longer a great tree. With 21 the crown just fits, and it still reaches above the wall behind it.
+
+**The colour, first try.** We thought that we had taken the wrong one. So we tried six at the same time.
+
+![](_assets/j07-crowns.jpg)
+*Straw, mint, foam, haze, moss and lawn. Each one from the gate and from 200 metres.*
+
+Six colours, and nearly the same dark tree six times. When a change makes no difference, it answers a question that nobody has asked. The crown was not dark because of its colour. *We were looking at the side away from the sun.*
+
+**The colour, second try.** Hold a leaf against the sun. It is brighter than in the light from the front, and its green becomes yellow. The program knew this for single leaves. It did not know it for crowns, which are smooth bodies with leaves painted on them. We added one line:
+
+```glsl
+if (crown && leafy > 0.) c = mix(c, tint * vec3(1.16, 1.06, .62) + sun * .12,
+    leafy * towardsTheSun * (.30 + .70 * edge));
+```
+
+It says: the more one looks towards the sun, and the closer one looks to the edge of a clump, where the leaves are thin, the more light comes through. `leafy` is 0 everywhere else, so no other tree in the world has changed.
+
+**The colour, third try.** Now the crown glowed from far away, and from below it was still nearly black. The model comes from a jungle. It paints the lower half of each clump with `deep`, because in a jungle there is no light under the leaves. We let each kind of plant replace single colours of its model:
+
+```js
+swap: { deep: 'flower', moss: 'petal', turf: 'light' }
+```
+
+Undersides become coral, the tops stay pale gold.
+
+**The shape.** The tree is written with random numbers. Another seed gives another tree of the same kind. We looked at six and took number 15, which has one wide roof that leans towards the light.
+
+![](_assets/j07-seeds.jpg)
+*Three of the six.*
+
+**What came of it.**
+
+![](_assets/j07-tree.jpg)
+
+Gold from the gate, and coral when one comes closer. Behind it the wall lies in violet shade, and that is what lets it shine. The small red sail repeats its colour once, far away from it, and so the two hold the picture together.
+
+**What next.** The pond is an empty plate. It lies between us and the tree, and it does not show the tree.
