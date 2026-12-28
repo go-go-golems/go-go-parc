@@ -44,7 +44,7 @@ const STATE = Symbol('state')
 
 `Symbol('state')` returns a new and unique value on every call. The text in brackets is only a label for people. In JavaScript a module runs once for each address from which it is loaded. If two folders hold a copy of `core.js`, that line runs twice and gives two keys.
 
-Three files reproduce the whole fault. Save this as `part.mjs`:
+Two small files reproduce the whole fault. Save this as `part.mjs`:
 
 ```js
 const STATE = Symbol('state')
