@@ -623,3 +623,54 @@ We looked at all four and kept the first one, for the palm in the second picture
 *So this is how chance and an artist can work together. You write the rules, chance makes suggestions, and you choose.* That is much faster than placing each palm by hand, and we would never have thought of putting one just there.
 
 **What next.** The exit at 250 to 280 metres, and the shadows of the birds. And somebody should live in that house.
+
+---
+
+## 18. Somebody lives here
+
+**First, the feet.** Up to now nobody could walk into our basin! We had built a pond, a tree and a house, and we had only ever looked at them. The walk still had its old rule: 24 metres to each side of the middle, and then an invisible hand pushes you back. For a straight valley that is right. For a valley with rooms it is not.
+
+Now the visitor is held by the real edge of the floor. We let the computer take some walks, in steps of ten centimetres, before we believed it:
+
+| Walk | Result |
+| --- | --- |
+| to the edge of the small pool | arrives |
+| to the pond | arrives |
+| round the pond to the house | arrives |
+| from the house to the tree | arrives |
+| into the side gorge | arrives, after 55 m |
+| against a wall | stops |
+
+*A picture that one can walk into makes a promise. Test it with your feet and not only with your eyes.*
+
+**What we saw then.** The house had a door, two windows and washing on a line. The boat had a mended sail. Everything said that somebody lives here, and there was nobody.
+
+**Who it could be.** Ten from the library, in the colours of the chapter:
+
+![](_assets/j18-who.jpg)
+
+The one with the cloak and the straw hat was the right one. All others are animals, and they would make it a different story: *look, a creature*. We wanted *look, a morning*.
+
+**What they do.** Nothing. They stand on the jetty and look at the sun. We thought about letting them wave. But whoever waves wants something from you. Somebody who only stands there lets you stand there too.
+
+If the visitor looks at them for a while, the journal says:
+
+> They are up before everybody else, every day, and stand here until the light has reached the tree. Then they go in and put the kettle on. They have not noticed you, or they are too polite to say so.
+
+**The colour of the cloak.** Mint, coral or gold:
+
+![](_assets/j18-colors.jpg)
+*From the gate, from 182 metres, and from 192 metres.*
+
+From far away, a person is thirty dots high. At this size, one cannot tell a person by their shape, only by a spot of colour in the right place. Mint disappears in front of the grass. Gold disappears in front of the house. Coral stands out against everything around it, and there is a second reason: the crown of the tree has the same colour. The two belong together, without anyone saying it.
+
+In these pictures you can also see a mistake. From the gate, on the left, the figure stands exactly behind the sail. We moved them back by 1.3 metres.
+
+**What came of it.**
+
+![](_assets/j18-184.jpg)
+
+![](_assets/j18-192.jpg)
+*192 metres. Now one can see how large the tree is.*
+
+That was the real surprise. We had added a *person*, and what changed was the *tree*. Before, it might have been a bush or a tower. Now it is ten times as high as somebody. *If you want something to look large, put someone next to it.*
