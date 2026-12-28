@@ -717,3 +717,45 @@ The right half is full. Tree, pond, house and light are all there. The left half
 We made it five metres longer, and it still looked wrong. Then we calculated instead of looking: the rock begins 7.7 metres to the left, and the tree goes on for six metres inside it. So it was never floating. It *looked* as if it was, because nothing showed where wood and rock touch. Now ivy grows over that place. *Where two things touch, something should happen: moss, a shadow, a crack, a plant. Otherwise nobody believes it.*
 
 **And our tools have moved.** They used to have names like `07-plan.mjs` and lived in the folder of a ticket. Now they are in `worlds/studio/`, and they are called `look`, `around`, `squint`, `pair`, `sheet`, `plan`, `groups`, `catalogue`, `foot`, `cost` and `stroll`. A guidebook for art directors, with all rules in one place, will explain them. It is growing next to this journal, in the `docs/` folder of the project. This journal tells how we got somewhere. The guidebook will tell you what to do.
+
+---
+
+## 20. The shaded side
+
+**What we thought.** The left half at 190 metres was empty. The first idea is to put something there that is as strong as the tree. That would be wrong. Then two things would call at the same time, and the visitor would not know where to look. The left side should be *quiet*, but not empty. A place where one goes to rest from the other one.
+
+So we asked who needs what here. The early one drinks tea. For that, they need water. There is a pond, but nobody makes tea from a pond. So there is a spring, and a cup hangs next to it, for everybody. And whoever comes here for water would like to sit down for a moment. *If you do not know what to put somewhere, ask who comes by, and what they need.*
+
+**What we built.**
+
+- A thin waterfall in the shade. It comes down in two steps, because the rock has two ledges there, at 18 and at 9 metres.
+- A third pool to catch it.
+- The spring, with its wooden spout and the red cup.
+- A bench. We set it so that its back is to the waterfall. Whoever sits there looks across the trail to the tree, the pond and the house, and the sun lies on all of it. It is the best seat in the chapter, and it is in the shade.
+- Ferns and broad leaves around all this. Up to now, chance alone decided where a group of plants grows. Now there is a list called `groves`, for places where there *has* to be one.
+
+```js
+groves: [{ at: [177.5, -12.5], r: 5, deep: .9 },     // left of the pool
+         { at: [190.5, -13],   r: 5.5, deep: 1 }],   // behind the spring
+```
+
+**What went wrong, twice.**
+
+First, the pool could not be seen from the trail. We had made it small and deep, with a steep edge, and the lawn before it is half a metre higher than the water. From twelve metres away, eyes at the height of a person look right over it. So the pool became wider, and its bank became a long, gentle slope. *Water that one should see needs a shore that opens towards the visitor.*
+
+Then the waterfall ended in the air:
+
+![](_assets/j20-float.jpg)
+
+In the left picture everything looks almost right. The foam is white, the water is close. But look into the pool. The reflection of the foam is far too low. *Water never lies about heights.* We had set the lower end of the fall to the height of the water, but the program counted from the ground at some other place, which is 1.17 metres high.
+
+**What came of it.**
+
+![](_assets/j20-178.jpg)
+
+![](_assets/j20-around.jpg)
+*The view from the bench, all the way round. Left: cool, still and near. Right: warm, wide and far. The trail runs between the two.*
+
+This is what we had been looking for without knowing it. The chapter has a sentence, *the tree already stands in the sun, and we are still in the shade*. Now one can sit down in the middle of that sentence.
+
+**What next.** With this, the basin is complete. We will write down the rules that we have found so far, for everybody who will compose the other chapters. The guidebook gets its first version, and then three people who have never seen it will have to build something with it.
