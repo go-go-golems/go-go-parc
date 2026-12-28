@@ -527,3 +527,99 @@ The wedge is gone, and a whole bank of ferns has appeared that had grown *under*
 ![](_assets/j14-all.jpg)
 
 **What next.** Now that the first half is strong, the second half looks empty. At 220 metres the visitor steps out of the shade into the sun for the first time. That should be a great moment. At the moment it is a lawn.
+
+---
+
+## 15. The meadow, and why it was brown
+
+**What we saw.** At about 215 metres the visitor comes out of the shade. For two minutes they have looked at light on *other* things: on a wall, on a tree, on a house. Now it falls on them. And what did we have there? A lawn.
+
+**What we thought.** Light needs something to shine through. A lawn is a surface, and light only lies on it. But tall, thin, dry grass between us and a low sun catches light in every blade. So the meadow should begin exactly where the shade ends.
+
+It has a rule of its own:
+
+```js
+const meadow = g => smooth(208, 222, g.meters + uneven)      // it begins here
+             * (1 - smooth(240, 254, g.meters + uneven))     // and ends here
+             * smooth(.14, .42, noise(place));               // with some holes
+```
+
+The word `uneven` stands for a little noise of a few metres. A meadow that begins on a straight line looks as if it was mown.
+
+**First try: burnt.**
+
+![](_assets/j15-burnt.jpg)
+
+We had taken the oats of the library. They are straw yellow with dark violet stalks. From two metres away that looks elegant, and from twenty it looks like a fire has gone through.
+
+**Second try: still burnt.** So we made the stalks yellow too. It hardly helped. This was the same lesson as with the crown of the tree: *if you change the colour and nothing changes, it is not about the colour.*
+
+**What it really was.** Every picture in this world is drawn twice, first in colour and then in ink. The ink puts a dark line around each thing, on the side that is closer to us. A line is about two dots of the picture wide. And a blade of grass that is twenty metres away is *one* dot wide. So nothing of the blade was left. We had sown gold, and we were looking at its outline.
+
+**What we changed.** A kind of plant can now be `soft`. Up to three metres it keeps its full ink, because we like to see each blade drawn. From there to ten metres the ink fades to a tenth.
+
+![](_assets/j15-ink.jpg)
+*Left with all of the ink, right with the fading ink. The upper row shows oats, the lower one feather grass.*
+
+It is one line in the program that draws the ink. We could also have taken the ink away from the whole world beyond ten metres. But the ferns at the foot of the walls need it. They *should* be a dark mass. Whether something should be drawn or painted is a decision for each kind, and not for the world.
+
+We also changed from oats to feather grass. Its leaves are broader. From far away, broad leaves become spots of light, and thin ones become dust.
+
+**What came of it.**
+
+![](_assets/j15-226.jpg)
+*226 metres. The shadows of the grass lie across the trail.*
+
+![](_assets/j15-232_30.jpg)
+*232 metres, a look to the left. The sun stands at the end of the side gorge that we built for it in entry 6.*
+
+![](_assets/j15-240_180.jpg)
+*240 metres, a look back. This picture belongs to those who turn around.*
+
+Look at the last one for a moment. The tree, the gate and the meadow had been made on three different occasions, for three other pictures. From here they stand next to each other as if somebody had arranged them. We did not know this view before we took the photograph. So we now have a new habit: *at every place that has become good, turn around.*
+
+---
+
+## 16. What a view may cost
+
+That beautiful look back took 85 milliseconds, for both eyes. All other places take about 40. If a picture takes that long, the walk has to draw it much less sharply, and just at the place where one wants to stand still and look.
+
+We asked the graphics chip where the time went. More than a third of it was the mirror. The pond was in view, forty metres away, as a thin line behind the grass. And for that thin line the program drew the whole world a second time, upside down.
+
+Three changes:
+
+1. *Whoever is far away gets no mirror.* From 20 metres to 30 metres, the reflection slowly goes over into the plain colour of the water. Nobody can see it from there.
+2. *No small plants in the water.* The reflection is drawn at half the size, and then the waves pull it apart. A blade of grass does not survive that. So we no longer draw it.
+3. *Simpler shapes in the water*, for the same reason.
+
+| Place | Before | After |
+| --- | --- | --- |
+| 240 m, looking back | 84.7 ms | 45.2 ms |
+| 200 m, the pond close by: the mirror alone | 5.2 ms | 2.6 ms |
+
+We compared the pictures of the pond before and after. We could not find a difference.
+
+All together, First Light now costs about 40 milliseconds for a pair of pictures, and it was about 31 before we began. That is not free. We will look for the rest of it at the end, when all things stand in their places.
+
+---
+
+## 17. The dice
+
+**What we saw.** We had added *one row* for the meadow to the table of plants. After that, the fern palm at the gate was gone. Our gift from entry 9! In its place, somewhat to the right, stood a large rock.
+
+**Why.** The walk does not remember where each plant stands. It throws dice, but always the same ones, so the same plants come up each time. Each row of the table has dice of its own, and they were numbered from top to bottom. A new row in the middle gives all rows below it a new number. So the whole forest was thrown again, for the sake of some grass.
+
+For the machine this was correct. For an artist it is a trap. You repair something at one end of the world, and at the other end a picture that you loved is gone. You may not notice it for weeks.
+
+**What we changed.** Each row now carries its number with it: `dice: 7`. A new row gets a new number, and nobody else moves.
+
+**What we got for free.** If the number is written in the table, one can also change it. Here are four throws of the palms, with everything else untouched:
+
+![](_assets/j17-dice.jpg)
+*From top to bottom: 7, 21, 22 and 23. From left to right: 130, 144 and 164 metres, and the pond.*
+
+We looked at all four and kept the first one, for the palm in the second picture. With 23 there are more palms, but the one at the gate is smaller, and it no longer catches the sun.
+
+*So this is how chance and an artist can work together. You write the rules, chance makes suggestions, and you choose.* That is much faster than placing each palm by hand, and we would never have thought of putting one just there.
+
+**What next.** The exit at 250 to 280 metres, and the shadows of the birds. And somebody should live in that house.
