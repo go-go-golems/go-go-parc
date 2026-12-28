@@ -112,3 +112,92 @@ It is the right idea and a bad picture. The sun is there, and one cannot see it.
 *All twelve places after the first three adjustments.*
 
 **What next.** Colour. And from now on a rule: before you make something brighter, look at what stands beside it.
+
+---
+
+## 4. Colours of its own, and light that has a colour
+
+**What we saw.** A white sun on a white sky.
+
+**What we thought.** We looked into the program that colours a surface, and found three reasons at once.
+
+1. *The chapter had borrowed its colours.* First Light used the palette of a bay at noon, which comes six chapters later. Its sky is a pale blue, its horizon a pale peach.
+2. *Sunlight had no colour.* Each surface has two colours, one for the light and one for the shade. In the sun it simply showed the first one. So rock in the morning had exactly the colour of rock at noon.
+3. *The horizon had the same colour all around.* On a real morning it is warm where the sun comes up, and blue-grey behind you.
+
+**What we changed.** First the palette. A palette of this world has 29 names, such as `sky`, `stone` and `moss`. We did not choose 29 colours. We chose four, and let the others follow:
+
+| Role | Colour | Why |
+| --- | --- | --- |
+| The sky far from the sun | `#7fb0e2`, in the narrow part `#5a78b4` | Darker than before, so that something can be brighter than it |
+| The horizon at the sun | `#ffb387`, apricot | The sun is pale yellow. Against apricot it differs in brightness and in hue |
+| Rock in the light | `#f6dcc4`, with layers of `#b98aa6` and `#f0b98c` | Cream, mauve and apricot. In the sun all of them turn golden, and one still sees the layers |
+| Rock and leaves in the shade | towards `#4c4a88` | Violet lies opposite to the gold of the light. Each makes the other one stronger |
+
+Then the light itself. We gave the library four new numbers, and all of them are 0 as long as nobody sets them. So nothing changes in any other chapter or in the book.
+
+- **sunlight** multiplies the colour of everything in the sun. At the gate it is `[1.12, .86, .60]`: more red, less green, much less blue.
+- **shade** multiplies everything out of the sun: `[.72, .80, 1.02]`, darker and bluer.
+- **dusk** is a second colour for the horizon, on the side away from the sun.
+- **halo** takes light away around the sun. The library adds a strong glow there, which made the disc disappear. We took off about half of the inner glow.
+
+A set of these numbers is what we call a *mood*. First Light has three, `cold`, `gate` and `basin`, and the walk goes over from one to the next.
+
+```js
+moods: [[56, 'Lantern Marsh'], [94, 'cold'], [128, 'cold'], [150, 'gate'],
+        [168, 'gate'], [190, 'basin'], [280, 'basin'], [403, 'Spore Reach']],
+```
+
+**What came of it.** Look at the first three pictures. The first step does most of the work for the sun, and the second does most of it for the ground.
+
+![](_assets/j04-steps-144.jpg)
+
+**What we took from it.** We had wanted to make the sun brighter. It already was as bright as a display can be. Every change that helped made something *else* darker, or moved it to another hue.
+
+---
+
+## 5. Hills throw shade
+
+**What we saw.** The cold part was not cold. At 96 metres, light lay on rock that stands behind a wall 24 metres high.
+
+**What we thought.** The program finds shadows with a map. From the sun, it photographs how far away everything is, and whatever lies behind something else is in the shade. This map covers 24 metres around the walker. Beyond it, *everything is in the light*. That is a good rule at noon, when shadows are short. At sunrise the sun stands 5 degrees high, and a wall of 24 metres throws a shadow of 270 metres. The most important shadow of the chapter was the one that did not exist.
+
+We could have made the map larger. Then its cells would grow too, and the fine shadows of leaves near the walker would turn into blocks. So we added a second map, which knows only the hills.
+
+**How it works.** The map has cells of 2 metres and reaches 128 metres in each direction. For each cell it stores one height: *from here on up, one stands in the sun*. The trick is to work this out row by row, beginning at the side of the sun.
+
+```
+for each row, starting with the one nearest to the sun:
+    for each cell in it:
+        before = the cell one step nearer to the sun
+        shade(cell) = max(land(before), shade(before)) - what the light falls in one step
+```
+
+Whatever is higher, the land there or the shade that already lies over it, is passed on, and it sinks a little with every step. One pass over the map is enough. We also pass on how far away the thing is that throws the shade, since the edge of a shadow gets softer with distance.
+
+Close to the walker the old map stays in charge, with its fine shadows. The new one leaves out everything within 6 metres. Otherwise each bump of the rock would shade itself.
+
+**What came of it.**
+
+![](_assets/j04-steps-96.jpg)
+
+The last step is the quietest, and it is the one we would miss most. The floor of the narrow part is cold now. Light touches only one rock, high up on the right, and runs down to the place where the path goes round the corner. Nobody has to be told where to go.
+
+At 144 metres it takes the light away from the walls beside the gate, so the only light left on the ground is the strip that comes through the gate. At 226 metres it changes hardly anything, because there the light already comes over the edge at a steeper angle.
+
+![](_assets/j05-gate.jpg)
+*144 metres. The sun stands in the gate, and its light comes out to meet us on the path.*
+
+**The squint test.** We blur the pictures and keep three tones. Before, there were two, and the gate had the tone of the floor. Now the light leads somewhere. We also see what is still missing: there is hardly any black, and most of each picture is one middle grey.
+
+![](_assets/j05-squint.jpg)
+*144 and 96 metres, each before and after.*
+
+**A rule that stopped us.** The project has a test which says that the sun may not turn by more than 2.2 degrees for each metre that one walks. Our first version turned 2.9 degrees between 56 and 96 metres. We did not change the test. The sun now begins to turn at 20 metres, in the last darkness of the chapter before, where nobody can see it move.
+
+![](_assets/j05-sheet.jpg)
+*All twelve places.*
+
+**What next.** The arch of roots stands exactly in front of the sun, and has to go. Shade has to become darker where it frames something. And behind the gate there is nothing yet. We have made an entrance, and it leads into an empty room.
+
+> **A tool that came out of this.** To show each step by itself, we needed the same picture with parts of the program switched off. So our camera learned to ask *what if*: `--try file "old text" "new text"`. The browser gets the changed text, and the file stays as it is. It means that one can try four values at the same time, and nothing has to be taken back.
