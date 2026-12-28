@@ -483,7 +483,7 @@ Before they answered, we wrote down our own verdict. Without that, one always be
 ![](_assets/k13-visitors.jpg)
 *What they saw. 1 and 2 are First Light with the first two versions of the mist.*
 
-**They found everything that we had found.** Nobody mentioned any mist. All three saw a field of cabbage in the third picture, where a wide view was supposed to begin. Two of them called the last one unfinished: "the ground is flat and empty, like nobody finished drawing it."
+**They found everything that we had found.** Nobody mentioned any mist. In the third picture, where a wide view was supposed to begin, two of them saw cabbage, and one "a cultivated field of broad green leaves". Two of them called the last one unfinished: "the ground is flat and empty, like nobody finished drawing it."
 
 **And they found three things that we had missed.**
 
@@ -499,7 +499,7 @@ The last sentence of the botanist about the evening among the bones will stay wi
 
 ## 14. What four people have brought home
 
-**The mist, second attempt.** Our notes had one drawing and four sentences. After fourteen minutes it came back.
+**The mist, second attempt.** Our notes had one drawing and four points. After fourteen minutes it came back.
 
 ![](_assets/k14-mist-notes.jpg)
 *Top: before the notes. Bottom: after them.*
@@ -558,4 +558,97 @@ And once more, a drawing told us what does not exist: our library has no walls o
 
 ![](_assets/k15-desk.jpg)
 *The tasks of the studio. In the browser, everything is linked with everything.*
+
+---
+
+## 16. A mushroom on a bench
+
+**The pasture is finished.** The landscape gardener got our drawing, and seven rounds later the crest was quiet: turf, a few flowers, a band of coral at the brink, somebody on a bench. Only the animals looked like stones. The report says so itself: "This remains the weakest note."
+
+It could not have got any better, and that was our fault. We had *drawn* a herd with long necks, and had *written* the name of an animal that is a mossy turtle. The gardener put it exactly where the drawing showed it. So we went through our library and looked at everybody who lives in it. There we found the one that we had drawn without knowing it: long legs, a long neck, stripes, and around the neck eleven ears that open like petals when it is afraid.
+
+![](_assets/k16-crest.jpg)
+*The crest. Top: with turtles, after round 19. Bottom: as it is now.*
+
+They are alive. They eat, take a few steps and eat again, and there are young ones among them. If one walks to the left, one stands in front of them:
+
+![](_assets/k16-herd.jpg)
+*At 407 metres, looking to the left.*
+
+The new rule for us is: *look at the model before you draw it.*
+
+**Then five people looked at ten pictures.** Somebody who knows nothing, a botanist, a child of ten, a lighthouse keeper, and once more somebody who knows nothing, but from the other language model. Before that we wrote down our own verdict, and a bet: at least half of them will say that it is morning at the pond, now that there is mist.
+
+![](_assets/k16-visitors.jpg)
+*What they saw, in the order of the walk.*
+
+We lost the bet. One of five said morning. And the mist, of which we had been so proud, looks different to somebody who has not waited for it:
+
+> "it sits on the water like a smear, not a vapour" (the botanist)
+
+> "right now it reads as a hole in the image" (somebody who knows nothing)
+
+They were right. It was as thick as milk. Now it lies in rolls with thin places between them, and it never hides more than three quarters of what is behind it. When it had become thinner, we saw what it had been hiding:
+
+![](_assets/k16-foot.jpg)
+*The foot of the great tree. Left: it hovers above the bank. Right: it stands one metre deep in the ground.*
+
+About the time of the day we have learned something else. A photograph has no before. Whoever *walks* here comes out of the night, and then this is a morning, whatever a single picture says. The next visitors will see the night first.
+
+**And nobody saw the one on the bench.** They saw "a mushroom-roofed kiosk", "a mushroom-shaped seat", a "little mushroom-canopy bench" and "a striped awning on stones". From behind, somebody who sits and wears a hat has no head. So they have got up, and one sees a dark head between the hat and the cloak. We had written a rule for the guidebook a quarter of an hour before: *in the main view of a place, one sees at least one living being.* We should have added: *and one recognizes it.*
+
+The best picture of all was the evening. Four of the five would hang it on their wall before any other. One of these four would still change something:
+
+> "I’d add one human trace—a bedroll, a seated figure, tools—so the fire feels lit by someone rather than staged."
+
+![](_assets/k16-camp.jpg)
+*The camp under the ribs, from the trail and from close up.*
+
+A hat on a stone, and a small cart with a flag. There was a rolled blanket already, but one could not see it from the trail. They cannot be far.
+
+---
+
+## 17. The lakes were real
+
+**Three answers instead of one.** For the Long White we did not know what we wanted. So we did not draw anything. We asked for three *different* ideas, each one built roughly, and then a decision. This is what the first photographer showed us:
+
+![](_assets/k17-ideas.jpg)
+*'Wind-written', 'The White Fold' and 'The Line', each at 1805 metres.*
+
+One could tell them apart as small as stamps. The photographer decided for the third one, the emptiest. We believe that this is right, and that the second one has the strongest picture. Perhaps one should come through a short piece of the second before one stands in the third. Emptiness looks like a decision when one comes out of something narrow.
+
+**But there were lakes.** In every idea and in every round, large blue patches lay on the snow. The photographer looked for the reason, and each explanation sounded good:
+
+> "I turned off the cloud shadows that looked like lakes"
+
+> "I turned off the shade of distant hills, because the huge flat blue swaths it threw over the plain read as lakes or ice."
+
+> "it is the shadow of the fifteen-meter harp itself at eight degrees"
+
+We have a rule for this: *if you change a colour and nothing changes, it is not about the colour.* So we painted one thing after the other in a glaring colour, and looked for the one that turns the lakes red:
+
+![](_assets/k17-colours.jpg)
+*Slate red: no. Shade red: no. Sunlight green: no. Water red: yes.*
+
+They were no shadows. They were water. In our engine, each corner of the ground carries a number. In other worlds it says how wet the ground is. In this one it says how wide the trail is, with the sign turned around. The Long White has no trail, and somebody had written this down as a width of minus .6. Turned around, that made a wetness of .3 to .9, and from .6 on the ground is a river: in bands across the plain, every eighteen metres.
+
+That somebody was us. It happened four days ago, in the night when we put the footprints into the snow. The same change that brought the footprints drowned them.
+
+And somebody had told us. Among our first three visitors there was a botanist, of whom we had said: *you know when a landscape lies to you.* About this place they had written "shallow terraced water or ice in the foreground", and then:
+
+> "the way the tracks simply stop in the water"
+
+We had read that as a remark about our choice of colours. It was an exact description of a fault. *When a visitor describes something that cannot be there, first look whether it is there.*
+
+![](_assets/k17-lakes.jpg)
+*Top: before. Bottom: after one repaired sign.*
+
+Look at the picture at the bottom right. The strings of the harp throw their shadows across the snow like the lines of a sheet of music, and the footprints run through them. They have done that all the time. It was under water.
+
+**We can talk to them now.** Two photographers were in the middle of their work with a broken engine, and until then we could only leave notes when somebody was done. Now there is a command for it. Whoever is at work gets the repaired file at once, and reads our message with their next round:
+
+```sh
+studio/crew.sh mend white-deepseek worlds/lib/stage.js
+studio/crew.sh tell white-deepseek "The large blue patches on your snow, which look like lakes, were lakes. …" shadows-of-the-strings.jpg
+```
 
