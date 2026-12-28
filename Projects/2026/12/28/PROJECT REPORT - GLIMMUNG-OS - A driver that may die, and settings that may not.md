@@ -188,8 +188,8 @@ The simulator can only show that the code fits the simulator's idea of the hardw
 
 - **The laptop.** Its controller, adapter, card and IOMMU have not run with this code.
 - **A real loss of power.** The test ends the simulator without a warning. What the simulator had already given to our own computer survives that. Another test cuts the power inside of the file layer, with torn and reordered blocks. It has done so 5,000 times without losing a change.
-- **Interrupts of a hostile device.** A device causes an interrupt by writing to an address from FEE00000 on. The unit does not look into its tables for these. A driver can therefore make its controller cause any interrupt in the nucleus. A second function of the unit, *interrupt remapping*, closes this. It is not built.
-- **A battery.** The driver has no interrupt yet. It looks once every millisecond whether there is something to do, and every 50 microseconds while something moves. That works, and wakes a processor a thousand times each second.
+- **Interrupts of a hostile device.** A device causes an interrupt by writing to an address from FEE00000 on. The unit does not look into its tables for these. A driver can therefore make its controller cause any interrupt in the nucleus. A second function of the unit, *interrupt remapping*, closes this. *(Added on the same day: it is built now. [[PROJECT REPORT - GLIMMUNG-OS - An interrupt is a write to memory|The next report]] is about it.)*
+- **A battery.** The driver has no interrupt yet. It looks once every millisecond whether there is something to do, and every 50 microseconds while something moves. That works, and wakes a processor a thousand times each second. *(Added: it has one now, and wakes 3 times a second.)*
 
 ## If we began again
 
