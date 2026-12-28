@@ -472,3 +472,90 @@ And again the drawing corrected us. We had written: "Even at its thickest place,
 
 These notes are with them now. At the same time a lighting artist, a landscape gardener and somebody who builds light for the stage are at work. We have a book of our own for this part of the work now, a playbook for whoever directs. And for the first time in days, we are only looking.
 
+---
+
+## 13. Three people who know nothing
+
+**The idea.** Whoever has worked on a place for days does not see it any more. So we asked three visitors who had never heard of this world. They got twelve pictures in walking order, no names, no explanation, and five questions for each picture. One of them is a botanist, one is ten years old, and one is nobody in particular. All three are played by a language model.
+
+Before they answered, we wrote down our own verdict. Without that, one always believes afterwards that one had known it.
+
+![](_assets/k13-visitors.jpg)
+*What they saw. 1 and 2 are First Light with the first two versions of the mist.*
+
+**They found everything that we had found.** Nobody mentioned any mist. All three saw a field of cabbage in the third picture, where a wide view was supposed to begin. Two of them called the last one unfinished: "the ground is flat and empty, like nobody finished drawing it."
+
+**And they found three things that we had missed.**
+
+- *The Long White looks unfinished to all three.* We were proud of its emptiness. They saw a "mostly blank white plain". Silence and "nobody has been here yet" look the same in a picture, as long as nothing shows that the emptiness was a decision.
+- *It is always evening.* First Light is a morning, and at least two of them took it for a sunset. The Hanging Gardens are meant to be half past one, and all three saw a late afternoon or an evening. Our day was running backwards, and we had not noticed it, because we knew the numbers.
+- *Nobody is at home.* "What disturbs me is the empty stilt hut and red boat—they look like props for a welcome that nobody is giving." We had built a house, a boat, a jetty and a lamp, and nobody who one can see.
+
+The last sentence of the botanist about the evening among the bones will stay with us for a long time: "The small fire is the only honest thing here."
+
+**What we did wrong ourselves.** We had asked "What disturbs you?", and so everybody found something disturbing in nearly every picture. And we had asked where they would like to stay the longest. The Dark came last with all three. That is no verdict about the picture. Nobody should like to be there.
+
+---
+
+## 14. What four people have brought home
+
+**The mist, second attempt.** Our notes had one drawing and four sentences. After fourteen minutes it came back.
+
+![](_assets/k14-mist-notes.jpg)
+*Top: before the notes. Bottom: after them.*
+
+That is mist. Only in the picture on the right, the bands look like searchlights, straight and even. Then we looked at our drawing again. We had painted them straight and even. *A drawing gets built with all of its faults.* So we bent the strokes ourselves, let them end in points, and made them thinner close to whoever looks at them:
+
+![](_assets/k14-morning.jpg)
+*First Light at 172, 186, 195 and 202 metres, as it is now.*
+
+It is the last thing that this place was missing. Now it is early.
+
+**The light in the forest.** Somebody who has built light for the stage got our drawing of a dark forest with one bright place in it, and the name of a function that does something similar. It was right at the first try.
+
+![](_assets/k14-canopy.jpg)
+*From 800 to 812 metres the forest closes. At 830 metres the clearing glows. In the clearing, and looking back.*
+
+Two faults were in it that no picture shows. All other shadows vanished in the moment when the new word began to work, so there would have been a jump while one walks. And in the clearing, nothing threw a shadow any more. For somebody who should find a hat there, that matters. Both are repaired. We walked through the edge of the forest in steps of half a metre and compared each picture with the one before: no jump.
+
+**The evening.** The lighting artist needed twelve rounds and 26 minutes.
+
+![](_assets/k14-evening.jpg)
+*2175, 2235, 2262, 2290, 2326 and 2368 metres. The evening falls while one walks.*
+
+For us this is the most beautiful piece of work of all of them. In the version before, one was in the evening at once. Now it is still warm at the way in, violet in the narrow part, and blue at the bones. We only lowered one wall and took a large leaf out of the way.
+
+It is a strange feeling to look at a picture and to think: we could not have done this better.
+
+---
+
+## 15. A field of cabbage, and walls that do not exist
+
+**The pasture came back with cabbage on it.** The land behind the crest is wonderful, with bands of gold and coral up to the wheel. But where one comes over the crest and should see everything at once, one stands in a vegetable field. The report calls it "short turf".
+
+It was no lie. In our library, `kit.grass` is a plant with broad leaves. The landscape gardener asked for grass, got what had this name, and trusted the name. And there was another reason: our own tool counts bare ground, and our book says that full places have little of it. So the crest got filled. *Whatever one measures gets better, also where it should not.*
+
+So we painted again:
+
+![](_assets/k15-pasture-notes.jpg)
+*Top: what is there. Bottom: what we want. Turf with a few flowers (1), animals that one recognizes (2), and somebody who sits on a bench and looks at all of it (3).*
+
+**The gardens became steep.** The plan promises "overgrown terraces above you", and this chapter was as flat as a table. With one new word for the land, and a sky that is blue at noon, it looks like this:
+
+![](_assets/k15-terraces.jpg)
+*The Hanging Gardens as a draft: the way climbs in three steps.*
+
+Then we painted what is still missing. The first drawing went into the bin, because its walls floated in front of the flowers. This is the second one:
+
+![](_assets/k15-drawing.jpg)
+*Walls of dry stone (1), ivy over every edge (2), beds of one kind each (3), somebody who waters them (4), and dark leaves in front (5).*
+
+And once more, a drawing told us what does not exist: our library has no walls of dry stone. Two programmers are building them now.
+
+**Two of them, with the same words.** One is deepseek-4.1-flash, the other one glm-5.3-flash. And the brief for the clearing in the forest went to two stage designers who differ in one thing only: one of them thinks little before each step, and the other one thinks a lot. Until this evening, *all* of our artists had worked with little thinking. Nobody had chosen that. It was simply the default, and nobody had looked.
+
+**The studio has got a wall.** With so many people at work, we needed a place where everything comes together. Now there is a page with all pictures, tasks, people, briefs and decisions. Below every picture stands what it shows, what it is for, who has made it, what we think of it, and what follows from it. The artists have to write their part themselves. Before a round they say what they want to see, and afterwards what they have seen. Without that, the next round does not begin.
+
+![](_assets/k15-desk.jpg)
+*The tasks of the studio. In the browser, everything is linked with everything.*
+
