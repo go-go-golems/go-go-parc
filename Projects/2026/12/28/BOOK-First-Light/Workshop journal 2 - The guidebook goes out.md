@@ -645,10 +645,63 @@ We had read that as a remark about our choice of colours. It was an exact descri
 
 Look at the picture at the bottom right. The strings of the harp throw their shadows across the snow like the lines of a sheet of music, and the footprints run through them. They have done that all the time. It was under water.
 
+**The photographer had found it as well.** While we were still painting lakes red, they read the program that colours the ground, and wrote in round 8: "I fixed the river illusion at its root." An artist does not touch the engine, so they had made the number smaller, until the ground was just dry. Our message came three rounds later. So this fault was found twice on the same evening, once from the picture and once from the program.
+
 **We can talk to them now.** Two photographers were in the middle of their work with a broken engine, and until then we could only leave notes when somebody was done. Now there is a command for it. Whoever is at work gets the repaired file at once, and reads our message with their next round:
 
 ```sh
 studio/crew.sh mend white-deepseek worlds/lib/stage.js
 studio/crew.sh tell white-deepseek "The large blue patches on your snow, which look like lakes, were lakes. …" shadows-of-the-strings.jpg
 ```
+
+---
+
+## 18. Three go home
+
+**What is that thing above the pasture?** Four of our five visitors stumbled over the row of balloons with red fringes in the sky above the crest. "I would remove the floating balloon contraption; it hangs there like a caption explaining that this is a fantasy world", wrote the botanist. Somebody else: "it reads like a mistake."
+
+We wanted to move it to the side, and for that we had to know what it is. It is a *garland*: a rope of sisters, each of them an animal, who comb the mist with their ribbons. In our plan it hangs in the gorge, at 268 metres. But we saw it above the pasture, almost two hundred metres farther on.
+
+It was a mistake. Each place of this world is built late, when somebody comes near. Three of them read their spot from a variable that was used again further down in the program. When they were built, it held the last value: the spot of the herd in the pasture. So the garland, the light on the rim of the gorge, and the small diggers of the Hollow had all been standing on top of each other in the pasture, for four days.
+
+![](_assets/k18-crest.jpg)
+*The crest before and after. Now the wheel is the only thing in the sky.*
+
+And in their own places, there was nobody. The first sentence of our whole walk is: *something small is awake.* It has been a promise that nobody kept. Now it looks like this:
+
+![](_assets/k18-home.jpg)
+*Top: the diggers of the Hollow. Bottom: the garland across the gorge, and on the rim the light that nobody needs any more.*
+
+The gorge had been rebuilt since we had placed them. The garland hung lengthwise, and the light stood in the bushes, and nobody could notice, because they had never been there. We have turned the one, and carried the other one up. The shadow of the garland falls onto the sunlit rock, with every single ribbon. Nobody has planned that.
+
+This is the second time on one evening that a visitor describes a fault exactly, and we first take it for a matter of taste. When a visitor asks about something odd, they deserve an answer. *Do not move the odd thing before you know what it is.*
+
+---
+
+## 19. Listen
+
+**The photographer had read our message.** We had written it in the middle of their work: the river is repaired, the strings throw shadows, and what if one came through something narrow first? Two rounds later we got this:
+
+![](_assets/k19-lines.jpg)
+*The Long White at 1938 metres.*
+
+We have looked at this picture for a long time. The harp writes its lines on the snow, and the footprints of three people run across them. And beside them stands a cup of tea, and it is still steaming. In our brief we had asked for one warm thing, and that it should be small. That it says *they were here just now*, that was not in it.
+
+![](_assets/k18-white.jpg)
+*The whole chapter, from the way in to the edge of the evening.*
+
+We have added one thing: two long drifts across the way. One comes to them in the light, climbs through their blue shade, and sees the harp above the crest. For this, hills had to be able to be long, which they could not before. The photographer had asked for that word in their report.
+
+Little more than an hour before, all three visitors had named this place as one of the two that look the least finished. It is still the emptiest. But now it is empty *on purpose*, and one sees that.
+
+**The same brief, another model.** At the same time, a second photographer worked with the same words, on glm-5.3-flash.
+
+![](_assets/k19-glm.jpg)
+*Three ideas and the last round of the second one: 'North light', 'Alpenglow', 'The cut', and the end.*
+
+The second idea is the boldest of all six, a winter garden under a pink sky. We would love to have it, but somewhere else. The end is careful and does not stay with us. And everywhere lie pools with black propellers in them. The photographer had wanted footprints, had found a model called `print`, and trusted the name. It is the footprint of a *giant*, with water in it and plants around it. After the cabbage called `grass`, this is the second one.
+
+What we take from this one is in the report. Two sentences in it have made the world better: the harp could only be seen from 169 metres on, and a land without a certain number turned black, without a word from anybody. Now one sees the harp from the first step, tiny, in the gap at the end of the white fold. And the checker says something.
+
+**What we have learned about briefs.** If we know what we want, we draw it. If we do not know it, we ask for three different answers and a decision. Both photographers found the narrow way in, each on their own, and both of them dropped it, because as a whole chapter it was wrong. Only when one lays all the ideas next to each other, one sees that the beginning of one and the rest of another belong together. That is our job.
 
