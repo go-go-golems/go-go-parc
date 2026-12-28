@@ -317,3 +317,76 @@ Gold from the gate, and coral when one comes closer. Behind it the wall lies in 
 | 226 m, along the way | 28.8 | 38.5 | |
 
 The mirror costs between 5 and 9 milliseconds, and only at the pond. The walk does not get jerky from it. If there is not enough time, it draws a little less sharply. But all these prices add up, and we will come back to them when everything stands in its place. At 226 metres something else has become more expensive, and we do not know yet what it is.
+
+---
+
+## 9. Who may grow where
+
+**What we saw.** The pond had a tree, a house and a boat, and the picture still felt unfinished. The ground before us was a green carpet with some leaves on it, all at the same distance from each other. Large red umbels stood in front of the house, and one of them in front of the sun.
+
+**What we thought.** Up to now the walk scattered its plants. A table says "130 tufts on 1000 square metres", and dice say where. That gives an even carpet, and an even carpet has no shape. Nature does not look like that. Seeds fall near their mother, water collects in a hollow, and stones lie where they have fallen. So there are crowded places and empty ones.
+
+The empty ones matter just as much. The eye rests there, and only next to them do we see that the others are full.
+
+**Three rules.** We wrote them down before we wrote any code.
+
+1. *Plants stand in groups.* All kinds ask the same question: how deep inside a group is this place? The tall ones want the middle, ferns want to be around them, and grass takes the edge. Because they all ask the same map, they form steps from low to high without knowing of each other.
+2. *Every kind belongs somewhere.* Stones lie at the foot of the wall, because they fell from it. Reeds stand with their feet in the water. Broad dark leaves grow on the shaded side. Straw and red flowers grow where the sun gets to.
+3. *Lines of sight stay free.* We list them, and no plant may be taller there than our knees.
+
+**What that looks like in code.** Every kind has one line. It says how many are tried, and which place suits it:
+
+```js
+['fernlet', 300, { off: 2, size: [.8, 1.4], where: place(.7, g =>
+    floor(g) && g.group > .22 ? .8 + .5 * g.group   // the deeper in the group, the larger
+  : foot(g) > .4 ? 1                                // or along the foot of the rock
+  : 0) }],                                          // and nowhere else
+```
+
+And the lines of sight are a list with a start, an end and a width:
+
+```js
+{ from: [168, 0], to: [214, 15], wide: 5, high: .8 },   // the tree
+{ from: [170, 0], to: [196, 27], wide: 6, high: .8 },   // the house
+{ from: [126, 0], turn: 11, long: 115, wide: 3.4, high: .8 },   // the sun in the gate
+```
+
+**What came of it.**
+
+![](_assets/j09-pond.jpg)
+*The same two places, left with the dice, right with the rules.*
+
+Now there is a *front*. Dark ferns and red flowers stand close to us, then comes the quiet water, and then the light. Three layers, from dark to bright. We had read that sentence in many books about painting. It is a different thing to see it happen.
+
+And we had luck. At 144 metres a large fern palm stands on the right in front of the gate. Its lower leaves are lit from behind, golden. We did not place it. The rules allowed it there, and the dice did the rest. If you leave some room for chance *inside* of your rules, it gives you presents.
+
+![](_assets/j09-144.jpg)
+
+**A map, because the pictures did not tell us everything.**
+
+![](_assets/j09-groups.jpg)
+*Green: groups. Yellow: free lines of sight. Every dot is a plant that really stands there.*
+
+We drew this map to show you the rules. Then we looked at it ourselves, and found a mistake. In our first version there were large clouds of grass *outside* of the gorge, on top of the rock. No visitor can ever see them, and the computer had to look after each of them. Now plants grow up there only along the edge, where they stand against the sky. That took away 1,663 of 7,000 things. We compared the pictures before and after, and found no difference.
+
+*A picture shows what is wrong with what you see. For what nobody sees, you need a map.*
+
+---
+
+## 10. Two small repairs
+
+**Green pyramids.** At the foot of the far wall stood pale green triangles, like a row of small tents.
+
+![](_assets/j10-foot.jpg)
+*Enlarged. Look at the foot of the wall behind the tree.*
+
+They were not things. They were a mistake in how the ground is coloured. The ground is a net of points, one metre apart nearby and four metres apart far away. It is green where it is flat, and stone where it is steep, and the program asked for the slope *at the points* and mixed between them. But a point at the foot of a wall is still flat, and the next one is already eight metres up. In between, the green faded out slowly, up the wall.
+
+Now each triangle also says how steep it is itself. A steep triangle is stone right down to its lowest corner. In the code it is half a line, and the number for it is called `crisp`. In the other chapters it is 0, so nothing has changed there.
+
+**No reeds.** We had asked for reeds around the pond, and there was not a single one. The rules had done exactly what we told them. Reeds are as tall as a person, and we had declared the whole pond a line of sight. So the rule got a softer form: in a line of sight a reed may grow, but it stays small, down to two fifths of its size.
+
+![](_assets/j10-reeds.jpg)
+*Three small groups at the front edge of the water. Their dark heads make everything behind them look farther away.*
+
+**What next.** From here on we look at the way *to* the gate. Those hundred metres are the breath before the sentence, and at the moment they are only a corridor.
