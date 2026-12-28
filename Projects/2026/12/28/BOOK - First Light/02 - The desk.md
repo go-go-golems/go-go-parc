@@ -68,7 +68,7 @@ gorge: [['tuft', 130, { off: 1.9 }], ['boulder', 14, { off: 3.6, size: [.5, 1.8]
 The most important tool is a camera that needs no hands. It opens the world in a browser without a window, goes to the places that you name, and photographs them.
 
 ```sh
-node $ticket/scripts/03-walk.mjs out 96 120 144 164 186 204 226 250 280 310 340 186:180
+node studio/look.mjs out 96 120 144 164 186 204 226 250 280 310 340 186:180
 ```
 
 `$ticket` stands for the folder of the work ticket LUMA-017 in the repository, and the command runs in `worlds/`. A place such as `186:180` means: after 186 metres, turned round by 180 degrees. More numbers can follow for the tilt of the head, metres to the right and metres up. With `--glasses` the picture shows as little to each side as the glasses do.
@@ -77,8 +77,8 @@ On our computer the world is ready after about 4 seconds, and all twelve picture
 
 Two smaller tools help to look and to choose.
 
-- `05-squint.sh out.jpg picture …` makes the three-tone pictures of the first chapter.
-- `04-catalogue.mjs` photographs every model of the library in the colours of a chapter, and lists its height, its width and how many triangles it has.
+- `squint.sh out.jpg picture …` makes the three-tone pictures of the first chapter.
+- `catalogue.mjs` photographs every model of the library in the colours of a chapter, and lists its height, its width and how many triangles it has.
 
 ![](_assets/02-catalogue.jpg)
 *Part of the catalogue, in the colours of First Light. The very large models look pale here because the camera has to stand far away from them, and mist lies in between.*

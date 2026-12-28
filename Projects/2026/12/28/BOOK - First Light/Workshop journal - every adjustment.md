@@ -674,3 +674,46 @@ In these pictures you can also see a mistake. From the gate, on the left, the fi
 *192 metres. Now one can see how large the tree is.*
 
 That was the real surprise. We had added a *person*, and what changed was the *tree*. Before, it might have been a bush or a tower. Now it is ten times as high as somebody. *If you want something to look large, put someone next to it.*
+
+---
+
+## 19. A small window, and a whole world
+
+**What we saw.** All pictures in this journal so far show 85 degrees from corner to corner. That is as wide as a good screen on a desk. The glasses show 52. So we took ten of our pictures again, through the window of the glasses.
+
+![](_assets/j19-window.jpg)
+
+We had been afraid of this, and it turned out well. The sun and the gate become larger, and at 126 metres the sun in the pool is still in the picture. But the crown of the tree is cut off at 176 metres, and at 184 one sees either the tree or the house.
+
+**What Manuel said.** While we were still looking at that, he wrote: *"yeah, remember there's a whole world out there!"*
+
+And that is the point. A photograph has an edge. The glasses have only a window, and the visitor moves it by turning their head. They do not see *a picture*. They stand in the middle of something, and the window shows them one piece of it at a time. For eighteen entries we had composed photographs. We had looked at 40 places, and nearly always straight ahead.
+
+**What we changed.** Not the world, but how we look at it. A new tool makes a strip of everything around one place. The middle is straight ahead, and both ends are what lies behind you.
+
+![](_assets/j19-164.jpg)
+*164 metres, in the middle of the gate. On the left and right the two pillars stand close enough to touch.*
+
+![](_assets/j19-196_21.jpg)
+*On the jetty, next to the early one. Nobody had ever stood here before, not even we.*
+
+![](_assets/j19-232.jpg)
+*232 metres, in the meadow.*
+
+We could look at these for a long time. The second one moves us the most. We had built a jetty for a picture *from the other side of the pond*. Now we see that it is one of the best places of the whole chapter to stand on.
+
+**What else the strips show.** Here is 190 metres:
+
+![](_assets/j19-190.jpg)
+
+The right half is full. Tree, pond, house and light are all there. The left half is a wall and a lawn. In our photographs this was never visible, since we had always turned to the right. Somebody with glasses will turn to the left within the first ten seconds, and wonder if this is where the world ends.
+
+*Compose the place, and not the picture. Before you call a place finished, turn around once, slowly.*
+
+**A detail, before we go on.** From 80 metres it looked as if the fallen tree was hanging in the air on its left side.
+
+![](_assets/j19-log.jpg)
+
+We made it five metres longer, and it still looked wrong. Then we calculated instead of looking: the rock begins 7.7 metres to the left, and the tree goes on for six metres inside it. So it was never floating. It *looked* as if it was, because nothing showed where wood and rock touch. Now ivy grows over that place. *Where two things touch, something should happen: moss, a shadow, a crack, a plant. Otherwise nobody believes it.*
+
+**And our tools have moved.** They used to have names like `07-plan.mjs` and lived in the folder of a ticket. Now they are in `worlds/studio/`, and they are called `look`, `around`, `squint`, `pair`, `sheet`, `plan`, `groups`, `catalogue`, `foot`, `cost` and `stroll`. A guidebook for art directors, with all rules in one place, will explain them. It is growing next to this journal, in the `docs/` folder of the project. This journal tells how we got somewhere. The guidebook will tell you what to do.
