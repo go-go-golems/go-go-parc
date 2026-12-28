@@ -759,3 +759,33 @@ In the left picture everything looks almost right. The foam is white, the water 
 This is what we had been looking for without knowing it. The chapter has a sentence, *the tree already stands in the sun, and we are still in the shade*. Now one can sit down in the middle of that sentence.
 
 **What next.** With this, the basin is complete. We will write down the rules that we have found so far, for everybody who will compose the other chapters. The guidebook gets its first version, and then three people who have never seen it will have to build something with it.
+
+---
+
+## 21. From a journal to a guidebook
+
+**What we did.** We stopped building for a while, and wrote. Next to this journal there is now a guidebook for art directors, artists and programmers, in the `docs/` folder of the project. The two have different jobs. The journal is long, goes in circles, and keeps every mistake. The guidebook has nineteen rules, eleven recipes, a table of faults, and a list of all words with their numbers.
+
+**What writing did to the world.** We had expected to describe what was there. But in four places we first had to change it:
+
+- *The rules for plants worked only for this one chapter.* We wanted to write "now compose your own chapter", and then we noticed that nobody could. Now they work for every chapter.
+- *There was no list of all models.* We had always looked them up in the code. Now `catalogue.mjs --names` prints all 238.
+- *There was no picture of the words.* "Rise" and "low" seemed obvious to us, because we had invented them.
+- *We did not know how little is enough.* So we tried the smallest composed chapter that is possible, in a part of the world where we had never worked:
+
+![](_assets/j21-four-lines.jpg)
+*The open pasture, 300 metres farther on. Four lines of numbers have turned it into a gorge. There is a Ferris wheel in the gap! It had always stood there, but on a wide meadow nobody looks at it twice.*
+
+That picture surprised us. All other chapters are full of such things, and most of them only need two walls and a gap.
+
+![](_assets/j21-words.jpg)
+
+*If you want to find out whether something is finished, try to explain it to somebody.*
+
+**A page that we like.** These are our own mistakes, collected on one sheet:
+
+![](_assets/j21-faults.jpg)
+
+**What we stop doing.** After nearly every change we had measured how many milliseconds it costs. Manuel put an end to that: *"we can do optimization once it looks good, rather than constantly worrying about it."* They are right. Look at the entries again: we never took anything back because of its cost. But we did hesitate, more than once, and nobody writes down what was not built. From now on we write one line into the log if something seems slow, and go on. Our old rule in the guidebook said "every view has its price". The new one says *first make it look good, then make it fast*.
+
+**What next.** A guidebook is only good if somebody can build something with it. So three people who have never seen this project will get the book, a task, and nothing else.
