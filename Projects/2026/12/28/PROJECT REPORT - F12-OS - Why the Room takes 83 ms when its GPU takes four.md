@@ -146,3 +146,115 @@ one display interval. Compare the service mean with the engine mean.
 To improve the result, measure a buffer that the driver can consume
 directly. Repeating the same geometry through another interface would
 still leave the expansion cost if it retained this representation.
+
+## Follow-up on 28 December 2026 · What can stay in graphics memory?
+
+An experiment can remove the largest measured cost and still leave a
+slow application. Consider two triangles forming a rectangle. The old
+service visited six corners, converted six coordinate pairs to floats,
+and calculated a premultiplied color six times. Each output record
+held seven floats, so the drawing consumed 168 bytes of vertex data.
+The new representation stores four positions with colors and six small
+integers. Each integer selects a position and its color. The graphics
+engine reads 48 bytes of vertex records and 12 bytes of indices for
+that rectangle. A second drawing of the same rectangle can use both
+arrays where they already lie.
+
+### What the engine reads
+
+In `book/kern/devloop/js/drivers/render.js`, the mesh step supplies
+two element descriptions. The first fetches X and Y as two 32-bit
+floating point numbers. The hardware supplies zero for depth and one
+for the fourth coordinate. The second fetches four bytes beginning at
+offset eight. A normalized byte is converted to a number between zero
+and one. For a red value of 240 and an opacity byte of 128, the page
+stores round(240 × 128 / 255) = 120 in the red channel. The engine
+supplies 120 / 255 to the existing shader. Rounding costs at most half
+a byte level per channel before interpolation.
+
+The driver sets the indexed access bit on the draw command. The engine
+now uses the next 16-bit integer in the index buffer to locate each
+12-byte record. The service checks index bounds before submitting the
+command. The page never supplies a graphics address. The ordinary
+nonindexed draws keep their previous layout.
+
+### Why the first cache missed
+
+I tried sharing all corners with equal coordinates and equal paint.
+This saved the most space on the first frame. Two distinct points can
+round to the same eighth-pixel coordinate. Moving them together by a
+fraction of a pixel can separate their rounded values. If that happens
+near the beginning, every later index can change.
+
+The next version shares a point when the construction of the outline
+uses the same endpoint twice. Two neighboring triangles in a stroke
+have this property. So do two adjoining trapezoids along a continuing
+edge. Translating 54 poses by a third of a pixel then preserved all
+1,249,920 index bytes. The coordinate lookup preserved only 159,624
+bytes of complete index arrays. That experiment holds the shape fixed.
+The playing instruments also bend, change size and emit new marks.
+
+### A second copy inside the service
+
+On generation 13, 21 live requests omitted 426,708 index bytes. Only
+248,532 bytes of writes to graphics memory disappeared. The service
+packed vertex and index arrays consecutively. If the first instrument
+grew, the second index array moved. The browser could omit it from the
+request while the service still had to write it in another place.
+
+Commit `5e7babc` gives each section a fixed index address. Fifteen
+slots of 128 KiB cost an additional 1,920 KiB when Room uses the engine.
+Here a section is an ordered group of triangles for a layer or part
+of an instrument. Its header specifies how many leading pairs of indices still
+match. If six indices survive, the new write begins twelve bytes into
+the slot. Only checked indices are eligible for reuse. After the engine
+sleeps, the service restores the arrays from ordinary memory. Vertex
+records still occupy a packed region. Growth ahead of a static vertex
+array can require a local copy.
+
+### The result in a moving Room
+
+Each row covers four polls during three-instrument Sleep on the F12.
+The CPU columns measure accumulated execution time over the interval.
+The browser column follows the busiest individual browser thread by
+its identifier. A missed frame here refers to stereo audio.
+
+| Generation | Seconds | Seen | FPS | Draw CPU s | Busiest browser CPU s | Missed audio frames |
+|---|---:|---:|---:|---:|---:|---:|
+| 10, expanded | 6.346 | 45 | 7.09 | 1.998 | 3.018 | 175,372 |
+| 12, rounded lookup | 6.256 | 57 | 9.11 | 0.463 | 4.464 | 116,819 |
+| 13, shared points | 6.233 | 65 | 10.43 | 0.607 | 4.235 | 138,457 |
+| 14, stable slots | 6.263 | 66 | 10.54 | 0.616 | 4.203 | 135,674 |
+
+The drawing service spent about 31% of its former CPU time over a
+similar interval. The busiest browser thread used more CPU time.
+Generation 14 presented one more picture than generation 13 in a
+slightly longer interval. The observations support no separate claim
+of faster animation from the slot change alone. Movement and worker
+activity differed between runs. An energy saving remains unproven.
+
+The traffic experiment sampled another 21 requests. Their arrays totaled
+18,769,836 bytes. The page omitted 1,126,960 bytes of indices and no
+entire vertex arrays. The service wrote exactly the remaining 17,642,876
+bytes into graphics memory. This accounts for every omitted byte, but
+only 6% of the total qualified for reuse during motion.
+
+For a controlled check, replay the very same generation 14 picture
+through the same surface. The full request contained 1,098,181 bytes
+and wrote 823,476 bytes of geometry. The retained request contained
+229 bytes and wrote zero geometry bytes. The two full groups had
+median replies of 33.3 ms each. The retained groups measured 16.70
+and 16.75 ms. All forty submissions were seen. The engine took about
+3.5 ms either way. Comparing with the original 83 ms run is useful for
+scale, although the old capture had a different pose and size.
+
+### How to check the result
+
+Read F12-NOISE-IR guide 04. From the repository root, run its
+`scripts/14-times.py` with `notes/hw-runs/2026-12-28-gen14-indexed.txt`.
+The retained rows should each report zero upload bytes. Then use
+`scripts/18-live.py` on that file to recover the 66 presentations.
+The first check excludes pose generation. The second includes it.
+A further investigation should time the browser's path construction,
+encoding and transfer separately. Leave Fluid on for playback while
+audio still drops out.
