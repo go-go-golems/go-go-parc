@@ -3,7 +3,7 @@ title: "Compiler Toolkit - When two voices can share a WebAssembly instruction"
 aliases: [CTK-OPT-001, Per-instance sample inputs, The Radio voice pair]
 tags: [project, compiler-toolkit, wasm, simd, audio, glimmung]
 type: project
-status: active
+status: complete
 created: 2026-12-27
 repo: /home/manuel/code/wesen/go-go-golems/compiler-toolkit
 ticket: CTK-OPT-001
