@@ -302,3 +302,7 @@ node --conditions=ctk-source --test --test-name-pattern='per-instance' test/samp
 ```
 
 Before running it, predict the second result if the caller keeps supplying the first pair of increments. The answer is [4, 16]. The test expects [7, 12]. Passing it shows that the compiled function received new, independent inputs and retained the two previous phases. To test a new instrument, first identify the fields that must survive its shorter note. Then compare the complete caller for the same input on the target machine.
+
+## Qualification update · 27 December 2026
+
+The cross-platform checks pending at publication subsequently passed. CTK test request `r12546` ran 33 items on the clean tree for `37aef44`. The circuit suite reported 141 tests with checks enabled and 141 with checks disabled on each of x64 and arm64. The x64 type check passed. Checkpoint `r12550` reused those 33 results for the same tree. It supplies a verdict on that run, without adding a second set of measurements. The receipts are in Step 4 of the circuit implementation diary in `CTK-OPT-001`.
