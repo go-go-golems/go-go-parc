@@ -340,3 +340,133 @@ It was the grass. Grass throws no shadows in this world, because nobody would se
 It is repaired where it began, and the pictures are the same again, except for one point in a thousand.
 
 *When you make something faster, take pictures before and after, and let a machine compare them. The eye would have believed both.*
+
+---
+
+## 10. A hill that hides everything
+
+**The sentence.** *Everybody is already up.*
+
+The Open Pasture comes right after First Light, and it should be its opposite: no walls, everything at once. But one saw it coming for two hundred metres. There was no moment in which one arrived.
+
+![](_assets/k10-before.jpg)
+*300, 340, 380 and 470 metres, before. Everything is lush, and everything is flat.*
+
+**The idea.** The land itself hides the view. The trail climbs to a crest at 391 metres, and behind it the land falls away. On the way up, one sees only sky, and the top of a turning wheel.
+
+![](_assets/k10-crest.jpg)
+*The first attempt. From left to right and from top to bottom: the way out of First Light, the climb, the wheel looks over the crest, on the crest, and on the way down.*
+
+The third picture was the moment when we knew that it works.
+
+**Six faults, and what we did about them:**
+
+| What we saw | What we changed |
+| --- | --- |
+| The land falls away too slowly, so one sees little of it | A crest of 13.5 metres and not 10 |
+| The wheel is small | Half as large again, on a round hill of its own. Artists have a new word for that, `mounds`. |
+| Strange tall plants on the horizon look like the wheel | Hardly any of them in this chapter |
+| The far land is bald, since no small plants are drawn beyond 75 metres | The ground carries their colour there |
+| Dark tufts hide the lower half | *still there* |
+| The way up is half bare | *still there* |
+
+The fourth one is the idea that we like best. One rule says where gold and red lie, as if the wind had sown them. Close by, the *plants* ask this rule. Far away, the *colour of the ground* asks it. So one can look out over the land, and nobody sees where the plants end.
+
+![](_assets/k10-mound.jpg)
+*The second attempt, with the larger wheel on its hill.*
+
+The note of the three walkers moved up to the crest. It says: *"The youngest of us counted forty animals. Then she lay down in the grass and forgot to go on."* There is no better place for it.
+
+Then we stopped, with two faults still open. That had a reason, and it is the subject of entry 12.
+
+---
+
+## 11. The second pass
+
+Three new people had the same tasks as the three before them, word for word. Only the book, the tools and the world were better. This is what they built:
+
+![](_assets/k11-second-pass.jpg)
+*From top to bottom: the clearing, the evening, the mist.*
+
+![](_assets/k11-strips.jpg)
+*The same places, all the way round.*
+
+**The evening is a leap.** The ribs glow, a pool shows them a second time, and large dark leaves stand right in front of one's eyes. In the first pass, half of this picture was bare ground.
+
+**The forest is deep and lush,** and no trunk hangs in the air any more. But everything is equally bright. "The forest closes in, then it opens": it never closes. And the hat drowns in the light.
+
+**The mist looks like milk.** The first one was so weak that nobody saw it. Our new rule said: make it too strong first, then take half of it back. They did, and still arrived at a white sheet with an edge.
+
+**The hat, and our mistake.** One of them wrote: "The hat on its pale stone is visible small at the trail's left edge." We looked at the sheet with all pictures, found no hat, and concluded that they had only seen it because they knew where it was. We wrote this into two books.
+
+Before we published it, we enlarged the spot. The hat is there.
+
+![](_assets/k11-hat.jpg)
+*Above: the spot, enlarged. The flat disc at the left edge of the trail, below the dark strip, is the hat. Below: the whole picture.*
+
+So the sentence was true, and even their doubt was right: "It can be confused with the toadstools." The hat is still a failure as the heart of the place, because nobody who does not know about it will find it. But the one who had not looked closely was the art director. *Before you say that something is not in a picture, look at it in its full size.*
+
+**What we could learn from them.** The lighting artist found out something that all of us had believed the other way round. High walls do not keep a low sun out if the trail points to where the sun stands. Then the light simply runs down the gorge. And if one wants shade in a colour, one first needs shade.
+
+Most of their stumbles were no longer about the book. They were about our *files* and our *tools*.
+
+---
+
+## 12. We put the brush down
+
+**What happened.** While we were still painting at the pasture, we got this advice:
+
+> "Start experimenting with the individual tasks / drafts / tools / starting points you are giving them, not just the guidebook, since then you can start working as an art director and have them do the brunt of the work while you do artistic assessments and improvements and big picture direction."
+
+It was the right moment. So we did not repair the last two faults of the pasture ourselves. We wrote them down for somebody else.
+
+**First, the start.** Everything that belongs to a chapter was spread over four files. One of them has 250 lines, and some of these belong to all chapters at once. Now each chapter has *one file*, and all words stand on one page next to it. We moved about 400 lines. Then we took three pictures before and after, and not a single point was different.
+
+A small program reads such a file and answers in sentences:
+
+```text
+-> 'ship' stands at [874, -21] and needs 12.9 meters around it, but the ground there differs by 5.7 meters.
+   Let the floor reach at least 34 meters to the left there, or move it with 'landmarks'.
+```
+
+It is the first round of our notes, written once and for all. On its first run it found two faults in our own pasture.
+
+**Then, the drawings.** An art director paints *on* a picture what they want to see.
+
+![](_assets/k12-paint-pasture.jpg)
+*The pasture from the crest. Short turf, bands of gold and coral, more animals, no gray stacks. The brief explains the numbers.*
+
+![](_assets/k12-paint-clearing.jpg)
+*The clearing. This is how the light should fall.*
+
+The second drawing taught us something before anybody had seen it. No artist can build this today. Our engine knows no shade below crowns that spares a clearing. If we had only written "make it darker around the clearing", somebody would have lost an hour. So a programmer goes first. *Draw what you want before you ask for it. The drawing tests the brief.*
+
+**Then, four people at once,** each with another kind of brief.
+
+*The toolmaker* got a list of commands that we were going to run. After nine minutes, all three tools were there, and all of them worked. The plan now shows what stands in a chapter. It also showed us our own mistake: a line of sight of ours ran right across the edge of the trail, and that is why nothing grew there.
+
+![](_assets/k12-plan.jpg)
+
+*The one for the clouds* got a very short brief of two hundred words. After eleven minutes, large patches of shade drifted over the pasture. The code was better than we would have written it. But three fifths of the land lay in the dark. Changing three numbers took us less time than a note about them.
+
+Here we made a mistake that is worth telling. We took two pictures, saw shade everywhere in both of them, and thought that our numbers were still wrong. They were right. Both pictures had just caught a cloud.
+
+![](_assets/k12-moments.jpg)
+*The same place at eight moments. Two pictures of something that moves prove nothing.*
+
+*Two for the mist* got the same notes. One of them also got a piece of code from us, as a beginning.
+
+![](_assets/k12-mist.jpg)
+*Top: today. Middle: words only. Bottom: words and code.*
+
+Our code did not help. Both needed the same time, and both arrived at a reflection with a little colour in it. The one with words only even found out why our idea was wrong. And neither of them has built mist.
+
+That was *our* fault. Five of our six points said what mist must not do. So they became careful. We never showed what we wanted to see. So we painted it:
+
+![](_assets/k12-mist-paint.jpg)
+*Left: what is there. Right: what we want.*
+
+And again the drawing corrected us. We had written: "Even at its thickest place, one still sees half of what is behind it." That is wrong. Mist shows itself by what it hides.
+
+These notes are with them now. At the same time a lighting artist, a landscape gardener and somebody who builds light for the stage are at work. We have a book of our own for this part of the work now, a playbook for whoever directs. And for the first time in days, we are only looking.
+
