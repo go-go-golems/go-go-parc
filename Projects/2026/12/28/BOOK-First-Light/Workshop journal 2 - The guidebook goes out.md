@@ -347,7 +347,7 @@ It is repaired where it began, and the pictures are the same again, except for o
 
 **The sentence.** *Everybody is already up.*
 
-The Open Pasture comes right after First Light, and it should be its opposite: no walls, everything at once. But one saw it coming for two hundred metres. There was no moment in which one arrived.
+The Open Pasture comes right after First Light, and it should be its opposite: no walls, everything at once. But one saw it coming from far away. There was no moment in which one arrived.
 
 ![](_assets/k10-before.jpg)
 *300, 340, 380 and 470 metres, before. Everything is lush, and everything is flat.*
@@ -364,9 +364,9 @@ The third picture was the moment when we knew that it works.
 | What we saw | What we changed |
 | --- | --- |
 | The land falls away too slowly, so one sees little of it | A crest of 13.5 metres and not 10 |
-| The wheel is small | Half as large again, on a round hill of its own. Artists have a new word for that, `mounds`. |
+| The wheel is small | Almost half as large again, on a round hill of its own. Artists have a new word for that, `mounds`. |
 | Strange tall plants on the horizon look like the wheel | Hardly any of them in this chapter |
-| The far land is bald, since no small plants are drawn beyond 75 metres | The ground carries their colour there |
+| The far land is bald, since small plants are only drawn up to 44 metres away | The ground carries their colour there |
 | Dark tufts hide the lower half | *still there* |
 | The way up is half bare | *still there* |
 
@@ -391,7 +391,7 @@ Three new people had the same tasks as the three before them, word for word. Onl
 ![](_assets/k11-strips.jpg)
 *The same places, all the way round.*
 
-**The evening is a leap.** The ribs glow, a pool shows them a second time, and large dark leaves stand right in front of one's eyes. In the first pass, half of this picture was bare ground.
+**The evening is a leap.** The ribs glow, a pool shows them a second time, and large dark leaves stand right in front of one's eyes. In the first pass, much of this picture was bare blue ground.
 
 **The forest is deep and lush,** and no trunk hangs in the air any more. But everything is equally bright. "The forest closes in, then it opens": it never closes. And the hat drowns in the light.
 
@@ -404,7 +404,7 @@ Before we published it, we enlarged the spot. The hat is there.
 ![](_assets/k11-hat.jpg)
 *Above: the spot, enlarged. The flat disc at the left edge of the trail, below the dark strip, is the hat. Below: the whole picture.*
 
-So the sentence was true, and even their doubt was right: "It can be confused with the toadstools." The hat is still a failure as the heart of the place, because nobody who does not know about it will find it. But the one who had not looked closely was the art director. *Before you say that something is not in a picture, look at it in its full size.*
+So the sentence was true, and so was the doubt that they had added themselves. The hat is "only about 40–60 px wide at this distance and can be confused with the orange toadstools". The hat is still a failure as the heart of the place, because nobody who does not know about it will find it. But the one who had not looked closely was the art director. *Before you say that something is not in a picture, look at it in its full size.*
 
 **What we could learn from them.** The lighting artist found out something that all of us had believed the other way round. High walls do not keep a low sun out if the trail points to where the sun stands. Then the light simply runs down the gorge. And if one wants shade in a colour, one first needs shade.
 
@@ -420,7 +420,7 @@ Most of their stumbles were no longer about the book. They were about our *files
 
 It was the right moment. So we did not repair the last two faults of the pasture ourselves. We wrote them down for somebody else.
 
-**First, the start.** Everything that belongs to a chapter was spread over four files. One of them has 250 lines, and some of these belong to all chapters at once. Now each chapter has *one file*, and all words stand on one page next to it. We moved about 400 lines. Then we took three pictures before and after, and not a single point was different.
+**First, the start.** Everything that belongs to a chapter was spread over four files. One of them has 250 lines, and some of these belong to all chapters at once. Now each chapter has *one file*, and all words stand on one page next to it. We moved about 250 lines. Then we took three pictures before and after, and not a single point was different.
 
 A small program reads such a file and answers in sentences:
 
@@ -447,9 +447,9 @@ The second drawing taught us something before anybody had seen it. No artist can
 
 ![](_assets/k12-plan.jpg)
 
-*The one for the clouds* got a very short brief of two hundred words. After eleven minutes, large patches of shade drifted over the pasture. The code was better than we would have written it. But three fifths of the land lay in the dark. Changing three numbers took us less time than a note about them.
+*The one for the clouds* got a very short brief of two hundred words. After eleven minutes, large patches of shade drifted over the pasture. The code was better than we would have written it. But three fifths of the land lay in the dark. So we changed three numbers ourselves. It took four minutes.
 
-Here we made a mistake that is worth telling. We took two pictures, saw shade everywhere in both of them, and thought that our numbers were still wrong. They were right. Both pictures had just caught a cloud.
+Most of these four minutes were a mistake of ours that is worth telling. We took two pictures, saw shade everywhere in both of them, and thought that our numbers were still wrong. They were right. Both pictures had just caught a cloud.
 
 ![](_assets/k12-moments.jpg)
 *The same place at eight moments. Two pictures of something that moves prove nothing.*
@@ -459,9 +459,11 @@ Here we made a mistake that is worth telling. We took two pictures, saw shade ev
 ![](_assets/k12-mist.jpg)
 *Top: today. Middle: words only. Bottom: words and code.*
 
-Our code did not help. Both needed the same time, and both arrived at a reflection with a little colour in it. The one with words only even found out why our idea was wrong. And neither of them has built mist.
+We cannot see that our code has helped. Both needed about fifteen minutes, and both arrived at a reflection with a little colour in it.
 
-That was *our* fault. Five of our six points said what mist must not do. So they became careful. We never showed what we wanted to see. So we painted it:
+Both also found the difficulty that our idea had, and each of them solved it in their own way. If one follows the line of sight through the mist, it crosses several bands, and their average is a sheet. One of them turned the bands until they run *along* the line of sight. The other one asks for the bands at one height only. That is good work. And yet, nobody would call either picture mist.
+
+That was *our* fault. The only picture in our brief showed what we did **not** want. And three of our six points were limits: the mirror stays clear, one still sees half of what is behind it, no edge. So both of them became careful. We never showed what we wanted to see. So we painted it:
 
 ![](_assets/k12-mist-paint.jpg)
 *Left: what is there. Right: what we want.*
