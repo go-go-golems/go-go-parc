@@ -272,3 +272,53 @@ The guidebook has a third version now. It begins with six pictures and their num
 Whether it is better, we cannot decide ourselves. So three new people have begun, an environment artist, a lighting artist and a programmer, with the same tasks, word for word. They do not know that anybody was there before them. From their copies of the book we removed the pictures of the first three, and the story about the hat.
 
 If the book has become better, one should see it in the pictures. If not, we will write that here.
+
+---
+
+## 8. The Dark, and the step out of it
+
+**The sentence.** *It is the gorge of the morning once more, without a sun. And at its end one steps out into a light that comes from the ground.*
+
+In the story of the walk, this is the lowest point. A tall one stands in the way and puts out the lamp of the small animal that has come along since the morning. From there on, one is alone. Then the night opens, and nobody was ever alone.
+
+**What was there.**
+
+![](_assets/k08-dark-before.jpg)
+*2570 to 2830 metres, before. The tall one stands in the third picture. Can you find it?*
+
+It was dark, and nothing else. Rock, ground and sky were the same black. We had thought that darkness makes itself.
+
+**The one idea that this place needed.** In the dark one does not see things. One sees their *outlines*, against something that is a little lighter. So we did not make the things lighter. We made the *air* lighter: the haze in this gorge is now a pale violet, lighter than anything that stands in it. What is near is black. What is far away sinks into the haze and gets lighter with every metre.
+
+```js
+gloom: { of: 'The Dark', colors: { sky: '262452', haze: '5a5698', … }, … }
+```
+
+That is all. It is the rule of the dark frame (rule 10 of the guidebook), turned inside out.
+
+![](_assets/k08-dark-after.jpg)
+*The same gorge. The tall one, a fallen trunk, the first flower, and the gap.*
+
+**The land.** We took the numbers of First Light and made them narrower: 11 metres to each side at the entrance, then 7, then 4, then a little more than 3. Only where the tall one stands is there some room, because one has to be able to look at it from its feet to its head. Two fallen trunks lie across, as in the morning. There one could see the bark. Here they are two black beams.
+
+At 2790 metres the way turns. The narrowest place lies exactly in this turn, and that is no accident: the rock hides what comes, until the last step.
+
+**The way out.** In the first version one came out of the gap and stood on an empty lawn. The Night Bloom only began 40 metres later. The best moment of the whole walk was a lawn.
+
+Three changes:
+
+1. **The bloom begins right behind the gap.** For this, artists have a new word, `grows`. It says what grows where, if it is not what the chapters say.
+2. **A sill.** The trail climbs to 5.6 metres and then goes down to 1.6. So one does not stand *in front of* the field, but above it.
+3. **Clear air.** On the sill, the mist goes away within a few steps. Only then does one see the great flower, straight ahead, 220 metres away. In First Light, the same trick showed us the wheel.
+
+![](_assets/k08-out.jpg)
+*In the gap, on the sill, a few steps on, and from the sill to the left.*
+
+The numbers say the same as the eye. In the Dark, near and middle together have between 6 and 20 percent, and everything is blue. On the sill, near and middle have 34 percent, and there are four colours.
+
+**What a test found.** One of our tests walks along the whole way and checks at every metre that the light does not change too fast. It failed twice. The first time, the air cleared a little too quickly. The second one was a real fault: at 2850 metres our list ended, and the usual mist of this place came back in a single step, from .5 to 1.26. No picture had shown it, because no picture was taken there.
+
+*A list has two ends. Look at both.*
+
+**What is still missing.** The pictures are taken without the story. The glow under each step, the lamp that goes out, and the nine hundred that rise are there when somebody really walks. We still have to look at all of it together.
+
