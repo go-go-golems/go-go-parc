@@ -1122,9 +1122,9 @@ Their own report said nearly the same. When somebody knows what is wrong and has
 
 **The first try.** I set `clear` from between -.5 and -.25 to between .1 and .3. Below 0 a plant may hang over the trail, above 0 it stands beside it. The view was free at once, and at once it was no thicket any more, but a flower bed. The leaves in one's face had been the only roof.
 
-**The second try.** The roof has to be somewhere else, above one's outstretched hand. So I made the trees 4.6 metres tall, with crowns of 2.3 metres to each side, and put them half a metre away from the trail. At 2866 it closed beautifully.
+**The second try.** The roof has to be somewhere else, above one's outstretched hand. So I made the trees 4.6 metres tall, with leaves of 2.3 metres, and put them half a metre away from the trail. At 2866 it closed beautifully.
 
-**And light in the leaves.** At night there is no sun behind a leaf, so its lower side is black. `.shade('mint')` gives this side a colour, and `.glow(.4)` lets a little light through. Until then I had only used both words for lamps.
+**And light in the leaves.** At night there is no sun behind a leaf, so its lower side is black. `.shade('mint')` gives this side a colour, and `.glow(.4)` lets a little light through.
 
 I wrote all of this into one page, put two pictures beside it, and gave it back. "They are a beginning, and not the solution."
 
@@ -1148,16 +1148,16 @@ Then I looked for `views` in the files of the other chapters. There it was. From
 
 I have cut it into two pieces. Up to the thicket it still says 1.1, and inside of it 5. From the edge of the Dark one now sees only the upper half of the flower, above golden fronds. That is better than before. One sees where one is going, loses it in the thicket, and finds it again in the dark.
 
-Two people had searched for this for half an hour. So I repaired the maps too. They only showed lines that begin in the same stretch. Now they show every one that passes, and write beside it where it comes from.
+Both of us had tried everything else first. So I repaired the maps too. They only showed lines that begin in the same stretch. Now they show every one that passes, and write beside it where it comes from.
 
 ![](_assets/k36-plan.jpg)
 *The plan of the thicket. Both lines come from the chapter before.*
 
 ### What is this in my picture?
 
-The artist had asked for one more tool in their first report: a way to ask which layer a plant belongs to. I had not taken that seriously. Then a dark blue leaf lay in the lower left corner at 2878, in three rounds one after the other, and neither of us knew whose it was. There are 21 layers in this thicket.
+The artist had asked for one more tool in their first report: a way to ask which layer a plant belongs to. I had put that on a list. Then a dark blue leaf lay in the lower left corner at 2878, and neither of us knew whose it was. There are 54 layers in the Night Bloom.
 
-It was one hour of work, because the engine knows for each point of a picture how far away it is. From there it is only a matter of asking which plant lies there. Now it answers in seven seconds:
+It took less than five minutes, because the engine knows for each point of a picture how far away it is. One only has to ask which plant lies there. I should have done it on the day when they asked. It answers in seven seconds:
 
 ```
 $ node studio/what.mjs 2878:0:4 12 85
@@ -1182,28 +1182,28 @@ That is the only thing that I have changed in their work.
 | Open on the left | `high` of a line of sight in the chapter before | 1.1 | 5, inside of the thicket |
 | | `groves` | two before 2900 | five, on both sides |
 | Black leaves | `.shade()` and `.glow()` | nothing | mint or lawn, .2 to .45 |
-| One pink from beginning to end | `dense`, for each colour | one rule for 49 metres | three rooms of ten metres, and then all together |
+| One pink from beginning to end | `dense`, for each colour | one rule for 49 metres | three rooms of about ten metres, and then all together |
 | The meadow was gone | `dense` of the caps | until 2897 | until 2913 |
 | One blue leaf | the `name` of its layer | leaf pink | leaf pink b |
 
 ![](_assets/k36-way.jpg)
 *The whole way now. From the edge of the Dark, through the thicket, over the meadow and into the dark, where the lamps rise, and to the great flower.*
 
-Ten rounds, half an hour of work for the artist, and an evening for me. I find that a good proportion.
+Ten rounds, and half an hour of work for the artist.
 
 ## 37. Twelve
 
 I only noticed it when I wanted to bring the plan up to date. In the column "State" the same word stands twelve times now: composed.
 
 ![](_assets/k37-before.jpg)
-*This is how the day began.*
+*28 December 2026, in the afternoon.*
 
 ![](_assets/k37-now.jpg)
-*This is how it ends.*
+*The same day, ten in the evening.*
 
-In the first picture there are twelve colours, and always the same view. A trail in the middle, a plain on both sides, something on the horizon. I had written that sentence into the plan myself, and I was a little afraid of it.
+In the first picture there are twelve colours, and always the same view. A trail in the middle, a plain on both sides, something on the horizon. That is how I had written it into the plan.
 
-In the second one, I know in every picture where I am, and at what time of the day. In four of them there is a cup that somebody has made, and it is always the same one. In the last one, three people stand in the water, and there is room for one more.
+In the second one, I know in every picture where I am, and at what time of the day. In four of these places stands a cup that somebody has filled, and it is always the same one. In the last picture, three people stand in the water, and there is room for one more.
 
-What I cannot judge any more is whether somebody else sees that too. I have seen each of these places a hundred times. So next, three people walk through all of it who have never been there: somebody without any explanation, a botanist, and a child who gets bored quickly.
+What I cannot judge any more is whether somebody else sees that too. I have seen each of these places far too often. So next, three people walk through all of it who have never been there: somebody without any explanation, a botanist, and a child who gets bored quickly.
 
