@@ -1394,7 +1394,7 @@ Sixteen pictures again, from the first metre to the last. Six visitors this time
 ![](_assets/k41-visit.jpg)
 *What they have seen. The hat lies in 04, and the cup stands in 08, 10, 14 and 15.*
 
-A few hours ago the cup was a spool. Now all five see something steaming that one can drink from, and all five see a hat. The snow, which three of five had called unfinished, is now called that by one. And when they are asked which picture stays with them, three of five name the cup.
+An hour ago the cup was a spool. Now all five see something steaming that one can drink from, and all five see a hat. The snow, which three of five had called unfinished, is now called that by one. And when they are asked which picture stays with them, three of five name the cup.
 
 The woman writes about it:
 
@@ -1408,9 +1408,9 @@ And the child, who is asked what story this is:
 
 For whoever comes next. I have read this sentence to myself aloud.
 
-I had written down four bets before. That everybody sees a cup: won. That everybody sees a hat: won. That at least three notice that it is always the same cup: lost, only one writes "the steaming mug again". That at least two understand that it is meant for them: lost, or half won, since only the child says it. Sixteen pictures are not a walk. Whoever really walks there has twenty minutes between one cup and the next, and more time to wonder.
+I had written down four bets before. That everybody sees a cup: won. That everybody sees a hat: won. That at least three notice that it is always the same cup: lost, only one writes "the steaming mug again". That at least two understand that it is meant for them: lost, or half won, since only the child says it. Sixteen pictures are not a walk. Whoever really walks there needs four minutes to the second cup and twelve to the third one, and has more time to wonder.
 
-About the last picture, where the three stand in the water, the woman writes: "Nothing. It is like a prayer, leave it alone." So we leave it alone.
+About the last picture, where the three stand in the water, the woman writes: "Nothing—it is like a prayer, leave it alone." So we leave it alone.
 
 ### A fire that gives no warmth
 
@@ -1430,7 +1430,7 @@ It is one word now, `reach`. Wherever nobody says it, the pictures are the same 
 
 ### The tall one gets a coat
 
-In picture 11 stands somebody who cannot bear light. All five were frightened. ("I look at the fern to feel braver", writes the second child.) But four of five also called this picture unfinished: "a flat silhouette cutout, not a thing that lives here".
+In picture 11 stands somebody who cannot bear light. All five were frightened. ("I look at the fern to feel braver", writes the second child.) But four of five also called this picture unfinished: "it reads as an unfinished cutout, not a thing that lives here".
 
 ![](_assets/k41-tall.jpg)
 *Upper left before. Upper right and lower left now. Lower right the same one at Thirty Doors.*
@@ -1439,7 +1439,7 @@ In the book it is printed black, and there one only sees it from afar. Here one 
 
 But that is not all of it. I went through the whole Dark once more, and it is 220 metres of the same picture: two walls, a trail in the middle, and a floor like a cloth. I had confused darkness with emptiness.
 
-In every cave there is water that nobody notices as long as the lamp burns, because it is so still. So I let the floor sink by one metre and forty.
+In every cave there is water that nobody notices as long as the lamp burns, because it is so still. So I let the floor sink by a good metre, until it was just below the water.
 
 ![](_assets/k41-black-water.jpg)
 *My draft: on the left 2664 metres. The lamp is out, and one stands between two skies. On the right one looks back from 2676.*
