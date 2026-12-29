@@ -20,7 +20,7 @@ It goes on where [[ARTICLE - Ninety-Nine - Workshop journal of one night|the jou
 
 > [!summary]
 > - Whoever has stayed somewhere in an earlier night now stands on the white plain at the end. After 98 full nights there are 1,078 of them, and all of them are you.
-> - White is hard to miss on white. The plain itself had been missing since the first evening, and every picture of it had looked right.
+> - On white, nobody notices that white is missing. The plain itself had been missing since the first evening, and every picture of it had looked right.
 > - A test that uses a mouse says nothing about a finger. The first test with a finger found that nobody could walk.
 > - A test that takes photographs has to look at them, too. Ours said that everything worked while the valley was missing.
 
@@ -90,7 +90,7 @@ Four views after the repair: from the seat, from a little higher, and to both si
 
 **Verdict.** The mountains are gone. There is no line at the horizon either, and I had been afraid of one: a white plain in front of a white sky.
 
-**What followed.** Finished. The version that is online still has the old ground.
+**What followed.** Finished. It went online the same afternoon, with the second version.
 
 ## The first time on a phone
 
@@ -134,7 +134,7 @@ The same test after the repair: the title, the arrival, five seconds later, a lo
 
 ## What is still missing
 
-As far as we know, no real phone has opened the valley yet, neither an Android phone nor an iPhone. Nobody has stood in it with real glasses on. And nobody has told us how it sounds, we have only measured its sounds. The new version is ready on the owner's computer, and it goes online when they have said yes.
+As far as we know, no real phone has opened the valley yet, neither an Android phone nor an iPhone. Nobody has stood in it with real glasses on. And nobody has told us how it sounds, we have only measured its sounds. The new version went online the same afternoon.
 
 ## Related
 
