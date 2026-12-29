@@ -1519,3 +1519,131 @@ What I like best is how little it is. One hears the tea in the snow from about f
 
 But the artist cannot hear, and neither can I. We have measured where a sound rises above the others, and that is all we know. So the page in the browser can play sounds now, and eight walks hang there, with one question below them: does the fire sound like a fire?
 
+
+## 43. Where one chapter ends
+
+Four of five visitors had called the Dark unfinished, the deepest point of the whole story. For 220 metres one saw the same two walls.
+
+### Somebody who switches off the light
+
+The brief went to somebody who has led people through a cave for forty years, and who at its deepest point says: now I am going to switch off the light. It worked for 53 minutes on glm-5.3-flash with medium thinking, and needed 16 rounds. Its report describes the place better than I can:
+
+> From the bell at 2648 on the lamp is gone, the sky fills with stars, and the flooded trail carries that sky a second time: one walks between two nights.
+
+Most of its time went into something else, a gap in the left wall through which one looks out into the night.
+
+![](_assets/k43-gap.jpg)
+*Rounds 1, 9, 12, 14, 15 and 16. In round 9 it stands in front of the wall and there is no gap.*
+
+> The crack took fourteen rounds: `turn` of a room is a map direction, not an angle to the way — I pointed it along the gorge for three rounds; then I shortened it to stop a `wayAt` crash and so closed the sky.
+
+That was the fault of the handbook. It said that a room has a `turn`, and not what this turn is measured from. Now it says so, and it names the command that prints for every metre where the trail goes. If somebody goes in circles, I check the handbook first from now on.
+
+The gap has one weakness, and the artist names it itself: nothing makes one turn the head by a quarter. So the small one with the lamp stops there now and looks into it, until one has seen it as well.
+
+### The whole way in one picture
+
+Every chapter has had its artist. The places in between had nobody. So I took a picture every 75 metres and put all 49 next to each other.
+
+![](_assets/k43-strip.jpg)
+*From 25 metres on the upper left to 3625 on the lower right, before the changes that follow.*
+
+In the middle of the chapters it is dense. Where one ends and the next one begins, it gets bare. I took a closer look at three of these places. One was good. At the second one, the white plain simply stopped and the red land began. Now the last snow lies there in three patches, each smaller than the one before, and a flower comes up through the third.
+
+![](_assets/k43-snow.jpg)
+*Upper left before. Upper right my first patch, yellow and flat. Below as it is now, at 2114 and 2128 metres.*
+
+Snow is white where the sun meets it (`#f4f6ff`) and blue in the shade (`#a3aee8`). My first patch had neither. And one flat disc does not look like snow, but round lobes of three sizes that overlap do.
+
+Between the marsh and the dunes there is a walk of boards now, from 3444 to 3559 metres. One board in ten is missing, and the sand is taking the rest back.
+
+![](_assets/k43-boards.jpg)
+*At 3475 metres before, at 3520 as it is now.*
+
+### Twenty-six winters on a lake
+
+The third place needed an artist: ninety metres of nothing between the warm water and the snow. I gave it to somebody who has measured the ice on a lake every winter morning for twenty-six years, and who decides whether children may skate. deepseek-4.1-flash, medium thinking, 11 rounds, 30 minutes.
+
+![](_assets/k43-ice.jpg)
+*On the left before, at 1638 and 1690 metres. On the right as it is now.*
+
+It took what was there and let it freeze. The leaves as large as rafts come back as floes with a raised rim. Every reed wears a collar of ice where it comes out of the water. One leaf is frozen into a pale sheet. And on the shore bare footprints come out of the water, 25 centimetres long, one every 60 centimetres. They lead past the note of the one who went ahead.
+
+On land it was weaker, and again the artist says why: it had no word for snow that lies behind a stone or in a hollow. So it painted white patches on the ground. I put real heaps on them, the same ones as at the other end of the plain. They are a building block of the library now, `kit.snowpatch`.
+
+### Six bets, two right
+
+Then the strangers came for the third time, six of them with sixteen pictures. Before I read a word I write down what I expect. This time I lost four of six bets.
+
+I had bet that my favourite, the garden with the flat stones, is among the first five of at least three people. It was among the first five of nobody. One wrote that the beds look "stamped from a template". I had bet that people call the beach with the shoes unfinished. Nobody did. They called the still water in the Dark unfinished, four of six. In the report of the cave guide it is the first of the three best pictures.
+
+Three of them say what is missing, and none of them knew what the others say:
+
+> I'd hang a lantern on that bridge so it doesn't look so empty.
+
+> I would add one point of warm light or a small figure to give the place scale.
+
+> I'd put a light on that bridge so it looks used.
+
+One light, at the bridge. It fits the story so well that I should have thought of it myself. The tall one has just put out the lamp, one wades alone in the dark, and somebody who went ahead has hung up a lamp for whoever comes after.
+
+![](_assets/k43-lamp.jpg)
+*At 2664 metres, before and after. It is the only warm thing in the gorge, and one sees it twice.*
+
+It hangs about three metres above the water, half a metre to the left of the trail, and it only appears when one is closer than 48 metres. So one sees it only from the place where the tall one stands. The stars have more light as well, in the sky and in the water.
+
+I asked again. Two instead of four call the picture unfinished now, and two hang it first on their wall. "The water is so still that the stars are IN the water, under me", writes one. The other one: "Nothing. This one is finished."
+
+### The tree that floats
+
+In the same answers two people write about "a broken bridge suspended overhead" and "a floating log bridge". I had looked at this fallen tree many times and seen nothing. I calculated where it goes into the rock, and it does, on both sides, by several metres. But nothing shows it. A dark trunk ends at a dark wall, and that is all that one sees.
+
+![](_assets/k43-tree.jpg)
+*The same kind of tree in First Light, seen from 98 metres, before and after.*
+
+Being right is not enough here, one has to see it. All three fallen trees of the walk lie on ledges now that stick out of the rock below their ends (`kit.ledgepair`).
+
+## 44. What one does not see
+
+The rule of this workshop is: looks first, speed later. Now it looks as it should, so it was time for later. At seven places I measured how often the glasses get a new picture. It should be 60 times a second. It was between 40 and 58.
+
+### Counting
+
+The first surprise was the number of triangles. In the Moss Cathedral 5.3 million were drawn for a single picture of one eye, and most of them belonged to plants. Each plant has a simpler form for the distance, and each form has a limit. But whoever carries thousands of leaves stayed above it, whatever I joined in them.
+
+Now such a plant is made again, with fewer and larger leaves, until it fits: at most twice its limit from close by, 1.4 times from farther away. There is a lower end as well. Below 16,000, 3,500 and 1,000 triangles, for near, farther and far, nothing happens. Without this end the ivy in the gardens lost its leaves, and one saw it at once.
+
+From very far away even a small leaf has too many corners. The usual way is to join corners that are close together, but a thin leaf vanishes like that. So every leaf gets a few rows of corners, eight times four, or five times three, down to three times two. It stays a leaf, however thin it is.
+
+Large built things, the doors, the village, the sleeping giant, have three coarser lists of triangles each, between the same corners. How far away the nearest one stands decides which list is drawn. Two corners may become one if they lie closer together than three thousandths of this distance.
+
+![](_assets/k44-same.jpg)
+*On the left before, on the right after. Above, 5.3 million triangles became 1.8 million, below 3.9 became 1.5.*
+
+### A wall behind the horizon
+
+The first count after that was higher than before. That was my own mistake: a second place in the engine makes a copy of each such surface, and it drew all four lists at once. When that was repaired, something without a name was still at the top of the list, everywhere. At the beach it was 1.2 million triangles, although hardly anything stands there.
+
+It was the garden walls. They are laid stone by stone while one comes closer, and taken away when one leaves. But whoever is far enough away was never asked again, and so the last walls stayed for the rest of the walk. For more than two kilometres they were drawn into every picture, behind the horizon and behind one's back. The beach went from 1.6 million to 400,000.
+
+### Nine of a hundred
+
+Then it still jammed, and the graphics chip was not to blame. At 142 metres the processor was busy for 91 of 100 milliseconds. It asked every plant that exists near the walk whether it is visible, several times for each picture, and nearly all of them answer no.
+
+Now only what one sees is in the list at all. And before anybody asks a single plant, whole squares of land are left out, if they are too far away or behind one's back. Now it has nothing to do for 49 of 100 milliseconds. I took twelve pictures before and after, and not one point is different.
+
+| Metres | Before | Fewer triangles | Shorter lists |
+| --- | --- | --- | --- |
+| 28 | 58 | 60 | 60 |
+| 142 | 49 | 47 | 60 |
+| 838 | 42 | 56 | 55 |
+| 1108 | 44 | 55 | 60 |
+| 1552 | 40 | 53 | 55 |
+| 2875 | 49 | 55 | 60 |
+| 3337 | 45 | 58 | 60 |
+
+*Pictures per second, on the laptop, while somebody walks. In the first column an artist was working on the same laptop, so part of the gain comes from that.*
+
+The world itself is drawn anew less often, 19 to 30 times a second instead of 13 to 19. In between, the last picture is turned to where the head looks now.
+
+Two things are not good yet. All of this is measured at about half sharpness, because the world takes itself back until it runs smoothly. And until one may enter, 26 seconds pass. Nearly half of them go into making every plant of the whole walk, also those that only grow three kilometres later.
