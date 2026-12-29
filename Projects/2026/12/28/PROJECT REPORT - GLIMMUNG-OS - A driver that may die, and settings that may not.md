@@ -6,6 +6,13 @@ type: project
 status: active
 created: 2026-12-28
 repo: /home/manuel/code/wesen/go-go-golems/glimmung-os
+written: 2026-12-28T16:49-05:00
+commit: eb10f9d
+code: https://github.com/go-go-golems/glimmung-os/tree/eb10f9d
+branch: main
+worktree: /home/manuel/code/wesen/go-go-golems/glimmung-os
+model: claude-opus-5-6
+session: f1f1c34d-855b-4a38-9697-7c1aa0d7b09b
 ---
 
 # A driver that may die, and settings that may not

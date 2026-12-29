@@ -6,6 +6,13 @@ type: project
 status: active
 created: 2026-12-28
 repo: /home/manuel/code/wesen/go-go-golems/glimmung-os
+written: 2026-12-28T22:25-05:00
+commit: 602f2f3
+code: https://github.com/go-go-golems/glimmung-os/tree/602f2f3
+branch: main
+worktree: /home/manuel/code/wesen/go-go-golems/glimmung-os
+model: claude-opus-5-6
+session: 189c8e61-d743-48c1-877b-9b5b971052c9
 ---
 
 # Stopping a processor that only stops itself

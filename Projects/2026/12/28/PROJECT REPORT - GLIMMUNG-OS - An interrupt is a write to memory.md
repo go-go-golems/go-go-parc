@@ -6,6 +6,13 @@ type: project
 status: active
 created: 2026-12-28
 repo: /home/manuel/code/wesen/go-go-golems/glimmung-os
+written: 2026-12-28T17:16-05:00
+commit: 260e1c1
+code: https://github.com/go-go-golems/glimmung-os/tree/260e1c1
+branch: main
+worktree: /home/manuel/code/wesen/go-go-golems/glimmung-os
+model: claude-opus-5-6
+session: f1f1c34d-855b-4a38-9697-7c1aa0d7b09b
 ---
 
 # An interrupt is a write to memory

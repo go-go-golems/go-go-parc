@@ -6,6 +6,13 @@ type: project
 status: active
 created: 2026-12-28
 repo: /home/manuel/code/wesen/go-go-golems/glimmung-os
+written: 2026-12-28T15:42-05:00
+commit: d7b9801
+code: https://github.com/go-go-golems/glimmung-os/tree/d7b9801
+branch: main
+worktree: /home/manuel/code/wesen/go-go-golems/glimmung-os
+model: claude-opus-5-6
+session: f1f1c34d-855b-4a38-9697-7c1aa0d7b09b
 ---
 
 # Replacing a program while others wait for its answer

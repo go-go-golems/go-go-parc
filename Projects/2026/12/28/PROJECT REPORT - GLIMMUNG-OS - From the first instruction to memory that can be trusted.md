@@ -6,6 +6,13 @@ type: project
 status: active
 created: 2026-12-28
 repo: /home/manuel/code/wesen/go-go-golems/glimmung-os
+written: 2026-12-28T13:37-05:00
+commit: b10f3fa
+code: https://github.com/go-go-golems/glimmung-os/tree/b10f3fa
+branch: main
+worktree: /home/manuel/code/wesen/go-go-golems/glimmung-os
+model: claude-opus-5-6
+session: 8b4edf5d-7621-4ca6-b947-59728318dfbf
 ---
 
 # From the first instruction to memory that can be trusted
