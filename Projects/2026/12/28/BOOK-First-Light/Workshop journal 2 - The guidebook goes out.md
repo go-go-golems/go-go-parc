@@ -923,3 +923,57 @@ The light was not too weak. It was not *there*. So that a meadow does not cost t
 *First it is a string of lights, and only later a house.* That sentence stood in the first brief for this place, and now it is true.
 
 Our explanation with the ceiling had sounded so good that we never checked it. We had even sent the model maker a picture with it.
+
+---
+
+## 28. Two who know the mudflats
+
+Two artists had the same brief for the Opal Shallows, the same score, and the same life: forty years of leading people across the mudflats, and watercolours in the evening. They differ in their model and in how much they think.
+
+![](_assets/k28-two.jpg)
+*1368, 1440, 1490 and 1540 metres. Above the one on glm with much thinking, after seven rounds and 21 minutes. Below the one on deepseek with medium thinking, after two of three rounds.*
+
+Both did something that nobody had done here before: they left a stretch *empty*. In the score there was a gap between the shore and the garden, and in both versions there is nothing but sky, above and below.
+
+The upper one has the best sky. Its sun hangs low above the arches from far away, and one walks towards it for a hundred and fifty metres. But the shore stayed half green. And the report speaks of somebody in a gold cloak who stands far out in the water, "seen twice and doubled in the water". We have looked for them in every picture.
+
+The lower one began with a green shore as well, full of red leaves in which the shoes drowned. It got the same hint from us as the other one, about the names of the colours. In the next round there was a beach. And before the arches grew a garden, with red flowers and leaves as large as rafts, that looks better than the score had promised.
+
+So the place is from the lower one, and the sun is from the upper one.
+
+The sun had cost both of them time. It has to turn with the path, and nobody had told them where the path goes. One wrote more than thirty lines for it. The other one built the light the wrong way round and found out two rounds later. Now one writes above *what* the sun should stand, and the machine does the turning. Whenever two people stumble over the same thing, it is not about them.
+
+![](_assets/k28-shallows.jpg)
+*The Opal Shallows as they are in the world now, from 1346 to 1690 metres.*
+
+![](_assets/k28-1515.jpg)
+*1515 metres.*
+
+---
+
+## 29. It does not look back any more
+
+There is a guide in this world, in which one can read about everything that lives here. About the tall one, the one that puts out the small lamp in the Dark, it says:
+
+> "It cannot bear lights. It does not hate them. They hurt it, as a loud voice hurts somebody who has not slept. It puts its bell over each, quite gently, and waits until it is dark. Then it goes on."
+
+Somebody had written this days ago, and nobody had built it. In the Dark one only sees that something large and black takes away the only light. The illustrator who had sketched three nights for Thirty Doors had put a lamp beside the path that has been put out, and the tall one next to it. It was a detail in one of three sketches. We took it and made a scene of it.
+
+![](_assets/k29-tall.jpg)
+*3246, 3258, 3262 and 3265 metres.*
+
+The first three lamps on the moor are out already. It stands at the fourth, in front of a house with thirty lit doors, and lowers its bell. And the small one, whose lamp it had once put out, turns its light down until both of you have gone past. It has learned something in the Dark. It is not afraid, it is considerate.
+
+While we wrote this, we noticed that the small one can do much more than run ahead. When it looks at something, one looks there as well. So it has learned to find things. In the clearing it stands beside the hat, on the beach beside the shoes, and in the camp beside the fourth blanket.
+
+![](_assets/k29-shows.jpg)
+*838, 1372 and 3624 metres.*
+
+And that led to the end. The first people who met it had written: *"It kept looking back the way we had come, as if somebody was missing."* That is what it does. For three and a half kilometres it runs ahead, stops, and looks back.
+
+![](_assets/k29-end.jpg)
+*3666 metres.*
+
+At the end it stands in the row with the others. It looks at the sun, and it does not turn around any more. Its lamp is out, because it is morning. Between the child and the small one there is room for one more, and through this gap runs the light of the sun on the water.
+
+This was the last sentence of a story that had been lying in our own texts for four days, in four different places. We only had to read them one after the other.
