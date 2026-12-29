@@ -327,3 +327,8 @@ python3 -m http.server 8400 --bind 127.0.0.1 --directory /tmp/ninety-nine
 5. Load the page again and go back to the ring. The figure should still be there. In night 2 no place should be taken.
 
 `node nine/game/checks/stays.mjs <folder>` does the same with real key presses in Chrome and in Firefox. We run it on a second computer, with `studio/far.sh nine/game/checks/stays.mjs ../tmp/<folder>`. On 29 December it passed in both browsers. `everyplace.mjs`, in the same folder, goes to the free places of all ten districts and then takes the last train. What neither the program nor you can find out this way is what happens to somebody who does not know about the ring.
+
+## Related
+
+- [[ARTICLE - Ninety-Nine - Workshop journal of one night|Workshop journal of one night]]
+- [[ARTICLE - Ninety-Nine - Workshop journal of the day after|Workshop journal of the day after]]: the plain fills, and what the first tests on phones found
