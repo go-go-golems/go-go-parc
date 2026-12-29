@@ -1647,3 +1647,48 @@ Now only what one sees is in the list at all. And before anybody asks a single p
 The world itself is drawn anew less often, 19 to 30 times a second instead of 13 to 19. In between, the last picture is turned to where the head looks now.
 
 Two things are not good yet. All of this is measured at about half sharpness, because the world takes itself back until it runs smoothly. And until one may enter, 26 seconds pass. Nearly half of them go into making every plant of the whole walk, also those that only grow three kilometres later.
+
+## 45. Online, and the first visitor
+
+At eleven minutes past one at night the walk as it is now went online, for everybody who has a browser. Ten minutes later I knew things about it that no picture had told me.
+
+### An empty beginning
+
+The first message was that the beginning is a bit empty. I looked at my picture of the first metre: a snail house as high as a cottage, toadstools, a path. The visitor saw something else. A browser may keep a page for ten minutes, and this one still had the page of 24 December. So the title now says at the bottom which version one is looking at. I had never thought of that, because I always see the newest one.
+
+But the wish behind it was right all the same: one wants to be somewhere at once.
+
+![](_assets/k45-keys.jpg)
+*The title, the bar while a place grows, and two landings by chance.*
+
+- The space bar jumps to another place. There are 34 of them, all on the trail, and none comes back before all have been there. I took sixty pictures of what one sees on arrival and kept only the places where one sees something at once.
+- "Surprise me" on the title starts at one of them.
+- Walking and running are 1.6 times as fast: 2.2 and 4.8 metres a second.
+- While a place grows, a bar shows how far it is, with the name of the place and one key to learn. Before, it was simply dark.
+
+### Trees that jump
+
+Then a picture came, some trees on a hill, and one sentence: "these trees jitter when i walk". And a little later: "only when I move it seems, they go back to a fixed position?"
+
+That second sentence was worth more than the picture. The world is drawn anew 19 to 30 times a second, but the display wants 60 pictures. In between, the page takes the last picture and shifts it to where the visitor is by now, near things a lot and far things hardly at all. Whoever stands still never sees this. And all my tools stand still.
+
+So I built one that walks. It draws a picture, moves the head by eleven centimetres, lets the page shift the old picture along, and puts it next to the one that would be right.
+
+![](_assets/k45-crowns.jpg)
+*At 300 and 398 metres, on the left before, on the right after. The left one was there for a sixtieth of a second, again and again.*
+
+The crowns of these trees are smooth bodies with leaves painted on them. So that nobody sees how smooth they are, there were gaps between the leaves at the edge, for the sky to shine through. But before anything is painted, a first round notes how far away everything is, and this round knew nothing of the gaps. So these points were reserved, and then nobody painted them. They stayed black. And what stays empty has a distance of one metre, because that is the number that stands in an empty picture.
+
+A crown 80 metres away had points in it that lay one metre in front of the eye. When the visitor moved, the page pulled everything around them along.
+
+Now the gaps are painted dark, as one sees into a crown, and a point that nobody has painted counts as very far away. The small black dots in the trees are gone as well. They were in my pictures all the time, and I never asked where they came from.
+
+*Rule: whoever checks something that moves has to move.*
+
+### What one waits for
+
+Then: "it takes a while". That was true, 26 seconds on the laptop. I measured how long each of the 550 plants and things takes to be made, and expected many small numbers. A single tree took 2.8 seconds. It carries thousands of leaves, so it was made again with less detail, as I described in the last entry. But this tree does not know what less detail means. It came out the same every time, and was asked again, four times for each of its three forms. Now nobody asks again if the first try changes nothing.
+
+The other thing was the order. Before one could enter, everything was made that grows anywhere on these 3.7 kilometres. Now only what grows around the starting point is made first. Everything else follows in steps of a few milliseconds while one is already walking, first what one will come to next.
+
+That makes 17 seconds instead of 26, and 60 pictures a second meanwhile. All 620 forms have exactly as many triangles as before, and twelve places look the same, point by point.
