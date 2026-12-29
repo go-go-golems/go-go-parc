@@ -1328,7 +1328,7 @@ What they wrote between them reads like a diary:
 
 ### The bucket was a bucket
 
-For eleven rounds, strangers said "bucket", and the potter changed the walls, the bands and the glaze. Then I looked into the file of the chapter, and there I found my own number. I had made the cup half as large again in the snow than everywhere else, so that one finds it. It was 57 centimetres wide.
+Round after round, strangers said "bucket", "barrel" or "can", and the potter changed the walls, the bands and the glaze. Then I looked into the file of the chapter, and there I found my own number. I had made the cup half as large again in the snow than everywhere else, so that one finds it. It was 57 centimetres wide.
 
 A thing with a handle, 57 centimetres wide, beside footprints. All of them were right.
 
@@ -1349,7 +1349,7 @@ I was about to write down that this model does not listen. Then I searched its r
 
 This is what had happened. My messages came out in the middle of what our picture program prints. The potter had put `| tail -3` behind it, "only show me the last three lines", to save themselves the reading. And the program had noted down that the message was read.
 
-Then I counted, over all artists of the last days. In 171 of 224 rounds, somebody had cut the output like this. Of my 22 messages, six had never arrived, and one only in part. One of the six had gone to a photographer in the snow, and I had compared their work with that of somebody else who had got theirs. I have added that to the playbook.
+Then I counted, over all artists of the last days. In 171 of 224 rounds, somebody had cut the output like this. Of my 23 messages, six had never arrived, and one only in part. One of the six had gone to a photographer in the snow, and I had compared their work with that of somebody else who had got theirs. I have added that to the playbook.
 
 Now a message stops the work. It stands in the last line, and nothing goes on until there is an answer. Two minutes later, there was one:
 
