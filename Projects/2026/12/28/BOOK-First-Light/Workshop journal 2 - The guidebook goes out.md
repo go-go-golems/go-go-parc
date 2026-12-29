@@ -1445,3 +1445,77 @@ In every cave there is water that nobody notices as long as the lamp burns, beca
 *My draft: on the left 2664 metres. The lamp is out, and one stands between two skies. On the right one looks back from 2676.*
 
 The idea is right, and the picture is not. Walls and water have the same tone, and the stars are too faint. Somebody else is taking over now. For forty years, they have led people through a cave and switched off the light at its deepest point. First they write their tour, six places and what they would say there. Then they build it, so that nobody has to say it.
+
+## 42. The ground under one's feet
+
+Three things that everybody looks at in every picture, and that nobody had ever worked on: the water one stands in, the plank of a bench, and the trail.
+
+### Water that remembers a step
+
+First the pale spots on my black water. They were foam. Wherever water is about 5, 17 or 33 centimetres deep, the engine draws fine lines of it, as on a shore. I had flooded a whole floor a finger deep, so the shore was everywhere. The mood of a place has a new word now, `still: 1`: no ripple, no foam, and one sees the stars right below one's feet.
+
+![](_assets/k42-water.jpg)
+*Above 2664 metres in the Dark, before and after. Below one looks back at one's own steps, at 1560 and 2690 metres.*
+
+Then I noticed what was missing. Whoever walks through the snow here leaves footprints, and has for a long time. In water, nothing happened at all, not even in the Opal Shallows, where one wades for 270 metres. So now a ring runs outwards from each step.
+
+![](_assets/k42-rings.jpg)
+*On the left my first rings. In the middle and on the right as they are now.*
+
+The first ones were as thick as a rope and gone after three seconds. They looked like hoops that somebody had thrown into the water. These are the numbers now: a ring is five centimetres wide and grows by two each second, runs half a metre in a second, and fades within five. It does two things. On its crest lies a thin line of light, and everything that is mirrored there bends. The second one matters more. In the Shallows, the great arches with their flowers shatter when one walks through them, and then slowly put themselves together again.
+
+The small one with the lamp makes rings as well, half as strong. It hops, and each time it lands there is one.
+
+### The camera was too fast
+
+I always check whether a change has touched anything that it should not touch. I take the same pictures as before, and a program counts how many points differ. It should be zero. At 142 metres, 393,203 of 1.3 million points were different. And they did not lie in the water there, but on dry ground, around the small one with the lamp.
+
+I took it twice more. Once it was zero, and once it was 393,203 again.
+
+So the picture did not depend on my change, but on chance. The world decides only four times a second which lamps shine on the ground, because that takes some work. The camera takes its picture faster than that. So in some pictures the small one had a lamp that lit nothing, and nobody had noticed, me included. Now the camera waits for the lamps. Two runs are the same again, to the point.
+
+### A bench that nobody saw
+
+At Thirty Doors a cup of tea stands on a bench. Five visitors have described the picture. For one it stood on "a leaf-shaped table", for one on "a flat leaf", for a child on "a stone table", for one on "a desk on the grass", and for another child on "a table". Nobody wrote the word bench.
+
+![](_assets/k42-bench.jpg)
+*On the left as it was, on the right as it is.*
+
+They were right. The plank was a stone from the library, long and pointed at both ends. Now it is a board. My first board had stripes running across it, like a doormat, because the paint always draws the grain upright. So I built the board standing up, and then laid it down. The hat had to go as well. There are enough hats in this world, and two things on a bench are a still life. One cup is a gift.
+
+### The saw
+
+Then I looked for the weakest thing in the pictures of the last visit. I expected some plant or some rock. It was the trail. It is in nearly every picture, always at the front, always in the middle, and it was a pale band with a blurred edge. Everything beside it was drawn with a pen.
+
+![](_assets/k42-trail.jpg)
+*The Night Bloom at 2866 metres: before, my first attempt, and now.*
+
+Grass should hang over the edge. So I drew blades, and got a saw. All teeth were different in length, and still it was a saw, because one stood beside the other without a gap. Grass does not grow like that. It grows in tufts: here a few blades, and then nothing for a while, only an edge that feet have worn. Since then it looks as if somebody had drawn the trail with one stroke.
+
+There had also been a dark rim along both sides. On grass it was good. On the beach, where the trail has the colour of the sand, it was all that one saw, and it looked like the tracks of a cart. Now there is a rim only where the trail has another colour than the ground.
+
+![](_assets/k42-beach.jpg)
+*Three pairs of shoes at 1372 metres. On the left somebody seems to have driven a cart into the water. On the right three have taken off their shoes.*
+
+### And then let go
+
+In the Hanging Gardens I did not want a better edge. I wanted another trail. "Somebody planted this, and then let go" is the sentence of the chapter. Whoever builds walls of dry stone and plants beds on top of them also lays a path. And whoever lets go does not put back the stones that go missing.
+
+![](_assets/k42-garden.jpg)
+*Upper left before. The other three as it is now, at 1108, 1040 and 1240 metres.*
+
+It is one number, `paved: .92`. Eight of a hundred stones are missing, and more of them at the edge than in the middle. Moss grows in the joints. Then the lawn could no longer stay as it was, since between the red flowers it was a green cloth. So small white flowers stand in it now, low grass comes up around the stones, and petals lie on the path. They have fallen from the trees on the walls. Nobody sweeps them up.
+
+I had this sentence in front of me for five days. The place only tells it since this evening.
+
+### For somebody with ears
+
+The one who records forests is done, after 17 rounds. Eight places have a sound of their own: a waterfall, two fires, drops, waves at the arches, four cups of tea, and people who talk behind the doors of the tower.
+
+![](_assets/k42-sounds.jpg)
+*A walk as a picture: time runs to the right, high tones are at the top. Grey is what was there before. Above in the snow one sees every step, then somebody stops, and there is a small yellow cloud. That is the tea. Below the waterfall of First Light.*
+
+What I like best is how little it is. One hears the tea in the snow from about four metres away, and the cups at the two fires only if one leaves the trail and goes there. In the Dark there is nothing at all.
+
+But the artist cannot hear, and neither can I. We have measured where a sound rises above the others, and that is all we know. So the page in the browser can play sounds now, and eight walks hang there, with one question below them: does the fire sound like a fire?
+
