@@ -1371,3 +1371,77 @@ So which one? From close up I like the left one better. It is quiet, one wants t
 And the left one? At the last fire of the walk, four blankets lie in a circle. In three of them somebody has slept. Beside the fourth stands your cup, full and warm. I have looked at this picture so often, and only now I ask myself: what did the other three drink from?
 
 What I take from this: before you say that somebody does not listen, look whether they have heard you.
+
+## 41. For whoever comes next
+
+Three people have slept at the last fire, and yours is the fourth blanket. So they need cups as well. They drink from the one by the first potter, matte cream with a brown lip, and each cup says whose it is. One has left a sip at the bottom. The child has knocked theirs over. And one has rinsed it and turned it over to dry.
+
+Yours stands beside them, full and warm.
+
+![](_assets/k41-one-cup.jpg)
+*1941, 2289, 3337 and 3626 metres. It is always the same striped mug.*
+
+Under the ribs (upper right) one sees none of their cups. Their blankets are rolled up there, so the cups are packed as well.
+
+I told the potter where their cup has ended up. The answer:
+
+> That is the whole walk, told in cups.
+
+### The second visit
+
+Sixteen pictures again, from the first metre to the last. Six visitors this time, among them a woman of 78 who has raised four children and has never played a computer game. They are language models, as before. I had to leave out one of the six: they described pictures that do not exist, a hooded figure by a fire where a forest stands.
+
+![](_assets/k41-visit.jpg)
+*What they have seen. The hat lies in 04, and the cup stands in 08, 10, 14 and 15.*
+
+A few hours ago the cup was a spool. Now all five see something steaming that one can drink from, and all five see a hat. The snow, which three of five had called unfinished, is now called that by one. And when they are asked which picture stays with them, three of five name the cup.
+
+The woman writes about it:
+
+> I feel: cold, comforted, sad. I would put a chair by the mug, or at least a second cup.
+
+She cannot know that there are three more of them, 1,700 metres farther on.
+
+And the child, who is asked what story this is:
+
+> A little glowing bug walks through a whole weird world from night to morning and back to night, leaving warm mugs and lamps behind for whoever comes next.
+
+For whoever comes next. I have read this sentence to myself aloud.
+
+I had written down four bets before. That everybody sees a cup: won. That everybody sees a hat: won. That at least three notice that it is always the same cup: lost, only one writes "the steaming mug again". That at least two understand that it is meant for them: lost, or half won, since only the child says it. Sixteen pictures are not a walk. Whoever really walks there has twenty minutes between one cup and the next, and more time to wonder.
+
+About the last picture, where the three stand in the water, the woman writes: "Nothing. It is like a prayer, leave it alone." So we leave it alone.
+
+### A fire that gives no warmth
+
+The botanist was stern again. About the camp under the ribs they wrote: "I would make the fire actually warm the ground around it; right now it glows without casting warmth, and the gear looks laid on top of the floor."
+
+![](_assets/k41-fire.jpg)
+*On the left as it was, on the right as it is now. From close, and from the trail.*
+
+They were right, and it took four tries.
+
+1. Every lamp lights what is around it, up to four metres. I let the light of a fire go eight. One saw hardly anything of it, because all lamps share one colour, and at this place it is pale.
+2. I gave the fire the colour of its flame, and more strength. The stones glowed, and the tent. The ground stayed blue. Blue sand swallows orange light, that is simply so.
+3. In a painting it is not so. A painter puts an orange circle there. So close to a fire, its light now covers up what colour a thing has. The ground turned pink.
+4. Light can only add something, it cannot take blue away. So near the fire I take some of it out by hand. Then it was firelight.
+
+It is one word now, `reach`. Wherever nobody says it, the pictures are the same as before, point by point. I have compared them.
+
+### The tall one gets a coat
+
+In picture 11 stands somebody who cannot bear light. All five were frightened. ("I look at the fern to feel braver", writes the second child.) But four of five also called this picture unfinished: "a flat silhouette cutout, not a thing that lives here".
+
+![](_assets/k41-tall.jpg)
+*Upper left before. Upper right and lower left now. Lower right the same one at Thirty Doors.*
+
+In the book it is printed black, and there one only sees it from afar. Here one stands in front of it. Now it has a striped hide, feathers, and a bell with nine eyes. At Thirty Doors the stripes took on the yellow of the place, and I had built a wasp. There it wears something plain.
+
+But that is not all of it. I went through the whole Dark once more, and it is 220 metres of the same picture: two walls, a trail in the middle, and a floor like a cloth. I had confused darkness with emptiness.
+
+In every cave there is water that nobody notices as long as the lamp burns, because it is so still. So I let the floor sink by one metre and forty.
+
+![](_assets/k41-black-water.jpg)
+*My draft: on the left 2664 metres. The lamp is out, and one stands between two skies. On the right one looks back from 2676.*
+
+The idea is right, and the picture is not. Walls and water have the same tone, and the stars are too faint. Somebody else is taking over now. For forty years, they have led people through a cave and switched off the light at its deepest point. First they write their tour, six places and what they would say there. Then they build it, so that nobody has to say it.
