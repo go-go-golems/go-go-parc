@@ -132,6 +132,16 @@ The same test after the repair: the title, the arrival, five seconds later, a lo
 
 **What followed.** Behind the first fault there was a second one: every photograph in the album was black. WebKit copies a picture only when somebody looks at the copy, and by then the game had already cleared up. Now the album looks at its photograph first. The test takes one, too, right after the arrival, and it looks at all of its own: noise is a fault now, and so is a missing valley.
 
+### A full room and an empty one
+
+![A full room and an empty one](_assets/ninety-nine-day-2-09-a-full-room-and-an-empty-one.jpg)
+
+The same person in the same room, once with a piano, a chest, two desks, a lantern and a kettle, and once alone. It is one of the pairs that were drawn for the art guidebook of Ninety-Nine: twenty-six rules, each with a picture, a reason, a way to do it and a way to check it.
+
+**Verdict.** The pair says it faster than the text. On the left one hardly sees that these legs are twice as long as they should be.
+
+**What followed.** While I compared the pictures of the book with its rules, one of our own pictures broke one. In the Dry River the two who fish pull a shadow out of the stones and hold it by its head, and from far away it looks like somebody who hangs there. Nothing in this valley may look like that. The picture is out of the book, and the shadow in the game is a task now.
+
 ## What is still missing
 
 As far as we know, no real phone has opened the valley yet, neither an Android phone nor an iPhone. Nobody has stood in it with real glasses on. And nobody has told us how it sounds, we have only measured its sounds. The new version went online the same afternoon.
