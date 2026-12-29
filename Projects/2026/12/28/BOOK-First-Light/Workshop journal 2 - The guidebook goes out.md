@@ -836,3 +836,90 @@ Two artists have it now. Both are somebody who has led people across the mudflat
 
 **And the second wall?** The glm that had taken the natural rock for its own stones worked on for forty more minutes after our message. It found one real mistake, and then it calculated how rows of stones begin and end. We had asked it to colour its stones red, so that it sees where they are. It never did. After a hundred minutes there was no wall in any picture, and we stopped it. For rough, bold ideas we ask glm. What has to be *seen* while it is being built goes to deepseek.
 
+
+---
+
+## 25. The fourth blanket
+
+*The way ends where the day begins.* That is the sentence of the last chapter. And this is how the way ended until today:
+
+![](_assets/k25-before.jpg)
+*3606 and 3655 metres. A red meadow and a tent. The sea is the pale strip at the back.*
+
+We wanted to know what one should *see* at the end, so we read everything that has been written along the way. Three people have gone ahead of the visitor, and they leave notes under small piles of stones. The first one lies at 40 metres: *"We left before it was light. If the stones are still warm, you are not far behind. Come after us."* At 132 metres they write about the small animal with the lamp: *"It did not want to come with us. It kept looking back the way we had come, as if somebody was missing."* And about the camp by the sea it says: *"Four blankets lie around the fire. Three of them have been slept in."*
+
+These sentences have been there for four days. Somebody is missing, and it is the visitor. We had written that ourselves, and then we had built a meadow with a tent. There was not a single blanket. The three stood beside the tent, and nobody would have thought that they were waiting.
+
+Now there are four blankets.
+
+![](_assets/k25-blankets.jpg)
+*3625 metres, to the right. Three are thrown back. The fourth one is smooth, and beside it stands a cup that is still warm.*
+
+And the end is an end. Dunes hide the sea, until one stands in a gap at 3562 metres and it is there, all at once. The sun is half out of the water, and it rises while one walks down to the beach. The path does not stop in front of the sea. It goes in.
+
+![](_assets/k25-shore.jpg)
+*From 3490 metres to the last step. The first three pictures are the hour before sunrise.*
+
+The three stand there, up to their ankles in the water, and look at the sun. There is a gap in their row.
+
+![](_assets/k25-row.jpg)
+*3666 metres. A few more steps.*
+
+Nobody explains this gap, and nothing happens when one steps into it. We have thought about a sound, or about somebody who turns their head. For now we leave it alone.
+
+---
+
+## 26. The one who is never in the picture
+
+*Something small is awake.* That is the first sentence of the whole walk. It is about the small one with the lamp. It sleeps eight metres from the start, and when the visitor comes close, it wakes up. From then on it goes along. It runs ahead, waits beside the path and looks back. In the Dark, a tall one puts out its lamp, and one walks on without it for almost three hundred metres.
+
+The artists have taken more than nine hundred pictures of this world so far. It is in none of them.
+
+The reason is simple. The cameras of the studio build the land, the plants and the things. The small one is made by the page that a visitor opens, and the cameras do not open that page. So nobody has ever composed a view with it, and nobody has noticed.
+
+Now one can ask the camera for it, and these are the first pictures:
+
+![](_assets/k26-friend.jpg)
+*9, 24, 600 and 1540 metres, then 3280, 3350, 3666 and 2640. At 2640 metres its lamp has been put out, so one looks for it in vain.*
+
+At 1540 metres it stands in the water between the rings and has a reflection. We had not planned that, and it is lovely. But look at the first picture. This is the one event of the first minute, and one has to search for it. It sits behind an orange mushroom, and all around it other mushrooms shine just as brightly.
+
+The plan of the world had already said so this afternoon: "At the moment too many mushrooms shine as brightly as it does." We had written it down and gone on. One has to *see* a thing like that.
+
+Now everything in this hollow is blue, and what glows there is cold and faint. There is one exception.
+
+![](_assets/k26-hollow.jpg)
+*1, 7 and 28 metres, then 60, 78 and 90. In the first picture it is still asleep, a grey ball to the right of the path.*
+
+The blue lasts until the gorge, and there the first sun lies on the rock. Before, it ended after twenty metres, in the middle of the bowl, because the light of the next chapter already began there.
+
+What we take from this is a question that belongs in the guidebook: *what does the visitor see that our cameras do not?*
+
+---
+
+## 27. Thirty doors, and all of them are open
+
+A model maker had the task of giving the tower real doors, with a deepseek that thinks a lot. In the first round there were a few yellow slivers. The doors sat inside the shell, and only their corners looked out.
+
+Then it began to think about how one cuts a round hole into a shell that winds upwards. It thought for 63,000 characters without a pause. That is almost as long as the first twenty-four entries of this logbook together, and it was a good thought. Before it came to an end, the connection broke, and everything was gone.
+
+Not quite everything. The session keeps a log, and the thought was in there. We gave its end back to the model maker, as a note: *your last thought was right*. Six minutes later there was a door with light in it, and in front of the light sat somebody with a straw hat.
+
+![](_assets/k27-rounds.jpg)
+*Round 1 and round 2, then two pictures of round 4.*
+
+The tool does this by itself now. If a thought breaks off, the next session finds the end of it on its table.
+
+From far away, the upper doors stayed dark. We had an explanation: one looks up from below, and sees the ceiling of the room, where no light falls. So the model maker put a disc of light right behind each opening. They stayed dark. We made the doors at the top larger, and let the light swell out of their frames. They stayed dark.
+
+![](_assets/k27-grey.jpg)
+*From 3280, 3300 and 3310 metres, with all of these corrections.*
+
+The light was not too weak. It was not *there*. So that a meadow does not cost too much, the engine leaves out whatever looks smaller than about fifty dots of the display. That is right for a blade of grass. But at night, a light is the last thing that one sees of a house. What glows now stays until it is five times smaller than that.
+
+![](_assets/k27-tower.jpg)
+*3230, 3280 and 3300 metres, then 3310, 3322 and 3336.*
+
+*First it is a string of lights, and only later a house.* That sentence stood in the first brief for this place, and now it is true.
+
+Our explanation with the ceiling had sounded so good that we never checked it. We had even sent the model maker a picture with it.
