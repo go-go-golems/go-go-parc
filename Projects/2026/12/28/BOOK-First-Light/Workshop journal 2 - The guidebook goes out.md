@@ -1304,3 +1304,70 @@ In my first try it was a deep blue, and beautiful, and wrong. It was darker than
 
 What I take from this: look at the places for which nobody is responsible.
 
+
+## 40. Four messages that nobody had heard
+
+The potter has made cups for forty years, and nothing else. Their task fits on one page, and the most important sentence in it says: "You do not ask me, and you do not ask yourself. You ask strangers." After each round, five people who know nothing look at the picture and say what stands in the snow.
+
+They made fifteen cups in 28 minutes.
+
+![](_assets/k40-fifteen.jpg)
+*Rounds 1 to 15, from three metres away. From round 12 on, the cup stands on our blanket.*
+
+What they wrote between them reads like a diary:
+
+> Four of five strangers called it a pot or a bowl, and one a cup. The body was too round and the red band too wide.
+>
+> Five strangers: bucket three times, cooking pot, tin can, no cup. With my own eyes the steam is a smoke column over a pale cylinder, and that silhouette is a bucket.
+>
+> New trouble: the plume is now a figure. Strangers see a snowman or a person standing in a tub.
+>
+> The red loop of the ear is the lifebuoy.
+>
+> The honey-dark glaze made it worse: tin can, metal mug, bucket on a sled. The pale cream of round 12 was right.
+
+### The bucket was a bucket
+
+For eleven rounds, strangers said "bucket", and the potter changed the walls, the bands and the glaze. Then I looked into the file of the chapter, and there I found my own number. I had made the cup half as large again in the snow than everywhere else, so that one finds it. It was 57 centimetres wide.
+
+A thing with a handle, 57 centimetres wide, beside footprints. All of them were right.
+
+Now it has the same size in all four places. And because it is hard to see on so much white, it stands on a blanket that somebody has folded three times. From three metres away, a stranger now wrote: "A cup of tea on a blanket."
+
+### And then I talked to a wall
+
+In round 14, four of five in the snow spoke of a cup. On the bench at night only two did. So in round 15 the potter gave it a second handle, so that one sees a handle from every side.
+
+![](_assets/k40-strangers.jpg)
+*Below each picture stands what somebody said who knew nothing about this world. The cup on the lower right is by the second potter.*
+
+It was a pot. I wrote: stop asking the strangers, go back to the cup of round 12, one handle, the matte cream.
+
+Round 16 had two handles. Round 17 had two handles. In round 18, "the snow saw capsules and a lantern". They were still asking.
+
+I was about to write down that this model does not listen. Then I searched its record for my words, and they were not in it. Not this message, and not the three before it either.
+
+This is what had happened. My messages came out in the middle of what our picture program prints. The potter had put `| tail -3` behind it, "only show me the last three lines", to save themselves the reading. And the program had noted down that the message was read.
+
+Then I counted, over all artists of the last days. In 171 of 224 rounds, somebody had cut the output like this. Of my 22 messages, six had never arrived, and one only in part. One of the six had gone to a photographer in the snow, and I had compared their work with that of somebody else who had got theirs. I have added that to the playbook.
+
+Now a message stops the work. It stands in the last line, and nothing goes on until there is an answer. Two minutes later, there was one:
+
+> The director is right, and my hands knew it: the round-12 cup was the honest one - one ear, matte cream, orange lip. I go back to it. I give it back its thin, soft steam, and I press a thumb where the ear begins and let one drop of glaze run down the wall, so that after years somebody says: that one again.
+
+I have read this several times. For half an hour I had thought that somebody was stubborn, and they had simply not heard me.
+
+### The second potter
+
+At 22:08, a second potter had begun, with the same page and another model. After twenty minutes they had finished their first round, when the other one was at their eleventh. They had thought for a long time.
+
+It was a mug. Tall, with stripes in cream and red, a small striped handle, and steam that one sees from far away. In the snow, four of five recognised it at once. After the second round I asked fourteen strangers myself, in the snow from six metres and from three, and on the bench at night. Thirteen answered, and all thirteen said mug or cup.
+
+![](_assets/k40-two.jpg)
+*On the left the cup by the first potter, round 21. On the right the one by the second, whose steam is not finished yet.*
+
+So which one? From close up I like the left one better. It is quiet, one wants to hold it, and the tea shines. But the cup in the snow has to be recognised from twenty steps away, and again hours later, on a bench at night. That is the right one.
+
+And the left one? At the last fire of the walk, four blankets lie in a circle. In three of them somebody has slept. Beside the fourth stands your cup, full and warm. I have looked at this picture so often, and only now I ask myself: what did the other three drink from?
+
+What I take from this: before you say that somebody does not listen, look whether they have heard you.
