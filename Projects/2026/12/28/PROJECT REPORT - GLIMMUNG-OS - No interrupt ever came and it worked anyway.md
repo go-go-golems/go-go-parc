@@ -214,6 +214,8 @@ A mistake of 1 in 40 had become one of 1 in 1. The last line says why the simula
 ## What is still open
 
 - **Slow restarts.** On the computer with the Arm processor, a part of the restarts after a crash takes 20 seconds and more. The processor is reset by then, and QEMU has not reported the end of the reset. Of 24 restarts that were ordered from outside, none was slow. We excluded the stored record, the disk, and the way we observe. With an older QEMU on another computer the tests pass. We do not know the reason.
+
+  *Added later on 28 December 2026:* the reason is a sleeping QEMU. The order to restart arrives, and the main thread of QEMU 10.2.1 sometimes sleeps until something else wakes it. Any question to QEMU did that, even the one for its version, and the restart followed within 10 ms. So each of our looks at a slow machine had ended what we wanted to see. A timer that wakes QEMU every 100 ms is in `tools/aarch64/qemu.sh` now: 12 of 50 restarts were slow without it, and none of 50 with it. Why QEMU misses the order is still not known.
 - **Caches.** On this processor KVM can keep all memory of a virtual machine in the cache. So a missing instruction for the cache still shows nowhere. Only a start without Linux below us will tell.
 - **The monitor**, our second kernel for development, still only observes on Arm. On Intel it can stop and replace the nucleus.
 
