@@ -1207,3 +1207,100 @@ In the second one, I know in every picture where I am, and at what time of the d
 
 What I cannot judge any more is whether somebody else sees that too. I have seen each of these places far too often. So next, three people walk through all of it who have never been there: somebody without any explanation, a botanist, and a child who gets bored quickly.
 
+## 38. A spinning top in the snow
+
+Sixteen pictures, from the first metre to the last one. Five people have looked at them who know nothing about this world: twice somebody without a profession, twice a child of ten, and once a botanist. They are language models, on two different models. (A sixth one was to be an old woman who has never played a game. Her connection broke, so she has not answered.) They get a question about each picture, and in the end they say what they would hang on their wall, what is unfinished, what they remember, and what story it tells.
+
+![](_assets/k38-visit.jpg)
+*What they have seen.*
+
+As always, I had written down before what I expect.
+
+**What is right.** All five understood the shoes at the shore, and nobody had to explain them. One remembers them best: "the row of boots left at the waterline". The child says: "like a family took them off and walked into the sea and never came back". All five see the camp below the ribs, the empty blankets on the beach, and the three in the water. "The empty beds say more than a person would", writes the botanist.
+
+And one of them has told our story, in one sentence, without anybody having told it to them:
+
+> A whole world where everything glows a bit and everybody left before you arrived, and the only one who stayed to walk it with you is a spider with a lamp on its back.
+
+**What is wrong.** The most important thing of all. In picture 9 stands a cup of tea in the middle of the snow. Three people have made it, and they have left it for you, although they have never seen you. It stands in four places. Whoever understands it understands the whole walk.
+
+They saw: a striped spinning top. A weird spool thing. A striped top-like object with a thin spike. A small bowl with a white sprout. A bowl with smoke coming out of it. At the tower it was a cauldron, a steaming pot, a smoking bowl and a teapot.
+
+Nobody saw a cup.
+
+![](_assets/k38-what-is-it.jpg)
+*On the left what they saw in the snow. On the right what they saw in the forest: a hat that somebody has lost. Two of the five saw somebody sitting there, one saw a stone with rings, and one recognised it.*
+
+I had looked at this cup so often that I did not see it any more. I had even written about it that one recognises it. And then one looks once more, and it is simple: it has no handle.
+
+Three of the five called this picture unfinished. "A blank white floor with a spool on it." I had meant it to be empty, so that one thing stands in the emptiness and is warm. If one does not know what the thing is, what remains is only empty.
+
+### Asking instead of guessing
+
+From this came a tool. `studio/ask.sh` shows one picture to strangers and asks one question. Not "do you see the cup?", because whoever is asked for a cup will find one. But: what is this?
+
+I tried it on the hat first, because I was sure there. If it does not lie flat, but leans against a stone, one can look below it, and then everybody sees that nobody is there. I built it, I liked it, and I asked ten strangers.
+
+*A large mushroom. A striped snail shell. A large mushroom. A giant snail shell.*
+
+Nobody said hat. When it lay flat, half of them had still recognised it. I had made it worse, and without asking I would have been proud of it.
+
+Then I read the note that lies beside it. "You forgot your hat." So it does not belong to the others with their pointed hats at all. It is yours. It may look as everybody knows a hat.
+
+![](_assets/k38-hat.jpg)
+*On the left my idea. On the right the hat that lies there now.*
+
+Ten strangers again, eight answers, and all eight said: a straw hat. Five of them added the red ribbon.
+
+A potter is at work on the cup.
+
+## 39. The day that came back
+
+Each of our artists has one chapter, and takes pictures of it from its first metre to its last one. And I look at their pictures. So nobody had ever looked at the places in between.
+
+There are eleven of them. I took three pictures of each. In the second row there was this:
+
+![](_assets/k39-day.jpg)
+*Above, how it was: 2476, 2500 and 2524 metres. Below, now.*
+
+Late evening. Bright day. Dusk. Within fifty metres. In our plan stands the sentence "the day never goes back", and here it did, in the middle of the evening.
+
+The reason was dull. The list of lights of one chapter ended at 2480 metres. That of the next one began at 2600. In between there was nothing, and where there is nothing, the engine takes the colours that the chapter had on its very first day. That was a day in vermilion.
+
+On our page with all words there is a sentence about this. It says: if the chapter beside yours has a light of its own, use its numbers and its mood. I wrote it. I have kept to it at none of these places.
+
+Now the light of the snow goes over into the light of the bones, and that into the Dark. And because it goes over, something has come about that nobody had planned:
+
+![](_assets/k39-last-snow.jpg)
+*2070, 2095, 2115 and 2135 metres. At 2095 the last snow lies on the first orange leaves.*
+
+### A switch in the forest
+
+Then I had it calculated how much the colours change within each single metre. If one walks, a metre takes less than a second. At 801 metres, where the crowns close over the trail, the light went from bright to dark within two steps.
+
+![](_assets/k39-forest.jpg)
+*Above: 799 and 803 metres before. Below: 784, 794, 804 and 826 metres now. The crowns close over twenty-five metres.*
+
+In a picture one never sees that. A picture is always either before it or behind it. The checking tool now calculates this for every chapter, and says: "as if somebody had pressed a switch".
+
+### The blue hour
+
+The last seam goes from the tower to the sea. The night there is green like a bottle, and the morning begins in pink. Green and pink are opposites. If one mixes them, both disappear. For thirty metres, everything was grey.
+
+So something has to lie in between that gets along with both. In reality it is there every morning: the blue hour.
+
+![](_assets/k39-blue-hour.jpg)
+*3436, 3450, 3460, 3472, 3484 and 3496 metres.*
+
+In my first try it was a deep blue, and beautiful, and wrong. It was darker than the night before it. Shortly before morning it gets lighter. One tone up, and it was right.
+
+| Where | What was there | What I have changed |
+| --- | --- | --- |
+| 1716 | the shallows and the snow both had a list of lights there, over fourteen metres | both end and begin at 1716, with the same numbers |
+| 2090 to 2160 | a turquoise sky after a violet one | the evening of the bones begins in the light of the snow |
+| 2480 to 2600 | a bright day in the evening | the night of the bones ends in the light of the Dark |
+| 800 and 895 | two and six metres from bright to dark | 28 and 30 metres |
+| 3440 to 3500 | grey between green and pink | a mood of its own, `bluehour`, at 3462 |
+
+What I take from this: look at the places for which nobody is responsible.
+
