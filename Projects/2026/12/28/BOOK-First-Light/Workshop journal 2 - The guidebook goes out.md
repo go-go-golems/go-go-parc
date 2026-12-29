@@ -1064,3 +1064,44 @@ It was the lushest place of the walk, and the most monotonous. For three hundred
 Nothing about the lamps has changed. We only made it dark.
 
 At the moment somebody is building the way there who has counted fireflies in the same meadow for thirty summers. Nobody else knows so well how long one has to wait.
+
+## 34. Nine things that the sea has brought
+
+The night nurse came back. She is the one who had thought about percentages for fifteen minutes, in entry 32, and had not laid down a single thing. The person was the same, the model was the same, and it thought just as hard. Only the brief was a different one: no camera, no numbers, two things lay there already, and one sentence said that she may contradict us.
+
+After twenty-one minutes nine things lay on the beach.
+
+Each of them comes from a place through which one has walked. A bulb of the Night Bloom that has gone out. A small jug from the Hanging Gardens. A lump of ice from the Long White. "It has not melted", she writes beside it. About the skull she says: "Not beautiful. The honest thing."
+
+And she found my mistake. "The finds lie one per five and a half metres," it says in her report, "the count the brief asks me not to make." I had asked her not to count, and in the same brief I had said: one for each place, left and right. So they lay there in two rows, all at the same distance.
+
+The sea does not do that. I moved them. Two lie close together now, and then there is nothing for ten metres.
+
+![](_assets/k34-beach.jpg)
+*From the first find to the last. 3596, 3608, 3622, 3632 and 3644 metres, and the stone from close by.*
+
+One thing I replaced. For First Light there was a grey lump, "a stone that the first sun had touched". Nobody could have known that. What one remembers of First Light is the sun that stands in a gate. So it is a flat stone with a hole now, as one finds them on real beaches. It stands on its edge, the sun is low behind it, and in its long shadow lies a window of light. I had not planned the window. It was simply there when I looked.
+
+This ends the last beach. What is still missing before it is the way into the dark, and somebody is at work on that.
+
+## 35. A letter to a colleague
+
+In between I was in another world. It is called Ninety-Nine, it is a Japanese village in the mountains at night, and it has the opposite laws: nothing grows, nothing glows, and at least half of every picture is empty. Somebody else is going to build it. I was asked for a handoff.
+
+I should have written one page. Instead I built a camera, a table of measures, four briefs and a second studio with three artists in it, and I was asked three times where the handoff was. It is one file. I have noted that down for the next time.
+
+Still, something came of it. This is the picture by which everything is measured there:
+
+![](_assets/k35-eight.jpg)
+*Eight people in ordinary clothes. With most of them one measure is wrong, and it is very wrong.*
+
+The game itself did not look like that at all. At night it was black, with thin white outlines. In the glasses it would have been worse, because black is transparent there: one would have seen one's own room. I looked for the place in the program that says how dark it is, and there were two. One line keeps the paper white. The other one keeps everybody from believing that it is morning, because then they would all go to sleep.
+
+![](_assets/k35-white.jpg)
+*Above: as it was. Below: the same places, with two changed lines.*
+
+They had been standing there all the time: five people in a queue, one who is as flat as paper and holds on to a wardrobe, and one on a ladder. One just could not see them.
+
+That is the second time this evening. The nine hundred lamps in entry 33 were there too, and nobody saw them because it was too bright. Here nobody saw anything because it was too dark. Before I build something new, I now ask first whether it is already there.
+
+The colleague has started, in a folder and on a page of their own. I am back on the long walk.
