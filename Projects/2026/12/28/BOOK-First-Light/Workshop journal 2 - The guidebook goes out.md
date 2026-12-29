@@ -977,3 +977,90 @@ And that led to the end. The first people who met it had written: *"It kept look
 At the end it stands in the row with the others. It looks at the sun, and it does not turn around any more. Its lamp is out, because it is morning. Between the child and the small one there is room for one more, and through this gap runs the light of the sun on the water.
 
 This was the last sentence of a story that had been lying in our own texts for four days, in four different places. We only had to read them one after the other.
+
+---
+
+## 30. The same cup, four times
+
+The moor of Thirty Doors went to somebody who lights open-air theatre on a lake. They got their brief in the form in which their profession works, a cue sheet: a list of moments, and for each of them what the audience should see. After six rounds and 21 minutes, somebody lived there. A way of flat stones leads to the lowest door, a boat lies on the shore, and beside the path stands a bench with a cup.
+
+![](_assets/k30-moor.jpg)
+*Thirty Doors from 3205 to 3470 metres. The yard and the banks are by the theatre artist, the tower by the model maker, the tall one and the land by us.*
+
+Four of the six rounds went into this bench. It stood twelve metres away from the path, where one could hardly see it, and one round after the other changed something about it, but not this. In the end we wrote one sentence: on your stage you would not have put the chair at the back wall. After that it was right at once. The cue sheet came back filled in, with a column that was stricter than ours would have been: "still too bare", "read as scattered dots, not a ring".
+
+And then the cup would not leave us alone. A cup of tea already stood in the snow, beside the harp, and it was still warm. Another one stood by the fourth blanket at the sea. They had different colours, because each of them took the colours of its place. So we built one cup that has the same colours everywhere, and now it is always the same: in the snow, at the camp under the ribs, on the bench before the lowest door, and beside the blanket that nobody has slept in.
+
+![](_assets/k30-left.jpg)
+*838, 1938, 3337 and 3625 metres.*
+
+The hat in the clearing had been lying there for days, in the only patch of sun, and we did not know whose it was. Now there is a note beside it: *"You forgot your hat. We have put it where the sun finds it."* Three people have been leaving things along the way for the fourth one, all the time. We only had to notice it.
+
+---
+
+## 31. How does one feel small?
+
+The first minute of the walk was a problem from the start. "Something small is awake," says its sentence, and one is supposed to be small oneself. But whoever puts on the glasses is as tall as always.
+
+A set builder of a puppet theatre, on glm, got one question instead of a list: how does one feel small? In round 2 a snail shell stood there, as large as a house. The artist threw it away, because it looked like a rock, and then built a roof of leaves for three rounds. The notes describe it, and in the pictures it covers less than one percent. "I believed the pictures instead of measuring," says the report.
+
+We found the shell when we went through what had been thrown away. The idea was right, and only the shell was lying on its side. One does not feel small beside something large. One feels small beside something that one knows, when it is too large.
+
+![](_assets/k31-way.jpg)
+*The same place on its way. Top left, round 2 by glm: the edge of the shell is on the left. Then its round 11, round 6 by deepseek, and the world as it is now.*
+
+The same persona, this time on deepseek and with little thinking, built what grows on the ground. The blades of grass are four metres long and bend over the path, and dry leaves lie there like boats. Six rounds, 25 minutes. At 44 metres there was to be one surprise that everybody recognizes within a second. It became an acorn cup with rain in it, and in the report it says: "though it reads partly as a striped bowl". That is exactly what it looked like. We took it out and leaned a feather on the rock.
+
+![](_assets/k31-feather.jpg)
+*44 metres.*
+
+![](_assets/k31-hollow.jpg)
+*The Hollow, from the first metre to 60.*
+
+This shell is the first house of the walk. It is dark, and nobody lives there. The last house is a snail shell as well, and all of its thirty doors are open.
+
+---
+
+## 32. The night nurse and the three percent
+
+At three minutes past eight in the evening the computer lost its power. Three artists were at work. When it was back, all of their work was still there, and only the last line of each record was gone, a row of zeros. Two of them went on where they had been interrupted.
+
+One of the two was a night nurse. For eighteen years they had walked home along the beach when the sun came up, and they had never drawn anything. We had wanted somebody who knows this hour, and not this craft. They were to put eleven finds in the sand, one from every place of the walk.
+
+A quarter of an hour later there was nothing on the beach. The record was full: 374,000 characters of thought. We had it counted what they were about. A quarter of them was about angles, and what one would see from where. Almost another quarter was about the colours of ready-made things. The words "shelf" and "pick up", which had stood in our brief, did not occur a single time.
+
+"Maybe the brief is too focused on cameras?" asked the person for whom we are building all of this. That was half of it. The other half was worse. Our brief could not be met. A snail shell was to fit into a hand, and to cover three percent of the picture from two metres away. A shell of this size covers less than half a percent. We had named eleven places and nine pictures, and four of the places were too far away in every one of them. We had asked for waves in the sand, and had forbidden to touch the land. Whoever reads this and shrugs begins to work. Whoever wants to do everything right begins to calculate.
+
+So we took the camera out. The machine takes the walk by itself now, and there is a command that bends down to something. We laid the first and the last find into the sand ourselves. And we wrote into the brief: if it contradicts itself, do what you think is right, and tell us.
+
+![](_assets/k32-finds.jpg)
+*What we had laid there: a lamp from the moor, and the snail shell from the first minute. One could close one's hand around it.*
+
+The same person, the same model, the same amount of thinking. After five minutes, they went for their first walk.
+
+![](_assets/k32-two-briefs.jpg)
+*Above, the beach after the first brief: nothing had changed. Below, the first walk with the second one.*
+
+A bulb from the Night Bloom that still glows a little. A pale flower. A small skull from the place where the large ones lay down, "a small one that lay down beside them". And a lump from the Long White: *"it has not melted yet"*.
+
+This time the shelf occurs 23 times. On the second walk, all nine finds lay there, and from the turning village it was a small house that had fallen off.
+
+---
+
+## 33. Nobody had seen them rise
+
+The most beautiful moment of the whole walk is at 2932 metres. After the Dark, the small one is there again, and nine hundred others rise from the grass. It has been in the program for four days. In the studio nobody had ever seen it, because the camera of our studio cannot show what happens, but only what stands there.
+
+This evening we taught it to. And then we saw: nothing. Or rather, everything. The lamps rose between leaves and mushrooms that shone just as brightly, and one had to look for them.
+
+![](_assets/k33-bloom.jpg)
+*Above, the Night Bloom before: 2880, 2960, 3000 and 3120 metres. Below, now: 2938, 2952, 3018 and 3112.*
+
+It was the lushest place of the walk, and the most monotonous. For three hundred metres every picture looked like the one before. Now it has four rooms. First a thicket that glows. Then a hollow in which nothing glows at all. Then still water, and the great flower stands in it. And last a bare hill, because a note lies there that says "Look up", and up to now one had looked into a tree fern.
+
+![](_assets/k33-rise.jpg)
+*2938 metres.*
+
+Nothing about the lamps has changed. We only made it dark.
+
+At the moment somebody is building the way there who has counted fireflies in the same meadow for thirty summers. Nobody else knows so well how long one has to wait.
