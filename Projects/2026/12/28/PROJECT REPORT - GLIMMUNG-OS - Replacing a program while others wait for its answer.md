@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - Replacing a program while others wait for its answer"
-aliases: ["Glimmung OS nucleus", "Programs, messages and replacement"]
+title: "GLIMMUNG-OS - Process isolation, message queues and program replacement"
+aliases: ["Replacing a program while others wait for its answer", "Glimmung OS nucleus", "Programs, messages and replacement"]
 tags: [project, operating-systems, glimmung, ipc, scheduling, x86-64]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: f1f1c34d-855b-4a38-9697-7c1aa0d7b09b
 ---
 
-# Replacing a program while others wait for its answer
+# Process isolation, message queues and program replacement
 
 A program keeps a number. Another program asks it to add 1, a hundred thousand times, and checks each answer. While this goes on, another version takes the place of the first program, a hundred times:
 

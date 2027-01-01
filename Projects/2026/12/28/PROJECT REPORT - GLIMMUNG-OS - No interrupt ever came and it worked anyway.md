@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - No interrupt ever came and it worked anyway"
-aliases: ["Glimmung OS devices on AArch64", "USB and network on Arm", "The ITS that read the wrong page"]
+title: "GLIMMUNG-OS - UEFI boot, USB, network and storage on AArch64"
+aliases: ["No interrupt ever came, and it worked anyway", "Glimmung OS devices on AArch64", "USB and network on Arm", "The ITS that read the wrong page"]
 tags: [project, operating-systems, glimmung, aarch64, interrupts, drivers, kvm, debugging]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: 189c8e61-d743-48c1-877b-9b5b971052c9
 ---
 
-# No interrupt ever came, and it worked anyway
+# UEFI boot, USB, network and storage on AArch64
 
 On the evening of 28 December our operating system answered over the network on an Arm processor for the first time. It was a simulated one. The driver for the USB controller found the network adapter, the web server answered, a counter written in JavaScript counted to 41. The driver said that it was woken 15 times in five seconds, so interrupts worked. That was even true. Driver, web server and counter were the ones that we had written for an Intel laptop. New was only what lies below them, in the kernel.
 
@@ -263,7 +263,7 @@ That is the line that we would have liked to read at the beginning. If you have 
 
 ## Read on
 
-- [[PROJECT REPORT - GLIMMUNG-OS - The same kernel on another processor|The same kernel on another processor]] explains what a kernel needs from its processor.
-- [[PROJECT REPORT - GLIMMUNG-OS - An interrupt is a write to memory|An interrupt is a write to memory]] is about the same third write, on Intel.
+- [[PROJECT REPORT - GLIMMUNG-OS - The same kernel on another processor|Porting the nucleus to AArch64]] explains what a kernel needs from its processor.
+- [[PROJECT REPORT - GLIMMUNG-OS - An interrupt is a write to memory|Message-signalled interrupts and interrupt remapping]] is about the same third write, on Intel.
 - `arch/README.md` in the repository lists what differs between the two processors.
 - The designs and diaries: `ttmp/2026/12/28/GLIM-ARM-UEFI--start-on-aarch64-by-uefi-and-report-a-crash-after-the-restart/` and `ttmp/2026/12/28/GLIM-ARM-DEVICES--usb-network-and-storage-on-aarch64-with-the-same-drivers/`.

@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - What did the kernel do differently this time"
-aliases: ["Glimmung OS history", "SQLite inside of a kernel", "A ring of events between two kernels"]
+title: "GLIMMUNG-OS - Run history with an event ring and SQLite"
+aliases: ["What did the kernel do differently this time?", "Glimmung OS history", "SQLite inside of a kernel", "A ring of events between two kernels"]
 tags: [project, operating-systems, glimmung, debugging, sqlite, concurrency]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: f1f1c34d-855b-4a38-9697-7c1aa0d7b09b
 ---
 
-# What did the kernel do differently this time?
+# Run history with an event ring and SQLite
 
 A kernel hands out memory in pages of 4096 bytes. Whoever has taken a page has to give it back. If one page is forgotten, nothing happens at first. The kernel goes on, every answer is right, and there is one page less. After some days there are none left, and the program that then stops has nothing to do with the mistake.
 
@@ -71,7 +71,7 @@ flowchart LR
     M -->|rows| G
 ```
 
-The monitor can read the nucleus's memory, stop its processors, and put a new nucleus into the place of the old one without restarting the machine. An earlier report, [[PROJECT REPORT - GLIMMUNG-OS - Holding, reading and replacing a running kernel|Holding, reading and replacing a running kernel]], explains how. What matters here is where the history lies. The nucleus is the program that is expected to fail. So its history is kept in memory that belongs to somebody else.
+The monitor can read the nucleus's memory, stop its processors, and put a new nucleus into the place of the old one without restarting the machine. An earlier report, [[PROJECT REPORT - GLIMMUNG-OS - Holding, reading and replacing a running kernel|Stopping, inspecting and replacing the nucleus]], explains how. What matters here is where the history lies. The nucleus is the program that is expected to fail. So its history is kept in memory that belongs to somebody else.
 
 The developer sits at another computer. The command `tools/glim` sends requests to the monitor over the network.
 

@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - Stopping a processor that only stops itself"
-aliases: ["Glimmung OS monitor on AArch64", "Hold and replace on Arm", "FIQ instead of NMI"]
+title: "GLIMMUNG-OS - Stopping and replacing the nucleus on AArch64"
+aliases: ["Stopping a processor that only stops itself", "Glimmung OS monitor on AArch64", "Hold and replace on Arm", "FIQ instead of NMI"]
 tags: [project, operating-systems, glimmung, aarch64, interrupts, debugging, monitor]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: 189c8e61-d743-48c1-877b-9b5b971052c9
 ---
 
-# Stopping a processor that only stops itself
+# Stopping and replacing the nucleus on AArch64
 
 Our kernel hangs. It waits in an endless loop for something that never comes, and it has told its processor to ignore all interrupts. On our Intel version this is no disaster. A second, separate kernel runs in the same machine, on a processor of its own. It stops the first one, says at which line of the source it stands, and puts a corrected one into its place, all without a restart of the machine.
 
@@ -237,7 +237,7 @@ One character decides whether a kernel that hangs can be reached. What this expe
 
 ## Read on
 
-- [[PROJECT REPORT - GLIMMUNG-OS - Holding, reading and replacing a running kernel|Holding, reading and replacing a running kernel]] is the same subject on Intel, and explains how the monitor reads the memory of another kernel.
-- [[PROJECT REPORT - GLIMMUNG-OS - No interrupt ever came and it worked anyway|No interrupt ever came, and it worked anyway]] tells how USB and the network came to Arm.
+- [[PROJECT REPORT - GLIMMUNG-OS - Holding, reading and replacing a running kernel|Stopping, inspecting and replacing the nucleus]] is the same subject on Intel, and explains how the monitor reads the memory of another kernel.
+- [[PROJECT REPORT - GLIMMUNG-OS - No interrupt ever came and it worked anyway|UEFI boot, USB, network and storage on AArch64]] tells how USB and the network came to Arm.
 - `monitor/others.h` in the repository has the four questions, and `monitor/aarch64/others.c` the answers.
 - The design and the diary: `ttmp/2026/12/28/GLIM-ARM-MONITOR--hold-and-replace-the-nucleus-from-the-monitor-on-aarch64/`.

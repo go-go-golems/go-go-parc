@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - A second kernel that answers over the network"
-aliases: ["Glimmung OS monitor, construction", "The debug kernel"]
+title: "GLIMMUNG-OS - The monitor: a second kernel with USB networking"
+aliases: ["A second kernel that answers over the network", "Glimmung OS monitor, construction", "The debug kernel"]
 tags: [project, operating-systems, glimmung, usb, networking, x86-64]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: 8b4edf5d-7621-4ca6-b947-59728318dfbf
 ---
 
-# A second kernel that answers over the network
+# The monitor: a second kernel with USB networking
 
 A kernel that crashes can still say so: the processor calls a handler, and the handler writes a report. [[PROJECT REPORT - GLIMMUNG-OS - How a stopped kernel names its own line after the restart|An earlier report]] follows one through a restart. A kernel that *hangs* is a harder case. Here is one, a loop that never ends, in a kernel that has switched off all interrupts. No handler is called, because no instruction fails. No key press and no network message gets through, because the only program that could react to them is the one that hangs.
 

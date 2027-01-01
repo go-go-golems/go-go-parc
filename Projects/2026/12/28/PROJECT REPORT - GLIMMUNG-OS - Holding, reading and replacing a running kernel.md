@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - Holding, reading and replacing a running kernel"
-aliases: ["Glimmung OS monitor", "When a kernel hangs"]
+title: "GLIMMUNG-OS - Stopping, inspecting and replacing the nucleus"
+aliases: ["Holding, reading and replacing a running kernel", "Glimmung OS monitor", "When a kernel hangs"]
 tags: [project, operating-systems, glimmung, debugging, x86-64]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: 8b4edf5d-7621-4ca6-b947-59728318dfbf
 ---
 
-# Holding, reading and replacing a running kernel
+# Stopping, inspecting and replacing the nucleus
 
 A kernel is the program that controls the whole machine. If it makes a mistake that the processor notices, such as writing to an address that does not exist, the processor calls a function of the kernel, and this function can write a report. [[PROJECT REPORT - GLIMMUNG-OS - How a stopped kernel names its own line after the restart|An earlier report]] follows one such crash.
 
@@ -335,4 +335,4 @@ For a harder question, freeze the corrected nucleus. It stands in `kernel_main`,
 - `monitor/look.c`: reading by somebody else's page tables
 - `monitor/page/page.js`: the page
 - `ttmp/2026/12/28/GLIM-MONITOR--watch-and-restart-the-nucleus-from-another-computer/`: the plan and the diary
-- [[PROJECT REPORT - GLIMMUNG-OS - From the first instruction to memory that can be trusted]]: how the nucleus starts and what page tables are
+- [[PROJECT REPORT - GLIMMUNG-OS - From the first instruction to memory that can be trusted|Initial boot and physical memory]]: how the nucleus starts and what page tables are

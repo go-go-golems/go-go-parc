@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - How a stopped kernel names its own line after the restart"
-aliases: ["Glimmung OS milestone 1", "The record of a crash"]
+title: "GLIMMUNG-OS - Crash records across a restart"
+aliases: ["How a stopped kernel names its own line after the restart", "Glimmung OS milestone 1", "The record of a crash"]
 tags: [project, operating-systems, glimmung, uefi, x86-64]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: 8b4edf5d-7621-4ca6-b947-59728318dfbf
 ---
 
-# How a stopped kernel names its own line after the restart
+# Crash records across a restart
 
 A kernel is the program that has the whole processor and all memory. If an ordinary program reads an address that does not exist, the kernel stops it and prints a message. If the kernel does the same, nobody is there to stop it. The kernel can prepare a table of functions, and for each kind of mistake the processor calls one of them. If it finds none, this counts as a second mistake, for which there is no function either. After the third, the processor resets the machine. On a laptop you see the maker's logo and nothing else.
 

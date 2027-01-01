@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - An interrupt is a write to memory"
-aliases: ["Interrupt remapping", "Glimmung OS interrupt remapping", "MSI and MSI-X"]
+title: "GLIMMUNG-OS - Message-signalled interrupts and interrupt remapping"
+aliases: ["An interrupt is a write to memory", "Interrupt remapping", "Glimmung OS interrupt remapping", "MSI and MSI-X"]
 tags: [project, operating-systems, glimmung, interrupts, iommu, msi, drivers]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: f1f1c34d-855b-4a38-9697-7c1aa0d7b09b
 ---
 
-# An interrupt is a write to memory
+# Message-signalled interrupts and interrupt remapping
 
 A USB driver asks a network adapter to describe itself. It wants the first four bytes of the answer, and it tells the USB controller where to put them: at the address `FEE00000`. The bytes are `12 01 00 02`. Every USB 2.0 device begins its description like this.
 

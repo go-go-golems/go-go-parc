@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - A driver that may die, and settings that may not"
-aliases: ["Glimmung OS drivers", "USB driver behind an IOMMU", "Settings that survive"]
+title: "GLIMMUNG-OS - User-space drivers, IOMMU and persistent settings"
+aliases: ["A driver that may die, and settings that may not", "Glimmung OS drivers", "USB driver behind an IOMMU", "Settings that survive"]
 tags: [project, operating-systems, glimmung, drivers, iommu, sqlite, smp]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: f1f1c34d-855b-4a38-9697-7c1aa0d7b09b
 ---
 
-# A driver that may die, and settings that may not
+# User-space drivers, IOMMU and persistent settings
 
 A small service in JavaScript has a goal that a person can set:
 

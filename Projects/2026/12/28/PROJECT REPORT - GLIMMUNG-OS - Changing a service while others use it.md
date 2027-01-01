@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - Changing a service while others use it"
-aliases: ["Glimmung OS services", "JavaScript services over HTTP"]
+title: "GLIMMUNG-OS - JavaScript services: supervision and replacement"
+aliases: ["Changing a service while others use it", "Glimmung OS services", "JavaScript services over HTTP"]
 tags: [project, operating-systems, glimmung, javascript, http, supervision]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: f1f1c34d-855b-4a38-9697-7c1aa0d7b09b
 ---
 
-# Changing a service while others use it
+# JavaScript services: supervision and replacement
 
 A machine has no screen and no keyboard. From another computer, a developer sends it eleven lines of JavaScript:
 

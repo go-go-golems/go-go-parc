@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - Moving the reading site from a settings file to scripts"
-aliases: ["Marginalia scripts for Glimmung OS", "From .marginalia.yaml to .marginalia.d", "Which of two functions a name in a text means"]
+title: "GLIMMUNG-OS - Marginalia configuration in JavaScript"
+aliases: ["Moving the reading site from a settings file to scripts", "Marginalia scripts for Glimmung OS", "From .marginalia.yaml to .marginalia.d", "Which of two functions a name in a text means"]
 tags: [project, glimmung, marginalia, javascript, documentation, testing]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: 03f72d03-6e08-4b58-8059-b810c506e5c0
 ---
 
-# Moving the reading site from a settings file to scripts
+# Marginalia configuration in JavaScript
 
 Glimmung OS is a small operating system that we write together with its explanation: lessons, which we call *labs*, reports, and design documents. People read all of it in the browser, with a program called [Marginalia](https://github.com/go-go-golems/marginalia). It runs on one's own computer, shows the texts and the source code of a repository, and lets readers write comments beside them. If a text mentions a function such as `interrupts_off()`, Marginalia makes the word a link to the line where the function is defined.
 

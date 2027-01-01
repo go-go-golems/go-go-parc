@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - From the first instruction to memory that can be trusted"
-aliases: ["Glimmung OS labs 1 to 4", "Which memory is free"]
+title: "GLIMMUNG-OS - Initial boot and physical memory"
+aliases: ["From the first instruction to memory that can be trusted", "Glimmung OS labs 1 to 4", "Which memory is free"]
 tags: [project, operating-systems, glimmung, uefi, x86-64, memory]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: 8b4edf5d-7621-4ca6-b947-59728318dfbf
 ---
 
-# From the first instruction to memory that can be trusted
+# Initial boot and physical memory
 
 A kernel gives out memory: for a stack, for a table, later for programs. Each time it has to choose a piece that nobody else uses. A wrong choice causes no error at that moment. Two owners write into the same place, and something fails much later, far away from the mistake.
 
@@ -190,7 +190,7 @@ ok      missing entry 3: "the page at 2038000 is in use as a page table, but the
 
 The comparison has a limit. The boot record lies in no part of the kernel. The nucleus reads it through the high addresses at which all memory appears once more, used or not. The tables do not mark it as special, so there is a line of code that asks about it, and another one for the firmware's list. Nothing asks about the settings or about the two frames at `9c000`. If the loader forgot them, the nucleus would not notice.
 
-We also believed that a trial in the whole simulated machine would find this kind of mistake. It takes every free frame, writes into it, and reads it back. It passes with a missing entry for the stack, and it even passes while it destroys the stack. How that happened, and what else reported success wrongly, is told in [[PROJECT REPORT - GLIMMUNG-OS - How a stopped kernel names its own line after the restart]].
+We also believed that a trial in the whole simulated machine would find this kind of mistake. It takes every free frame, writes into it, and reads it back. It passes with a missing entry for the stack, and it even passes while it destroys the stack. How that happened, and what else reported success wrongly, is told in [[PROJECT REPORT - GLIMMUNG-OS - How a stopped kernel names its own line after the restart|Crash records across a restart]].
 
 ## A write to the page that we have followed
 
@@ -234,7 +234,7 @@ Without this digit the machine restarts silently. This was experiment 2 of lab 3
 
 ## What the fourth lab adds
 
-A report on the serial port helps only where somebody reads it, and the laptop has no serial port. In lab 4 the nucleus stores the facts of a crash in the firmware's flash chip and restarts the machine, and the loader prints them. For this it returns to the first set of page tables for a moment. The other report describes this part: [[PROJECT REPORT - GLIMMUNG-OS - How a stopped kernel names its own line after the restart]].
+A report on the serial port helps only where somebody reads it, and the laptop has no serial port. In lab 4 the nucleus stores the facts of a crash in the firmware's flash chip and restarts the machine, and the loader prints them. For this it returns to the first set of page tables for a moment. The other report describes this part: [[PROJECT REPORT - GLIMMUNG-OS - How a stopped kernel names its own line after the restart|Crash records across a restart]].
 
 ## What we believed, and what corrected it
 
@@ -296,4 +296,4 @@ Then remove the entry for the stack: in `place_kernel()` in `boot/image.c`, repl
 - `nucleus/memory/frames.c`: the bits, and `frames_agree()`
 - `arch/x86_64/processor.c` and `traps.c`: the registers and the tables for errors
 - `tests/memory.c`: the test on the workstation
-- [[PROJECT REPORT - GLIMMUNG-OS - Holding, reading and replacing a running kernel]] and [[PROJECT REPORT - GLIMMUNG-OS - A second kernel that answers over the network]]: what comes after these four labs
+- [[PROJECT REPORT - GLIMMUNG-OS - Holding, reading and replacing a running kernel|Stopping, inspecting and replacing the nucleus]] and [[PROJECT REPORT - GLIMMUNG-OS - A second kernel that answers over the network|The monitor: a second kernel with USB networking]]: what comes after these four labs

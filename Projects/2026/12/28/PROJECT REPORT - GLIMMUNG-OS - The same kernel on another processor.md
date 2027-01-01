@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - The same kernel on another processor"
-aliases: ["Glimmung OS on AArch64", "One nucleus on two processors", "Porting the nucleus"]
+title: "GLIMMUNG-OS - Porting the nucleus to AArch64"
+aliases: ["The same kernel on another processor", "Glimmung OS on AArch64", "One nucleus on two processors", "Porting the nucleus"]
 tags: [project, operating-systems, glimmung, aarch64, x86-64, portability, code-review]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: 189c8e61-d743-48c1-877b-9b5b971052c9
 ---
 
-# The same kernel on another processor
+# Porting the nucleus to AArch64
 
 A colleague had left us a pull request: 20 commits, a kernel for Arm processors, nine chapters of documentation, 28 simulated machines that all did what they should. Git merged it into our system without a single conflict. Then we built it:
 
@@ -288,7 +288,7 @@ What this leaves open is everything about caches. If you have an Arm computer wi
 
 ## Read on
 
-- [[PROJECT REPORT - GLIMMUNG-OS - Replacing a program while others wait for its answer|Replacing a program while others wait for its answer]] explains the programs and messages that came along here.
+- [[PROJECT REPORT - GLIMMUNG-OS - Replacing a program while others wait for its answer|Process isolation, message queues and program replacement]] explains the programs and messages that came along here.
 - `arch/README.md` in the repository is the list, and says how to add to it.
 - `handbook/aarch64/programs.md` follows one call through the Arm code.
 - The guide and the diary of this work: `ttmp/2026/12/28/GLIM-TWO-ARCHES--one-nucleus-on-x86-64-and-aarch64/`.

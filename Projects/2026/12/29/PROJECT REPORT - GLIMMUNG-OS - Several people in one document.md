@@ -1,6 +1,6 @@
 ---
-title: "GLIMMUNG-OS - Several people in one document"
-aliases: ["Glimmung OS reader with several people", "Pointers and selections in the reader", "Places in a text as line and characters"]
+title: "GLIMMUNG-OS - Pointers, selections and names in the reader"
+aliases: ["Several people in one document", "Glimmung OS reader with several people", "Pointers and selections in the reader", "Places in a text as line and characters"]
 tags: [project, glimmung, reader, collaboration, browser, server-sent-events]
 type: project
 status: active
@@ -15,7 +15,7 @@ model: claude-opus-5-6
 session: 189c8e61-d743-48c1-877b-9b5b971052c9
 ---
 
-# Several people in one document
+# Pointers, selections and names in the reader
 
 Two people read the same text on two computers and talk about it. One says: "this sentence here". The other one needs to see which.
 
