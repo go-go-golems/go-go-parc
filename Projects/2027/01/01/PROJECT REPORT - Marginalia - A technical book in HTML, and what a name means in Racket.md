@@ -220,7 +220,7 @@ The test for the tabs ran against the version with the fault first, and failed t
 |---|---|---|
 | `item-price` gets no link | It leads to `item` | check-syntax itself knows the part |
 | check-syntax reports all uses, except those of methods | Names with a contract and patterns need help | found only in the code of the book |
-| A word in a text leads to one of its definitions | The method of several classes gets no link in a text | In the book's code, more than 20 classes have a method `interp_exp`. The link led to an arbitrary one |
+| A word in a text leads to one of its definitions | A method of several classes gets no link in a text, unless a plain function has the same name | In the book's code, 19 classes have a method `interp_exp`, and the link led to an arbitrary one. Now it leads to the only plain function with this name |
 | A comment gets an element after its line | The same, and blocks are recognized by their text | otherwise a new paragraph above still took the cursor |
 
 The third row follows from a principle of Marginalia's index: no link is better than a wrong one. A reader who follows a wrong link does not notice it.
